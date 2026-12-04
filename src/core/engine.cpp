@@ -115,14 +115,9 @@ void Engine::startServices() {
         return;
     }
 
-    std::string audioErr;
-    if (!audio_.start(cfg.capture_device, cfg.playback_device, &audioErr)) {
-        addLog("warn", "audio: " + audioErr + " (running without a microphone)");
-    } else {
-        addLog("info", "audio in: " + audio_.activeCaptureName() + " · out: " + audio_.activePlaybackName());
-    }
-
-    audio_.setSpeakerGain(cfg.speaker_gain);
+    // Do not open a microphone or capture device during startup. Audio is
+    // activated only after the user explicitly enables it from the GUI.
+    addLog("info", "Microphone and speaker capture are disabled until user activation.");
     running_.store(true);
     started_ms_.store(nowMs());
     net_thread_ = std::thread(&Engine::netLoop, this);
@@ -137,6 +132,28 @@ void Engine::startServices() {
     addLog("net", "Listening · voice UDP " + std::to_string(voice_sock_.boundPort()) + " · discovery UDP " +
                       std::to_string(disco_sock_.boundPort()) + " · local " + local_ip_);
     tickDiscovery(nowMs());
+}
+
+bool Engine::startAudio(std::string* error) {
+    if (audio_.running()) { if (error) error->clear(); return true; }
+    const Settings cfg = settings();
+    std::string audioError;
+    if (!audio_.start(cfg.capture_device, cfg.playback_device, &audioError)) {
+        if (error) *error = audioError;
+        addLog("warn", "Audio activation failed: " + audioError);
+        return false;
+    }
+    audio_.setSpeakerGain(cfg.speaker_gain);
+    audio_.setMuted(muted_.load());
+    if (error) error->clear();
+    addLog("info", "Audio activated by user · input " + audio_.activeCaptureName() + " · output " + audio_.activePlaybackName());
+    return true;
+}
+
+void Engine::stopAudio() {
+    audio_.stop();
+    audio_.clearRemotes();
+    addLog("info", "Audio capture and playback stopped.");
 }
 
 void Engine::stopServices() {
