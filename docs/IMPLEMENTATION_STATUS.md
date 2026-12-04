@@ -12,7 +12,7 @@
 
 ## Not yet implemented or not verified
 
-- Current-head CI verification for the new native D3D11 target; physical Windows GPU/runtime testing remains outstanding.
+- Physical Windows GPU/audio runtime testing remains outstanding; CI compiled, tested and packaged the native D3D11 target on Windows.
 - Avatar/photo picker and native profile image pipeline.
 - Contact-card authentication, encrypted UDP voice/media, production Opus codec and robust NAT traversal.
 - Internet-wide discovery. Discovery is limited to opt-in LAN, configured bootstrap and known peers; global discovery requires maintained service infrastructure and cannot be a blind public-IP scan.
