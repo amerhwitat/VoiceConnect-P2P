@@ -1,0 +1,14 @@
+build/
+dist/
+*.o
+*.obj
+*.exe
+*.dll
+*.so
+*.dylib
+__pycache__/
+*.pyc
+.venv/
+venv/
+.DS_Store
+*.log
