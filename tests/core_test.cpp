@@ -184,6 +184,7 @@ static void testTwoNodes() {
     sa.discovery_port = 47011;
     sa.lobby_port = 47021;
     sa.use_subnet_sweep = false;
+    sa.auto_discover = true;
     sa.use_bootstrap = false;
     sa.known_peers = {"127.0.0.1:47012"};
     a.applySettings(sa);
@@ -197,6 +198,7 @@ static void testTwoNodes() {
     sb.discovery_port = 47012;
     sb.lobby_port = 47022;
     sb.use_subnet_sweep = false;
+    sb.auto_discover = true;
     sb.use_bootstrap = false;
     sb.known_peers = {"127.0.0.1:47011"};
     b.applySettings(sb);
