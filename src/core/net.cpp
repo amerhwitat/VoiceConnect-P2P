@@ -6,6 +6,9 @@
 #include "util.h"
 
 #if defined(_WIN32)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #include <iphlpapi.h>
@@ -231,7 +234,19 @@ std::vector<NetInterface> localInterfaces() {
             char bcast[64];
             inet_ntop(AF_INET, &b, bcast, sizeof(bcast));
             NetInterface ni;
-            ni.name = a->FriendlyName ? std::string(a->FriendlyName) : "adapter";
+            if (a->FriendlyName) {
+                const int needed = WideCharToMultiByte(CP_UTF8, 0, a->FriendlyName, -1, nullptr, 0, nullptr, nullptr);
+                if (needed > 1) {
+                    std::string name(static_cast<size_t>(needed), '\0');
+                    WideCharToMultiByte(CP_UTF8, 0, a->FriendlyName, -1, name.data(), needed, nullptr, nullptr);
+                    name.resize(static_cast<size_t>(needed - 1));
+                    ni.name = std::move(name);
+                } else {
+                    ni.name = "adapter";
+                }
+            } else {
+                ni.name = "adapter";
+            }
             ni.ip = ip;
             ni.mask = mask;
             ni.broadcast = bcast;
