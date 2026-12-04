@@ -1,78 +1,36 @@
 # VoiceConnect P2P
 
-Cross-platform peer-to-peer voice chat with lobby/room discovery, GUID-based
-identities, contact exchange, and pluggable render backends (OpenGL / DirectX /
-software).
+Cross-platform peer-to-peer voice chat project. This repository is under active
+implementation; see [implementation status](docs/IMPLEMENTATION_STATUS.md) for
+what is currently present versus planned.
 
 ![VoiceConnect P2P](app/assets/icon.png)
 
-## Features
+## Current implementation
 
-- **True P2P voice** — UDP transport with CHMV-compatible VCHM v1 framing,
-  PCM16 audio, latency/jitter monitoring. No central voice server required.
-- **Hardware-parallel discovery** — the discovery engine uses every CPU core
-  (thread pool sized to `hardware_concurrency()`) to sweep:
-  - LAN broadcast + multicast `239.255.42.99`
-  - every local subnet (x.x.x.1-254) in parallel
-  - known peers list (user-stored IPs/domains)
-  - internet bootstrap servers (configurable)
-  Finds peers, servers, and lobbies/rooms and keeps a live cache.
-- **GUID identities** — every account gets a unique GUID; nicknames are
-  `Name#<guid8>` so they are collision-free. Avatars: photo (imported) or
-  generated identicon derived from the GUID. Accounts are stored locally.
-- **Contacts** — store known users' GUID, nickname, avatar, IP/port; import and
-  export contact cards; live contact exchange with peers and servers over UDP.
-- **Configurable ports** — voice, discovery, lobby and IPC ports are all
-  user-changeable in Settings.
-- **Render backends** — visualization canvas runs on:
-  - **DirectX 11** (Windows, native D3D11)
-  - **OpenGL 3.3** (Windows/Linux/macOS)
-  - **Software rasterizer** (always available fallback, CPU, thread-parallel)
-  selected automatically or manually in Settings.
-- **Professional GUI** — dark theme, contacts sidebar, call canvas, lobby
-  browser, self-test panel, event log.
-- **Cross-platform** — Windows (exe/MSI), Linux (deb/portable), macOS (app
-  source build + CI).
+- Portable C++17 identity foundation: UUIDv4 generation, canonical UUID
+  validation, and GUID-suffixed display nicknames.
+- CMake build definition and a focused identity test.
 
-## Repository layout
+## Planned capabilities (not yet implemented or verified)
 
-```
-core/        C++17 engine (transport, discovery, identity, contacts, render backends)
-app/         PySide6 GUI application
-packaging/   PyInstaller specs, WiX MSI, dpkg, CI scripts
-docs/        PROTOCOL.md (wire + IPC spec)
-.github/     CI workflows building all platforms
+Voice transport and audio I/O; account/contact persistence and exchange;
+bounded LAN and configured-server discovery; lobby/room support; a GUI;
+DirectX/OpenGL/software rendering; and platform packaging.
+
+## Build the current core
+
+```sh
+cmake -S core -B core/build -DCMAKE_BUILD_TYPE=Release
+cmake --build core/build
+ctest --test-dir core/build --output-on-failure
 ```
 
-## Build — engine (C++17)
+## Platform release status
 
-```bash
-cd core
-cmake -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build -j
-./build/voiceconnect-engine --help
-```
+No verified Windows EXE/MSI, Linux package, macOS app bundle, or downloadable
+release is currently published. Packaging will be added after application
+components and platform CI builds exist.
 
-## Run — GUI
-
-```bash
-pip install PySide6
-python app/main.py
-```
-
-The GUI auto-launches the engine daemon and communicates over the IPC protocol
-(docs/PROTOCOL.md §4). If no engine binary is present, the GUI runs in
-degraded mode with a clear indicator.
-
-## Packaging
-
-| Target      | Artifact                                             | How |
-|-------------|------------------------------------------------------|-----|
-| Windows exe | `dist/VoiceConnect-Setup-x64.exe` (PyInstaller)      | `packaging/build_windows.sh` / CI |
-| Windows MSI | `dist/VoiceConnect-x64.msi` (WiX/wixl)               | `packaging/build_msi.sh` / CI |
-| Linux       | `dist/voiceconnect_amd64.deb` + portable tar.gz      | `packaging/build_linux.sh` |
-| macOS       | `VoiceConnect.app`                                   | `packaging/build_macos.sh` / CI |
-
-## License
-
-GPL-3.0
+The legacy DXSDK 9 VoiceConnect sample is a historical reference only:
+http://doc.51windows.net/Directx9_SDK/play/samps/voiceconnect.htm
