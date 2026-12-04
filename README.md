@@ -6,7 +6,7 @@ Cross-platform peer-to-peer voice and messaging project. The repository now cont
 
 - Portable C++17 core: GUID identities, JSON persistence, account/contact store, configurable UDP ports, UDP framing, known-peer and configured-bootstrap discovery, lobby announcements, chat, and a miniaudio capture/playback adapter.
 - Core integration tests include two local engines exercising discovery, chat, contact exchange, and lobby discovery.
-- Native Dear ImGui + GLFW + OpenGL desktop shell. The profile, contacts, ports, discovery, lobby, call and chat controls invoke the engine/store APIs.
+- Native Dear ImGui + GLFW desktop shell with OpenGL on Windows/Linux/macOS and a Windows Direct3D 11 renderer target. Profile, contacts, ports, discovery, lobby, call and chat controls invoke the engine/store APIs. Microphone capture is disabled until the user explicitly enables it.
 - Dear ImGui's GLFW platform backend is vendored alongside the existing OpenGL and Direct3D 11 renderer backends.
 - CI builds the native GUI and packages on Windows, Linux and macOS.
 
@@ -25,7 +25,7 @@ CMake packages the native app as ZIP on Windows, DEB/TGZ on Linux, and DMG/TGZ o
 
 ## Renderer and legacy DXSDK reference
 
-The native GUI currently uses OpenGL across supported desktop platforms. The repository also vendors the Dear ImGui Direct3D 11 renderer backend, but a native Win32/D3D11 window adapter is not yet wired into the C++ application. The separate Electron implementation in [amerhwitat/test](https://github.com/amerhwitat/test/tree/feat/voiceconnect-p2p-camera/voiceconnect-p2p) contains Windows Direct3D 11 and OpenGL build configurations.
+The native GUI uses OpenGL across Windows/Linux/macOS and includes a Windows Direct3D 11 renderer target using GLFW's Win32 HWND and Dear ImGui's D3D11 backend. Current-head Windows CI must pass before the D3D11 target is considered build-verified. The separate Electron implementation in [amerhwitat/test](https://github.com/amerhwitat/test/tree/feat/voiceconnect-p2p-camera/voiceconnect-p2p) contains Windows Direct3D 11 and OpenGL build configurations.
 
 The DXSDK 9 VoiceConnect sample is a behavioral reference, not code to copy. DirectPlay Voice is deprecated and unavailable on modern Windows; new implementations use the portable engine and modern audio/network/render adapters. See the [DXSDK VoiceConnect sample documentation](https://documentation.help/DirectPlay/tutorial8_voice.htm).
 
