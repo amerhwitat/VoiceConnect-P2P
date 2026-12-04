@@ -1,15 +1,25 @@
-# VoiceConnect implementation status
+# VoiceConnect implementation status (2026-12-04)
 
-## Implemented in repository
-- Portable C++17 UUIDv4 generation, canonical UUID validation, and GUID-suffixed display nicknames (core).
-- CMake build and focused identity test.
+## Present in the C++ repository
 
-## Not implemented or not verified
-- Account/contact persistence, avatar/photo storage, contact exchange.
-- UDP voice transport, audio capture/playback, NAT traversal, peer/server/lobby discovery.
-- GUI and GUI reference-image integration.
-- DirectX/OpenGL rendering backends.
-- Windows EXE/MSI, Linux packages, macOS app bundle.
-- CI builds, signing, installers, downloadable release assets.
+- C++17 engine, JSON parser, GUID generation, local account/contact/settings/history persistence.
+- UDP peer discovery, configurable ports, known peers, configured bootstrap targets, lobby announcements, chat, contact cards and voice packet framing.
+- miniaudio device enumeration and capture/playback adapter.
+- Core tests for identity/framing/store, proxy negotiation and two-engine local discovery/chat/contact/lobby exchange.
+- Dear ImGui 1.93.2 WIP sources with OpenGL and D3D11 renderer backends.
+- Native GLFW/OpenGL GUI shell with profile, contacts, network port, discovery, lobby, peer call and chat controls.
+- Cross-platform CI workflow for native GUI/core build, tests and CPack packages on Windows, Linux and macOS.
 
-Discovery must be bounded and consent-aware: local-network discovery should be opt-in, and internet discovery requires configured bootstrap/relay services or known peers. No arbitrary public address-space sweep is implemented.
+## Not yet implemented or not verified
+
+- Native C++ Win32/D3D11 window adapter (the Direct3D 11 ImGui renderer source is present, not yet wired to an application).
+- Avatar/photo picker and native profile image pipeline.
+- Contact-card authentication, encrypted UDP voice/media, production Opus codec and robust NAT traversal.
+- Internet-wide discovery. Discovery is limited to opt-in LAN, configured bootstrap and known peers; global discovery requires maintained service infrastructure and cannot be a blind public-IP scan.
+- Physical microphone/speaker, two-device/two-network call acceptance and independent interoperability tests.
+- Verified native C++ Windows MSI/portable EXE, Linux AppImage/DEB and macOS signed/notarized release packages.
+- Signed public release and downloadable permanent release assets.
+
+## Verification policy
+
+The CI workflow must pass on the current branch head before treating native packages as build verified. Unsigned CI artifacts are previews, not production releases.
