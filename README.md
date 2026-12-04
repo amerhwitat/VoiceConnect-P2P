@@ -1,36 +1,38 @@
 # VoiceConnect P2P
 
-Cross-platform peer-to-peer voice chat project. This repository is under active
-implementation; see [implementation status](docs/IMPLEMENTATION_STATUS.md) for
-what is currently present versus planned.
+Cross-platform peer-to-peer voice and messaging project. The repository now contains a portable C++17 engine and a first native desktop shell; see [implementation status](docs/IMPLEMENTATION_STATUS.md) and [implementation audit](docs/IMPLEMENTATION_AUDIT.md) for exact scope and verification boundaries.
 
-![VoiceConnect P2P](app/assets/icon.png)
+## Current C++ implementation
 
-## Current implementation
+- Portable C++17 core: GUID identities, JSON persistence, account/contact store, configurable UDP ports, UDP framing, known-peer and configured-bootstrap discovery, lobby announcements, chat, and a miniaudio capture/playback adapter.
+- Core integration tests include two local engines exercising discovery, chat, contact exchange, and lobby discovery.
+- Native Dear ImGui + GLFW + OpenGL desktop shell. The profile, contacts, ports, discovery, lobby, call and chat controls invoke the engine/store APIs.
+- Dear ImGui's GLFW platform backend is vendored alongside the existing OpenGL and Direct3D 11 renderer backends.
+- CI builds the native GUI and packages on Windows, Linux and macOS.
 
-- Portable C++17 identity foundation: UUIDv4 generation, canonical UUID
-  validation, and GUID-suffixed display nicknames.
-- CMake build definition and a focused identity test.
+## Build
 
-## Planned capabilities (not yet implemented or verified)
-
-Voice transport and audio I/O; account/contact persistence and exchange;
-bounded LAN and configured-server discovery; lobby/room support; a GUI;
-DirectX/OpenGL/software rendering; and platform packaging.
-
-## Build the current core
+Dependencies: CMake 3.20+, C++17 compiler, OpenGL development libraries, GLFW 3.3+ (or network access for CMake FetchContent), and platform audio development dependencies where required.
 
 ```sh
-cmake -S core -B core/build -DCMAKE_BUILD_TYPE=Release
-cmake --build core/build
-ctest --test-dir core/build --output-on-failure
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DVOICECONNECT_BUILD_TESTS=ON -DVOICECONNECT_BUILD_APP=ON
+cmake --build build --config Release --parallel
+ctest --test-dir build -C Release --output-on-failure
+cmake --build build --config Release --target package
 ```
 
-## Platform release status
+CMake packages the native app as ZIP on Windows, DEB/TGZ on Linux, and DMG/TGZ on macOS. These are unsigned CI packages unless a platform signing/notarization process is configured.
 
-No verified Windows EXE/MSI, Linux package, macOS app bundle, or downloadable
-release is currently published. Packaging will be added after application
-components and platform CI builds exist.
+## Renderer and legacy DXSDK reference
 
-The legacy DXSDK 9 VoiceConnect sample is a historical reference only:
-http://doc.51windows.net/Directx9_SDK/play/samps/voiceconnect.htm
+The native GUI currently uses OpenGL across supported desktop platforms. The repository also vendors the Dear ImGui Direct3D 11 renderer backend, but a native Win32/D3D11 window adapter is not yet wired into the C++ application. The separate Electron implementation in [amerhwitat/test](https://github.com/amerhwitat/test/tree/feat/voiceconnect-p2p-camera/voiceconnect-p2p) contains Windows Direct3D 11 and OpenGL build configurations.
+
+The DXSDK 9 VoiceConnect sample is a behavioral reference, not code to copy. DirectPlay Voice is deprecated and unavailable on modern Windows; new implementations use the portable engine and modern audio/network/render adapters. See the [DXSDK VoiceConnect sample documentation](https://documentation.help/DirectPlay/tutorial8_voice.htm).
+
+## Discovery and network limits
+
+Peer discovery is limited to enabled local-network discovery, configured bootstrap servers, and user-known peers. The client does not scan arbitrary public IPv4 space. Internet reachability requires reachable bootstrap/signaling/relay infrastructure and suitable NAT/firewall paths; no application can discover or connect to every internet peer automatically.
+
+## Release status
+
+CI produces per-platform build artifacts when the workflow completes. A CI artifact is not a signed public release. Authenticode, Apple signing/notarization, reproducible release checksums, multi-network peer acceptance, and independent UI review remain release gates. No public versioned release is claimed until those gates are satisfied.
