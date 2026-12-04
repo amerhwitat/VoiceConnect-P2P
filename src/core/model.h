@@ -160,13 +160,13 @@ struct Settings {
     uint16_t lobby_port = 43110;
     uint16_t presence_port = 43100;
 
-    bool use_broadcast = true;
-    bool use_multicast = true;
-    bool use_subnet_sweep = true;
-    bool use_bootstrap = true;
-    bool auto_discover = true;
+    bool use_broadcast = false;
+    bool use_multicast = false;
+    bool use_subnet_sweep = false;
+    bool use_bootstrap = false;
+    bool auto_discover = false;
     int sweep_threads = 0;  // 0 = hardware_concurrency
-    std::vector<std::string> bootstrap_servers{"bootstrap.voiceconnect.app:43100"};
+    std::vector<std::string> bootstrap_servers;
     std::vector<std::string> known_peers;
 
     std::string renderer = "auto";  // auto | opengl | directx
