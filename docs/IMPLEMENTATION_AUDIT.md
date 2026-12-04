@@ -18,7 +18,7 @@ Repository search indexes for test/general/VoiceConnect-P2P were disabled or una
 - Core: account GUIDs, local JSON persistence, configurable ports, UDP discovery, peer/lobby state, chat, contact exchange, proxy TCP helper, and miniaudio device/capture/playback adapter.
 - Tests: JSON/base64/GUID/framing/store tests, a local SOCKS5 proxy test, and two-engine local network discovery/chat/contact/lobby integration.
 - GUI: first native desktop shell using Dear ImGui, GLFW and OpenGL. Profile save, known-contact add/remove, port changes, discovery, room host/join/leave, call/end-call and global chat controls call core methods.
-- Native Direct3D 11: Windows-only target now uses GLFW's Win32 HWND with the Dear ImGui D3D11 renderer backend. This new target is awaiting current-head CI verification.
+- Native Direct3D 11: Windows-only target uses GLFW's Win32 HWND with Dear ImGui's D3D11 renderer backend; Windows CI compiled it, passed core/network tests and packaged MSI/NSIS/ZIP outputs in [run 47426518039](https://github.com/amerhwitat/VoiceConnect-P2P/actions/runs/47426518039). Physical GPU runtime validation remains outstanding.
 - Voice: audio capture/playback implementation exists, but end-to-end voice quality, codec interoperability, NAT traversal, and physical-device microphone/speaker acceptance are not established by unit tests alone.
 - Security: the current UDP wire format is not yet an authenticated/encrypted media transport. Do not treat the protocol's reserved encryption flag as implemented cryptography.
 
@@ -32,7 +32,7 @@ Discovery must remain bounded and consent-aware: opt-in LAN broadcast/multicast 
 
 ## Acceptance still outstanding
 
-- Current-head CI verification for the new Windows D3D11 renderer target.
+- Physical Windows GPU/audio runtime testing and independent renderer review.
 - GUI image matching: prior-chat VoiceConnect reference images are not available in this turn; reattach them for accurate matching.
 - Avatar/photo file import and image rendering in the native shell.
 - Direct contact invite/export/import UI and authenticated contact-card signatures.
