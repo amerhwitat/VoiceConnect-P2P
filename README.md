@@ -21,7 +21,7 @@ ctest --test-dir build -C Release --output-on-failure
 cmake --build build --config Release --target package
 ```
 
-CMake packages the native app as ZIP on Windows, DEB/TGZ on Linux, and DMG/TGZ on macOS. These are unsigned CI packages unless a platform signing/notarization process is configured.
+CMake packages the native app as MSI (WiX), EXE installer (NSIS), and ZIP on Windows; DEB/TGZ on Linux; and DMG/TGZ on macOS. These are unsigned CI packages unless a platform signing/notarization process is configured.
 
 ## Renderer and legacy DXSDK reference
 
