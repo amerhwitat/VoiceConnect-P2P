@@ -3,6 +3,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstdio>
+#include <filesystem>
 #include <cstring>
 
 #if defined(_WIN32)
@@ -36,6 +37,8 @@ static void closeTestSocket(TestSocket socket) { if (socket >= 0) ::close(socket
 #endif
 
 static int g_failures = 0;
+static std::string tempPath(const std::string& name) { return (std::filesystem::temp_directory_path() / name).string(); }
+static void removePath(const std::string& path) { std::error_code ec; std::filesystem::remove_all(path, ec); }
 
 #define CHECK(cond)                                                          \
     do {                                                                     \
@@ -116,9 +119,9 @@ static void testFraming() {
 }
 
 static void testStore() {
-    std::string dir = "/tmp/vc-test-store";
+    std::string dir = tempPath("vc-test-store");
     setDataDir(dir);
-    std::system(("rm -rf " + dir).c_str());
+    removePath(dir);
     Store st;
     std::string err;
     CHECK(st.load(&err));
@@ -137,7 +140,7 @@ static void testStore() {
     std::string exported = st.exportContacts();
     Store st2;
     setDataDir(dir + "2");
-    std::system(("rm -rf " + dir + "2").c_str());
+    removePath(dir + "2");
     CHECK(st2.load(&err));
     CHECK(st2.importContacts(exported, &err) == 1);
     CHECK(st2.contacts.size() == 1);
@@ -192,8 +195,10 @@ static void testProxy() {
 }
 
 static void testTwoNodes() {
-    setDataDir("/tmp/vc-node-a");
-    std::system("rm -rf /tmp/vc-node-a /tmp/vc-node-b");
+    const std::string nodeA = tempPath("vc-node-a");
+    const std::string nodeB = tempPath("vc-node-b");
+    removePath(nodeA); removePath(nodeB);
+    setDataDir(nodeA);
     Engine a;
     std::string err;
     CHECK(a.init(&err));
@@ -209,7 +214,7 @@ static void testTwoNodes() {
     a.startServices();
 
     Engine b;
-    setDataDir("/tmp/vc-node-b");
+    setDataDir(nodeB);
     CHECK(b.init(&err));
     Settings sb = b.settings();
     sb.voice_port = 47002;
