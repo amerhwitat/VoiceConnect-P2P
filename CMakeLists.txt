@@ -66,6 +66,23 @@ if(VOICECONNECT_BUILD_APP)
     endif()
     set_target_properties(voiceconnect-desktop PROPERTIES OUTPUT_NAME "VoiceConnect-P2P")
     install(TARGETS voiceconnect-desktop RUNTIME DESTINATION bin BUNDLE DESTINATION .)
+
+    if(WIN32)
+        add_executable(voiceconnect-desktop-dx11
+            app/main.cpp
+            third_party/imgui/imgui.cpp
+            third_party/imgui/imgui_draw.cpp
+            third_party/imgui/imgui_tables.cpp
+            third_party/imgui/imgui_widgets.cpp
+            third_party/imgui/backends/imgui_impl_glfw.cpp
+            third_party/imgui/backends/imgui_impl_dx11.cpp)
+        target_include_directories(voiceconnect-desktop-dx11 PRIVATE third_party/imgui third_party)
+        target_compile_definitions(voiceconnect-desktop-dx11 PRIVATE VOICECONNECT_USE_DX11)
+        target_link_libraries(voiceconnect-desktop-dx11 PRIVATE voiceconnect_core glfw d3d11 dxgi d3dcompiler)
+        target_compile_features(voiceconnect-desktop-dx11 PRIVATE cxx_std_17)
+        set_target_properties(voiceconnect-desktop-dx11 PROPERTIES OUTPUT_NAME "VoiceConnect-P2P-D3D11")
+        install(TARGETS voiceconnect-desktop-dx11 RUNTIME DESTINATION bin)
+    endif()
     if(EXISTS "${CMAKE_SOURCE_DIR}/LICENSE")
         install(FILES LICENSE DESTINATION share/licenses/VoiceConnect-P2P)
     endif()
