@@ -797,10 +797,7 @@ void Engine::sendSweep() {
     if (!me || !disco_sock_.valid()) return;
     const auto pkt = buildDiscover(*me, cfg, my_lobby_id_.load(), myLobbyName(), 1, 16, seq_.fetch_add(1));
 
-    struct Target {
-        std::string ip;
-    };
-    std::vector<std::string> targets;
+    std::vector<std::pair<std::string, uint16_t>> targets;
     for (const auto& ni : localInterfaces()) {
         auto octets = split(ni.ip, '.');
         auto maskOctets = split(ni.mask, '.');
@@ -814,14 +811,14 @@ void Engine::sendSweep() {
             std::string ip = std::to_string(ipv[0] & mv[0]) + "." + std::to_string(ipv[1] & mv[1]) + "." +
                              std::to_string(ipv[2] & mv[2]) + "." + std::to_string(a);
             if (ip == ni.ip) continue;
-            targets.push_back(ip);
+            targets.emplace_back(ip, cfg.discovery_port);
         }
     }
     // Known peers first so they are always probed.
     for (const auto& k : cfg.known_peers) {
         std::string host;
         uint16_t port = cfg.discovery_port;
-        if (parseHostPort(k, host, port, cfg.discovery_port)) targets.push_back(host);
+        if (parseHostPort(k, host, port, cfg.discovery_port)) targets.emplace_back(host, port);
     }
     if (targets.empty()) return;
 
@@ -839,7 +836,7 @@ void Engine::sendSweep() {
             while (running_.load()) {
                 const size_t i = cursor.fetch_add(1);
                 if (i >= targets.size()) break;
-                disco_sock_.sendTo(targets[i], cfg.discovery_port, pkt.data(), pkt.size());
+                disco_sock_.sendTo(targets[i].first, targets[i].second, pkt.data(), pkt.size());
                 tx_packets_.fetch_add(1);
                 tx_bytes_.fetch_add(pkt.size());
                 sweep_progress_.fetch_add(1);
