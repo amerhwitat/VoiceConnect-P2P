@@ -187,7 +187,8 @@ void Engine::netLoop() {
 
         const uint64_t now = nowMs();
         tickDiscovery(now);
-        if (now - lastBroadcast > 3000) {
+        const Settings discoveryCfg = settings();
+        if (discoveryCfg.auto_discover && now - lastBroadcast > 3000) {
             lastBroadcast = now;
             broadcastDiscover(PKT_DISCOVER);
         }
@@ -743,6 +744,7 @@ void Engine::handleVoice(const std::string& ip, const Packet& p) {
 void Engine::tickDiscovery(uint64_t now) {
     (void)now;
     Settings cfg = settings();
+    if (!cfg.auto_discover) return;
     Account* me = store_.activeAccount();
     if (!me) return;
     std::vector<std::pair<std::string, uint16_t>> targets;
@@ -1166,11 +1168,20 @@ void Engine::discoverNow() {
     if (me) {
         const Settings cfg = settings();
         const auto q = buildPing(*me, seq_.fetch_add(1), PKT_LOBBY_QUERY);
-        std::vector<std::string> targets{"255.255.255.255", "239.255.42.99"};
-        for (const auto& ni : localInterfaces()) targets.push_back(ni.broadcast);
-        for (const auto& t : targets) lobby_sock_.sendTo(t, cfg.lobby_port, q.data(), q.size());
+        std::vector<std::string> targets;
+        if (cfg.use_broadcast) {
+            targets.push_back("255.255.255.255");
+            for (const auto& ni : localInterfaces()) targets.push_back(ni.broadcast);
+        }
+        if (cfg.use_multicast) targets.push_back("239.255.42.99");
+        {
+            std::lock_guard<std::mutex> lock(resolve_mutex_);
+            for (const auto& t : resolved_targets_) targets.push_back(t.first);
+        }
+        for (const auto& target : targets)
+            lobby_sock_.sendTo(target, cfg.lobby_port, q.data(), q.size());
     }
-    addLog("net", "Manual discovery sweep requested");
+    addLog("net", "Manual discovery requested using enabled LAN and configured peer targets");
 }
 
 std::vector<Peer> Engine::peers() const {
