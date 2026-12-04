@@ -1,22 +1,46 @@
-name: Core build and tests
-
+name: VoiceConnect native C++ desktop
 on:
   push:
+    branches: [main, "feat/**"]
+    tags: ["v*"]
   pull_request:
   workflow_dispatch:
-
+permissions:
+  contents: read
+concurrency:
+  group: voiceconnect-native-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        include:
+          - os: ubuntu-latest
+            package: linux
+          - os: windows-latest
+            package: windows
+          - os: macos-latest
+            package: macos
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - name: Configure
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DVOICECONNECT_BUILD_TESTS=ON
-      - name: Build
+      - if: runner.os == 'Linux'
+        name: Install GLFW/OpenGL build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake ninja-build pkg-config libgl1-mesa-dev libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libasound2-dev
+      - name: Configure native GUI and tests
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DVOICECONNECT_BUILD_TESTS=ON -DVOICECONNECT_BUILD_APP=ON
+      - name: Build core, GUI and renderer
         run: cmake --build build --config Release --parallel 2
-      - name: Test
+      - name: Run core and network integration tests
         run: ctest --test-dir build -C Release --output-on-failure
+      - name: Package native desktop
+        run: cmake --build build --config Release --target package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voiceconnect-native-${{ matrix.package }}-${{ github.sha }}
+          path: build/VoiceConnect-P2P-*
+          if-no-files-found: error
+          retention-days: 30
