@@ -1,0 +1,13 @@
+build/
+dist/
+out/
+*.o
+*.obj
+.DS_Store
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+Makefile
+*.user
+screenshots/*.png
+!docs/screenshots/*.png
