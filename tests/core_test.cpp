@@ -27,6 +27,14 @@
 
 using namespace vc;
 
+#if defined(_WIN32)
+using TestSocket = SOCKET;
+static void closeTestSocket(TestSocket socket) { if (socket != INVALID_SOCKET) ::closesocket(socket); }
+#else
+using TestSocket = int;
+static void closeTestSocket(TestSocket socket) { if (socket >= 0) ::close(socket); }
+#endif
+
 static int g_failures = 0;
 
 #define CHECK(cond)                                                          \
@@ -141,7 +149,7 @@ static void testProxy() {
     netInit();
     UdpSocket placeholder;
     (void)placeholder;
-    int listener = static_cast<int>(::socket(AF_INET, SOCK_STREAM, 0));
+    TestSocket listener = ::socket(AF_INET, SOCK_STREAM, 0);
     sockaddr_in addr{};
     addr.sin_family = AF_INET;
     addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
@@ -153,7 +161,7 @@ static void testProxy() {
     ::listen(listener, 4);
     std::atomic<bool> ok{false};
     std::thread server([&]() {
-        int c = ::accept(listener, nullptr, nullptr);
+        TestSocket c = ::accept(listener, nullptr, nullptr);
         if (c < 0) return;
         char buf[64];
         const int n = static_cast<int>(::recv(c, buf, sizeof(buf), 0));
@@ -168,7 +176,7 @@ static void testProxy() {
                 ok = true;
             }
         }
-        ::close(c);
+        closeTestSocket(c);
     });
     Settings s;
     s.proxy_type = "socks5";
@@ -177,9 +185,9 @@ static void testProxy() {
     std::string err;
     int fd = tcpConnectViaProxy("127.0.0.1", 9, s, 2000, &err);
     CHECK(fd >= 0);
-    if (fd >= 0) ::close(fd);
+    if (fd >= 0) closeTestSocket(static_cast<TestSocket>(fd));
     server.join();
-    ::close(listener);
+    closeTestSocket(listener);
     CHECK(ok.load());
 }
 
