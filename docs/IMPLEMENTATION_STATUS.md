@@ -6,13 +6,13 @@
 - UDP peer discovery, configurable ports, known peers, configured bootstrap targets, lobby announcements, chat, contact cards and voice packet framing.
 - miniaudio device enumeration and capture/playback adapter.
 - Core tests for identity/framing/store, proxy negotiation and two-engine local discovery/chat/contact/lobby exchange.
-- Dear ImGui 1.93.2 WIP sources with OpenGL and D3D11 renderer backends.
+- Dear ImGui 1.93.2 WIP sources with OpenGL and D3D11 renderer backends; CMake builds OpenGL on all three desktop platforms and a D3D11 target on Windows.
 - Native GLFW/OpenGL GUI shell with profile, contacts, network port, discovery, lobby, peer call and chat controls.
 - Cross-platform CI workflow for native GUI/core build, tests and CPack packages on Windows, Linux and macOS.
 
 ## Not yet implemented or not verified
 
-- Native C++ Win32/D3D11 window adapter (the Direct3D 11 ImGui renderer source is present, not yet wired to an application).
+- Current-head CI verification for the new native D3D11 target; physical Windows GPU/runtime testing remains outstanding.
 - Avatar/photo picker and native profile image pipeline.
 - Contact-card authentication, encrypted UDP voice/media, production Opus codec and robust NAT traversal.
 - Internet-wide discovery. Discovery is limited to opt-in LAN, configured bootstrap and known peers; global discovery requires maintained service infrastructure and cannot be a blind public-IP scan.
