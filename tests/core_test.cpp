@@ -60,6 +60,16 @@ static void testBase64() {
     CHECK(base64Decode("aGVsbG8=") == std::vector<uint8_t>({'h', 'e', 'l', 'l', 'o'}));
 }
 
+static void testDiscoveryDefaultsAreOptIn() {
+    Settings s;
+    CHECK(!s.auto_discover);
+    CHECK(!s.use_broadcast);
+    CHECK(!s.use_multicast);
+    CHECK(!s.use_subnet_sweep);
+    CHECK(!s.use_bootstrap);
+    CHECK(s.bootstrap_servers.empty());
+}
+
 static void testGuid() {
     std::string a = makeGuid(), b = makeGuid();
     CHECK(a.size() == 36);
@@ -250,6 +260,7 @@ int main() {
     testJson();
     testBase64();
     testGuid();
+    testDiscoveryDefaultsAreOptIn();
     testFraming();
     testStore();
     testProxy();
