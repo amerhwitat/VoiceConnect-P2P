@@ -3,6 +3,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstdio>
+#include <filesystem>
 #include <cstring>
 
 #if defined(_WIN32)
@@ -27,7 +28,17 @@
 
 using namespace vc;
 
+#if defined(_WIN32)
+using TestSocket = SOCKET;
+static void closeTestSocket(TestSocket socket) { if (socket != INVALID_SOCKET) ::closesocket(socket); }
+#else
+using TestSocket = int;
+static void closeTestSocket(TestSocket socket) { if (socket >= 0) ::close(socket); }
+#endif
+
 static int g_failures = 0;
+static std::string tempPath(const std::string& name) { return (std::filesystem::temp_directory_path() / name).string(); }
+static void removePath(const std::string& path) { std::error_code ec; std::filesystem::remove_all(path, ec); }
 
 #define CHECK(cond)                                                          \
     do {                                                                     \
@@ -58,6 +69,16 @@ static void testBase64() {
     CHECK(dec == data);
     CHECK(base64Encode({}) == "");
     CHECK(base64Decode("aGVsbG8=") == std::vector<uint8_t>({'h', 'e', 'l', 'l', 'o'}));
+}
+
+static void testDiscoveryDefaultsAreOptIn() {
+    Settings s;
+    CHECK(!s.auto_discover);
+    CHECK(!s.use_broadcast);
+    CHECK(!s.use_multicast);
+    CHECK(!s.use_subnet_sweep);
+    CHECK(!s.use_bootstrap);
+    CHECK(s.bootstrap_servers.empty());
 }
 
 static void testGuid() {
@@ -98,9 +119,9 @@ static void testFraming() {
 }
 
 static void testStore() {
-    std::string dir = "/tmp/vc-test-store";
+    std::string dir = tempPath("vc-test-store");
     setDataDir(dir);
-    std::system(("rm -rf " + dir).c_str());
+    removePath(dir);
     Store st;
     std::string err;
     CHECK(st.load(&err));
@@ -119,7 +140,7 @@ static void testStore() {
     std::string exported = st.exportContacts();
     Store st2;
     setDataDir(dir + "2");
-    std::system(("rm -rf " + dir + "2").c_str());
+    removePath(dir + "2");
     CHECK(st2.load(&err));
     CHECK(st2.importContacts(exported, &err) == 1);
     CHECK(st2.contacts.size() == 1);
@@ -131,7 +152,7 @@ static void testProxy() {
     netInit();
     UdpSocket placeholder;
     (void)placeholder;
-    int listener = static_cast<int>(::socket(AF_INET, SOCK_STREAM, 0));
+    TestSocket listener = ::socket(AF_INET, SOCK_STREAM, 0);
     sockaddr_in addr{};
     addr.sin_family = AF_INET;
     addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
@@ -143,7 +164,7 @@ static void testProxy() {
     ::listen(listener, 4);
     std::atomic<bool> ok{false};
     std::thread server([&]() {
-        int c = ::accept(listener, nullptr, nullptr);
+        TestSocket c = ::accept(listener, nullptr, nullptr);
         if (c < 0) return;
         char buf[64];
         const int n = static_cast<int>(::recv(c, buf, sizeof(buf), 0));
@@ -158,7 +179,7 @@ static void testProxy() {
                 ok = true;
             }
         }
-        ::close(c);
+        closeTestSocket(c);
     });
     Settings s;
     s.proxy_type = "socks5";
@@ -167,15 +188,17 @@ static void testProxy() {
     std::string err;
     int fd = tcpConnectViaProxy("127.0.0.1", 9, s, 2000, &err);
     CHECK(fd >= 0);
-    if (fd >= 0) ::close(fd);
+    if (fd >= 0) closeTestSocket(static_cast<TestSocket>(fd));
     server.join();
-    ::close(listener);
+    closeTestSocket(listener);
     CHECK(ok.load());
 }
 
 static void testTwoNodes() {
-    setDataDir("/tmp/vc-node-a");
-    std::system("rm -rf /tmp/vc-node-a /tmp/vc-node-b");
+    const std::string nodeA = tempPath("vc-node-a");
+    const std::string nodeB = tempPath("vc-node-b");
+    removePath(nodeA); removePath(nodeB);
+    setDataDir(nodeA);
     Engine a;
     std::string err;
     CHECK(a.init(&err));
@@ -184,19 +207,21 @@ static void testTwoNodes() {
     sa.discovery_port = 47011;
     sa.lobby_port = 47021;
     sa.use_subnet_sweep = false;
+    sa.auto_discover = true;
     sa.use_bootstrap = false;
     sa.known_peers = {"127.0.0.1:47012"};
     a.applySettings(sa);
     a.startServices();
 
     Engine b;
-    setDataDir("/tmp/vc-node-b");
+    setDataDir(nodeB);
     CHECK(b.init(&err));
     Settings sb = b.settings();
     sb.voice_port = 47002;
     sb.discovery_port = 47012;
     sb.lobby_port = 47022;
     sb.use_subnet_sweep = false;
+    sb.auto_discover = true;
     sb.use_bootstrap = false;
     sb.known_peers = {"127.0.0.1:47011"};
     b.applySettings(sb);
@@ -248,6 +273,7 @@ int main() {
     testJson();
     testBase64();
     testGuid();
+    testDiscoveryDefaultsAreOptIn();
     testFraming();
     testStore();
     testProxy();

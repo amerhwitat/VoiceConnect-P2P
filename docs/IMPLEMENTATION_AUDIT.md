@@ -2,30 +2,43 @@
 
 ## Repository state
 
-The repository currently contains only `.gitignore`, `LICENSE`, `README.md`, `app/assets/icon.png`, and `docs/PROTOCOL.md`. The documented `core/`, GUI entry point, packaging scripts, and CI workflows are not present in the tracked tree. Therefore the feature list in README is a target specification, not evidence of an implemented or tested application.
+The current tracked tree includes the C++17 core, account/contact store, UDP engine, miniaudio adapter, packet framing, core integration tests, Dear ImGui sources, OpenGL and Direct3D 11 renderer backends, and a newly added GLFW/OpenGL desktop shell. The earlier audit statement that only a handful of scaffold files existed was stale and has been superseded by this audit.
 
-A related implementation search in `amerhwitat/ChimeraIIOS` found:
-- `voice/cpp/src/voiceconnect.cpp`: clean-room POSIX UDP/PCM16 transport; not a DirectX/OpenGL GUI and not a complete cross-platform client.
-- `desktop/aurora-shell/assets/apps-voiceconnect.js`: Aurora shell UI integration; its own comments state no network stack is claimed.
-- `userspace/bin/voiceconnect-broker`: desktop call/transport state broker.
+## Related repository survey
 
-## Reference
+- `amerhwitat/test/voiceconnect-p2p`: feature-rich Electron/WebRTC client, including rooms, direct offer/answer, camera/microphone, screen share, chat, file transfer, peer identity, and Windows Direct3D 11/OpenGL package variants. Its PR #8 is open/draft and should remain unmerged until current-head and external release gates pass.
+- `amerhwitat/general`: no separate VoiceConnect desktop implementation found in the inspected default-branch tree; `WorkflowStudio/collaboration/p2p` is a distinct collaboration subsystem.
+- `amerhwitat/ChimeraIIOS`: POSIX UDP/PCM voice fragment, Aurora shell integration, and a broker; these are not a complete desktop client.
+- `amerhwitat/VoiceConnect-P2P`: native C++ engine and the current native GUI work.
 
-The legacy DXSDK 9 VoiceConnect sample is documented at:
-http://doc.51windows.net/Directx9_SDK/play/samps/voiceconnect.htm
+Repository search indexes for test/general/VoiceConnect-P2P were disabled or unavailable, so this is based on actual default/feature branch tree inspection, not an exhaustive semantic search guarantee.
 
-Treat it as behavioral/API history only. DirectPlay Voice is deprecated; do not copy legacy code or imply binary compatibility. The modern implementation should use a portable C++ core and explicit audio/network/render adapters.
+## Current native C++ capability
 
-## Work plan and acceptance gates
+- Core: account GUIDs, local JSON persistence, configurable ports, UDP discovery, peer/lobby state, chat, contact exchange, proxy TCP helper, and miniaudio device/capture/playback adapter.
+- Tests: JSON/base64/GUID/framing/store tests, a local SOCKS5 proxy test, and two-engine local network discovery/chat/contact/lobby integration.
+- GUI: first native desktop shell using Dear ImGui, GLFW and OpenGL. Profile save, known-contact add/remove, port changes, discovery, room host/join/leave, call/end-call and global chat controls call core methods.
+- Native Direct3D 11: Windows-only target uses GLFW's Win32 HWND with Dear ImGui's D3D11 renderer backend; Windows CI compiled it, passed core/network tests and packaged MSI/NSIS/ZIP outputs in [run 47426518039](https://github.com/amerhwitat/VoiceConnect-P2P/actions/runs/47426518039). Physical GPU runtime validation remains outstanding.
+- Voice: audio capture/playback implementation exists, but end-to-end voice quality, codec interoperability, NAT traversal, and physical-device microphone/speaker acceptance are not established by unit tests alone.
+- Security: the current UDP wire format is not yet an authenticated/encrypted media transport. Do not treat the protocol's reserved encryption flag as implemented cryptography.
 
-1. **Establish buildable source**: C++ core, GUI, test harness, CMake presets, and dependency/license inventory.
-2. **Core correctness**: GUID account identity, local account/contact persistence, validated import/export, configurable ports, safe peer/contact exchange, and transport tests.
-3. **Discovery**: explicit opt-in LAN discovery and configurable bootstrap/relay infrastructure. Do not scan arbitrary public IP ranges or claim “all internet peers”; discovery requires reachable peers or known bootstrap services. Respect firewall/NAT constraints.
-4. **GUI**: wire every control to a real operation or disable it with an explanation; add keyboard/accessibility coverage and automated interaction tests. Apply supplied reference images once available.
-5. **Rendering/audio**: OpenGL backend where supported; DirectX backend on Windows; software fallback. Audio backends must be implemented and tested separately.
-6. **Packaging**: Windows EXE and MSI, Linux packages, and macOS app bundles built on native/appropriate CI runners, with signing/notarization where credentials and platform requirements permit.
-7. **Release**: publish versioned assets only after CI passes and artifacts are verified.
+## DXSDK 9 VoiceConnect reference
 
-## Current status
+The legacy VoiceConnect sample demonstrates DirectPlay session management plus DirectPlay Voice microphone communication. Its tutorial flow initializes the voice test/setup, creates a host/client voice session, configures transmission targets, and tears down the voice session. It is used only as behavioral history. DirectPlay Voice is deprecated and unavailable on modern Windows versions; no legacy binary/API compatibility is claimed.
 
-No executable, installer, MSI, Linux package, or macOS app bundle is currently present in this repository. No release download links are available yet. The GUI reference image was not attached to the request visible for this audit.
+## Safe discovery boundary
+
+Discovery must remain bounded and consent-aware: opt-in LAN broadcast/multicast and known local subnet discovery, configured bootstrap servers, and explicitly saved peers. Do not scan arbitrary public address ranges or advertise "all internet peers". Internet peer discovery requires maintained reachable bootstrap/signaling services, TURN/relay capacity, rate limits, abuse controls, and operational monitoring.
+
+## Acceptance still outstanding
+
+- Physical Windows GPU/audio runtime testing and independent renderer review.
+- GUI image matching: prior-chat VoiceConnect reference images are not available in this turn; reattach them for accurate matching.
+- Avatar/photo file import and image rendering in the native shell.
+- Direct contact invite/export/import UI and authenticated contact-card signatures.
+- End-to-end voice tests across two physical devices on separate networks.
+- Modern NAT traversal and authenticated relay/signaling interoperability.
+- Linux AppImage/DEB and macOS DMG app bundle runtime tests, Windows MSI/EXE install/uninstall tests on the native C++ target.
+- Authenticode, Apple signing/notarization, SBOM/license review, release checksum publication, and independent security/UI review.
+
+A successful compile or local loopback test is not production acceptance.

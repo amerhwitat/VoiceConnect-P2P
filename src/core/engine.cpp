@@ -115,14 +115,9 @@ void Engine::startServices() {
         return;
     }
 
-    std::string audioErr;
-    if (!audio_.start(cfg.capture_device, cfg.playback_device, &audioErr)) {
-        addLog("warn", "audio: " + audioErr + " (running without a microphone)");
-    } else {
-        addLog("info", "audio in: " + audio_.activeCaptureName() + " · out: " + audio_.activePlaybackName());
-    }
-
-    audio_.setSpeakerGain(cfg.speaker_gain);
+    // Do not open a microphone or capture device during startup. Audio is
+    // activated only after the user explicitly enables it from the GUI.
+    addLog("info", "Microphone and speaker capture are disabled until user activation.");
     running_.store(true);
     started_ms_.store(nowMs());
     net_thread_ = std::thread(&Engine::netLoop, this);
@@ -137,6 +132,28 @@ void Engine::startServices() {
     addLog("net", "Listening · voice UDP " + std::to_string(voice_sock_.boundPort()) + " · discovery UDP " +
                       std::to_string(disco_sock_.boundPort()) + " · local " + local_ip_);
     tickDiscovery(nowMs());
+}
+
+bool Engine::startAudio(std::string* error) {
+    if (audio_.running()) { if (error) error->clear(); return true; }
+    const Settings cfg = settings();
+    std::string audioError;
+    if (!audio_.start(cfg.capture_device, cfg.playback_device, &audioError)) {
+        if (error) *error = audioError;
+        addLog("warn", "Audio activation failed: " + audioError);
+        return false;
+    }
+    audio_.setSpeakerGain(cfg.speaker_gain);
+    audio_.setMuted(muted_.load());
+    if (error) error->clear();
+    addLog("info", "Audio activated by user · input " + audio_.activeCaptureName() + " · output " + audio_.activePlaybackName());
+    return true;
+}
+
+void Engine::stopAudio() {
+    audio_.stop();
+    audio_.clearRemotes();
+    addLog("info", "Audio capture and playback stopped.");
 }
 
 void Engine::stopServices() {
@@ -187,7 +204,8 @@ void Engine::netLoop() {
 
         const uint64_t now = nowMs();
         tickDiscovery(now);
-        if (now - lastBroadcast > 3000) {
+        const Settings discoveryCfg = settings();
+        if (discoveryCfg.auto_discover && now - lastBroadcast > 3000) {
             lastBroadcast = now;
             broadcastDiscover(PKT_DISCOVER);
         }
@@ -743,6 +761,7 @@ void Engine::handleVoice(const std::string& ip, const Packet& p) {
 void Engine::tickDiscovery(uint64_t now) {
     (void)now;
     Settings cfg = settings();
+    if (!cfg.auto_discover) return;
     Account* me = store_.activeAccount();
     if (!me) return;
     std::vector<std::pair<std::string, uint16_t>> targets;
@@ -1166,11 +1185,20 @@ void Engine::discoverNow() {
     if (me) {
         const Settings cfg = settings();
         const auto q = buildPing(*me, seq_.fetch_add(1), PKT_LOBBY_QUERY);
-        std::vector<std::string> targets{"255.255.255.255", "239.255.42.99"};
-        for (const auto& ni : localInterfaces()) targets.push_back(ni.broadcast);
-        for (const auto& t : targets) lobby_sock_.sendTo(t, cfg.lobby_port, q.data(), q.size());
+        std::vector<std::string> targets;
+        if (cfg.use_broadcast) {
+            targets.push_back("255.255.255.255");
+            for (const auto& ni : localInterfaces()) targets.push_back(ni.broadcast);
+        }
+        if (cfg.use_multicast) targets.push_back("239.255.42.99");
+        {
+            std::lock_guard<std::mutex> lock(resolve_mutex_);
+            for (const auto& t : resolved_targets_) targets.push_back(t.first);
+        }
+        for (const auto& target : targets)
+            lobby_sock_.sendTo(target, cfg.lobby_port, q.data(), q.size());
     }
-    addLog("net", "Manual discovery sweep requested");
+    addLog("net", "Manual discovery requested using enabled LAN and configured peer targets");
 }
 
 std::vector<Peer> Engine::peers() const {

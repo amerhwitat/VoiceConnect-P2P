@@ -43,6 +43,8 @@ public:
 
     void startServices();
     void stopServices();
+    bool startAudio(std::string* error = nullptr);
+    void stopAudio();
     void restartServices() {
         stopServices();
         startServices();
