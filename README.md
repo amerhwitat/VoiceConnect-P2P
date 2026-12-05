@@ -33,6 +33,8 @@ The DXSDK 9 VoiceConnect sample is a behavioral reference, not code to copy. Dir
 
 Peer discovery is limited to enabled local-network discovery, configured bootstrap servers, and user-known peers. The client does not scan arbitrary public IPv4 space. Internet reachability requires reachable bootstrap/signaling/relay infrastructure and suitable NAT/firewall paths; no application can discover or connect to every internet peer automatically.
 
+The current C++ UDP transport is not ICE/STUN/TURN and is not accepted for reliable Internet calls. The camera/video-capable WebRTC implementation is currently in the separate [Electron client](https://github.com/amerhwitat/test/tree/feat/voiceconnect-p2p-camera/voiceconnect-p2p). See [native WebRTC/NAT traversal parity and acceptance](docs/WEBRTC_NAT_TRAVERSAL_PARITY.md) before treating the C++ desktop as feature-equivalent.
+
 ## Release status
 
 CI produces per-platform build artifacts when the workflow completes. A CI artifact is not a signed public release. Authenticode, Apple signing/notarization, reproducible release checksums, multi-network peer acceptance, and independent UI review remain release gates. No public versioned release is claimed until those gates are satisfied.
