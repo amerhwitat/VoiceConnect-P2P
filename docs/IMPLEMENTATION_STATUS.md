@@ -14,8 +14,9 @@
 
 - Physical Windows GPU/audio runtime testing remains outstanding; CI compiled, tested and packaged the native D3D11 target on Windows.
 - Avatar/photo picker and native profile image pipeline.
-- Contact-card authentication, encrypted UDP voice/media, production Opus codec and robust NAT traversal.
+- Contact-card authentication, encrypted UDP voice/media, production Opus codec and robust NAT traversal. The current C++ UDP call path has no ICE/STUN/TURN or DTLS-SRTP.
 - Internet-wide discovery. Discovery is limited to opt-in LAN, configured bootstrap and known peers; global discovery requires maintained service infrastructure and cannot be a blind public-IP scan.
+- WebRTC camera/video parity with the Electron client. See [WEBRTC_NAT_TRAVERSAL_PARITY.md](WEBRTC_NAT_TRAVERSAL_PARITY.md) for the required implementation and physical network acceptance sequence.
 - Physical microphone/speaker, two-device/two-network call acceptance and independent interoperability tests.
 - Verified native C++ Windows MSI/portable EXE, Linux AppImage/DEB and macOS signed/notarized release packages.
 - Signed public release and downloadable permanent release assets.
