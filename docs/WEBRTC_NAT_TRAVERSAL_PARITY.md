@@ -19,6 +19,18 @@ The camera/microphone Electron application and signaling server are maintained i
 
 The native C++ client must not claim feature parity until it implements and passes the acceptance gates below. Do not copy the obsolete DirectPlay Voice sample or claim modern NAT traversal from DirectPlay APIs.
 
+### Electron client's current ICE gathering recovery
+
+The Electron/WebRTC reference client has a separate ICE gathering recovery update in
+[`amerhwitat/test` commit `6aacd40dbb2182d5b818b95ecf5717f611cbe2a1`](https://github.com/amerhwitat/test/commit/6aacd40dbb2182d5b818b95ecf5717f611cbe2a1).
+It uses multiple STUN endpoints, a 45-second gathering window, partial-candidate
+fallback with a refreshed offer/answer text, explicit no-candidate diagnostics,
+and TURN configuration validation. This is a client-side robustness improvement,
+not proof of successful NAT traversal or a feature implemented in this native
+C++ transport. The native C++ implementation still requires the WebRTC/ICE work
+and external-network acceptance listed below.
+
+
 ## Required native implementation sequence
 
 1. **Media transport foundation**
