@@ -96,9 +96,17 @@ void netShutdown() {
 
 bool UdpSocket::valid() const {
 #if defined(_WIN32)
-    return handle != ~uintptr_t(0);
+    return handle != ~uintptr_t(0) || handle6 != ~uintptr_t(0);
 #else
-    return handle >= 0;
+    return handle >= 0 || handle6 >= 0;
+#endif
+}
+
+bool UdpSocket::dualStack() const {
+#if defined(_WIN32)
+    return handle6 != ~uintptr_t(0);
+#else
+    return handle6 >= 0;
 #endif
 }
 
@@ -135,19 +143,44 @@ bool UdpSocket::open(uint16_t bindPort, std::string* error) {
     socklen_type len = sizeof(addr);
     getsockname(static_cast<int>(handle), reinterpret_cast<sockaddr*>(&addr), &len);
     port = ntohs(addr.sin_port);
+
+    // Optional IPv6 companion socket bound to the same port. Failure is
+    // non-fatal; IPv4 stays the default transport.
+    const int s6 = ::socket(AF_INET6, SOCK_DGRAM, IPPROTO_UDP);
+    if (s6 >= 0) {
+        int one6 = 1;
+        setsockopt(s6, SOL_SOCKET, SO_REUSEADDR, &one6, sizeof(one6));
+        setsockopt(s6, IPPROTO_IPV6, IPV6_V6ONLY, &one6, sizeof(one6));
+        sockaddr_in6 addr6{};
+        addr6.sin6_family = AF_INET6;
+        addr6.sin6_addr = in6addr_any;
+        addr6.sin6_port = htons(port);
+        if (::bind(s6, reinterpret_cast<sockaddr*>(&addr6), sizeof(addr6)) == 0) {
+            setNonBlocking(static_cast<intptr_t>(s6));
+#if defined(_WIN32)
+            handle6 = static_cast<uintptr_t>(s6);
+#else
+            handle6 = s6;
+#endif
+        } else {
+            closeFd(static_cast<intptr_t>(s6));
+        }
+    }
     return true;
 }
 
 void UdpSocket::close() {
-    if (valid()) {
 #if defined(_WIN32)
-        closeFd(handle);
-        handle = ~uintptr_t(0);
+    if (handle != ~uintptr_t(0)) closeFd(handle);
+    handle = ~uintptr_t(0);
+    if (handle6 != ~uintptr_t(0)) closeFd(handle6);
+    handle6 = ~uintptr_t(0);
 #else
-        closeFd(handle);
-        handle = -1;
+    if (handle >= 0) closeFd(handle);
+    handle = -1;
+    if (handle6 >= 0) closeFd(handle6);
+    handle6 = -1;
 #endif
-    }
     port = 0;
 }
 
@@ -173,6 +206,17 @@ bool UdpSocket::joinMulticast(const std::string& group) {
 
 bool UdpSocket::sendTo(const std::string& ip, uint16_t destPort, const void* data, size_t size) {
     if (!valid() || ip.empty() || destPort == 0) return false;
+    if (isIpv6Literal(ip)) {
+        if (handle6 < 0) return false;
+        sockaddr_in6 addr{};
+        addr.sin6_family = AF_INET6;
+        addr.sin6_port = htons(destPort);
+        if (inet_pton(AF_INET6, ip.c_str(), &addr.sin6_addr) != 1) return false;
+        const int sent = static_cast<int>(::sendto(static_cast<int>(handle6), static_cast<const char*>(data),
+                                                   static_cast<int>(size), 0, reinterpret_cast<sockaddr*>(&addr),
+                                                   sizeof(addr)));
+        return sent == static_cast<int>(size);
+    }
     sockaddr_in addr{};
     addr.sin_family = AF_INET;
     addr.sin_port = htons(destPort);
@@ -184,15 +228,43 @@ bool UdpSocket::sendTo(const std::string& ip, uint16_t destPort, const void* dat
 
 int UdpSocket::recvFrom(std::string& ip, uint16_t& port, void* buf, size_t cap, int timeoutMs) {
     if (!valid()) return -1;
+#if defined(_WIN32)
+    const int fd4 = handle != ~uintptr_t(0) ? static_cast<int>(handle) : -1;
+    const int fd6 = handle6 != ~uintptr_t(0) ? static_cast<int>(handle6) : -1;
+#else
+    const int fd4 = handle;
+    const int fd6 = handle6;
+#endif
     fd_set rd;
     FD_ZERO(&rd);
-    FD_SET(static_cast<int>(handle), &rd);
+    int maxfd = -1;
+    if (fd4 >= 0) {
+        FD_SET(fd4, &rd);
+        maxfd = std::max(maxfd, fd4);
+    }
+    if (fd6 >= 0) {
+        FD_SET(fd6, &rd);
+        maxfd = std::max(maxfd, fd6);
+    }
+    if (maxfd < 0) return -1;
     timeval tv{timeoutMs / 1000, (timeoutMs % 1000) * 1000};
-    const int ready = ::select(static_cast<int>(handle) + 1, &rd, nullptr, nullptr, &tv);
+    const int ready = ::select(maxfd + 1, &rd, nullptr, nullptr, &tv);
     if (ready <= 0) return 0;
+    if (fd6 >= 0 && FD_ISSET(fd6, &rd)) {
+        sockaddr_in6 from{};
+        socklen_type len = sizeof(from);
+        const int n = static_cast<int>(::recvfrom(fd6, static_cast<char*>(buf), static_cast<int>(cap), 0,
+                                                  reinterpret_cast<sockaddr*>(&from), &len));
+        if (n < 0) return 0;
+        char text[INET6_ADDRSTRLEN] = {0};
+        inet_ntop(AF_INET6, &from.sin6_addr, text, sizeof(text));
+        ip = text;
+        port = ntohs(from.sin6_port);
+        return n;
+    }
     sockaddr_in from{};
     socklen_type len = sizeof(from);
-    const int n = static_cast<int>(::recvfrom(static_cast<int>(handle), static_cast<char*>(buf), static_cast<int>(cap), 0,
+    const int n = static_cast<int>(::recvfrom(fd4, static_cast<char*>(buf), static_cast<int>(cap), 0,
                                               reinterpret_cast<sockaddr*>(&from), &len));
     if (n < 0) return 0;
     char text[64];
@@ -204,36 +276,70 @@ int UdpSocket::recvFrom(std::string& ip, uint16_t& port, void* buf, size_t cap, 
 
 uint16_t UdpSocket::boundPort() const { return port; }
 
-std::vector<NetInterface> localInterfaces() {
+namespace {
+
+std::string formatIpv6(const in6_addr& addr) {
+    char text[INET6_ADDRSTRLEN] = {0};
+    if (!inet_ntop(AF_INET6, &addr, text, sizeof(text))) return std::string();
+    return std::string(text);
+}
+
+std::string ipv6MaskPrefix(const in6_addr& mask) {
+    int bits = 0;
+    for (unsigned char c : mask.s6_addr) {
+        if (c == 0xFF) { bits += 8; continue; }
+        for (int i = 7; i >= 0; --i) {
+            if (c & (1 << i)) ++bits;
+            else return std::to_string(bits);
+        }
+    }
+    return std::to_string(bits);
+}
+
+bool usableIpv6(const in6_addr& addr) {
+    if (IN6_IS_ADDR_LOOPBACK(&addr)) return false;
+    if (IN6_IS_ADDR_LINKLOCAL(&addr)) return false;
+    if (IN6_IS_ADDR_MULTICAST(&addr)) return false;
+    if (IN6_IS_ADDR_UNSPECIFIED(&addr)) return false;
+    return true;
+}
+
+void sortIpv4First(std::vector<NetInterface>& list) {
+    std::stable_sort(list.begin(), list.end(), [](const NetInterface& a, const NetInterface& b) {
+        if (a.link_local != b.link_local) return !a.link_local;  // routable first
+        if (a.family != b.family) return a.family < b.family;  // 4 before 6
+        const bool aPrivate = a.ip.rfind("10.", 0) == 0 || a.ip.rfind("192.168.", 0) == 0 || a.ip.rfind("172.", 0) == 0;
+        const bool bPrivate = b.ip.rfind("10.", 0) == 0 || b.ip.rfind("192.168.", 0) == 0 || b.ip.rfind("172.", 0) == 0;
+        if (aPrivate != bPrivate) return aPrivate;  // physical LAN first
+        return a.name < b.name;
+    });
+}
+
+}  // namespace
+
+std::vector<NetInterface> localInterfaces(bool includeLoopback) {
     std::vector<NetInterface> out;
     netInit();
 #if defined(_WIN32)
     ULONG size = 15000;
     std::vector<char> buffer(size);
     auto* addrs = reinterpret_cast<IP_ADAPTER_ADDRESSES*>(buffer.data());
-    if (GetAdaptersAddresses(AF_INET, GAA_FLAG_INCLUDE_PREFIX, nullptr, addrs, &size) == ERROR_BUFFER_OVERFLOW) {
+    ULONG flags = GAA_FLAG_INCLUDE_PREFIX | GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER;
+    ULONG rc = GetAdaptersAddresses(AF_UNSPEC, flags, nullptr, addrs, &size);
+    if (rc == ERROR_BUFFER_OVERFLOW) {
         buffer.resize(size);
         addrs = reinterpret_cast<IP_ADAPTER_ADDRESSES*>(buffer.data());
+        rc = GetAdaptersAddresses(AF_UNSPEC, flags, nullptr, addrs, &size);
     }
-    if (GetAdaptersAddresses(AF_INET, GAA_FLAG_INCLUDE_PREFIX, nullptr, addrs, &size) != NO_ERROR) return out;
+    if (rc != NO_ERROR) return out;
     for (auto* a = addrs; a; a = a->Next) {
         if (a->OperStatus != IfOperStatusUp) continue;
+        const bool loopbackAdapter = a->IfType == IF_TYPE_SOFTWARE_LOOPBACK || a->IfType == IF_TYPE_LOOPBACK;
         for (auto* u = a->FirstUnicastAddress; u; u = u->Next) {
-            if (u->Address.lpSockaddr->sa_family != AF_INET) continue;
-            auto* sa = reinterpret_cast<sockaddr_in*>(u->Address.lpSockaddr);
-            char ip[64];
-            inet_ntop(AF_INET, &sa->sin_addr, ip, sizeof(ip));
-            const unsigned long prefix = u->OnLinkPrefixLength;
-            const unsigned long maskBits = prefix ? (0xFFFFFFFFul << (32 - prefix)) & 0xFFFFFFFFul : 0xFFFFFF00ul;
-            in_addr m{};
-            m.s_addr = htonl(static_cast<uint32_t>(maskBits));
-            char mask[64];
-            inet_ntop(AF_INET, &m, mask, sizeof(mask));
-            in_addr b{};
-            b.s_addr = sa->sin_addr.s_addr | ~m.s_addr;
-            char bcast[64];
-            inet_ntop(AF_INET, &b, bcast, sizeof(bcast));
+            const int family = u->Address.lpSockaddr->sa_family;
+            if (family != AF_INET && family != AF_INET6) continue;
             NetInterface ni;
+            ni.name = "adapter";
             if (a->FriendlyName) {
                 const int needed = WideCharToMultiByte(CP_UTF8, 0, a->FriendlyName, -1, nullptr, 0, nullptr, nullptr);
                 if (needed > 1) {
@@ -241,98 +347,196 @@ std::vector<NetInterface> localInterfaces() {
                     WideCharToMultiByte(CP_UTF8, 0, a->FriendlyName, -1, name.data(), needed, nullptr, nullptr);
                     name.resize(static_cast<size_t>(needed - 1));
                     ni.name = std::move(name);
-                } else {
-                    ni.name = "adapter";
                 }
-            } else {
-                ni.name = "adapter";
             }
-            ni.ip = ip;
-            ni.mask = mask;
-            ni.broadcast = bcast;
-            if (ni.ip.rfind("169.254.", 0) == 0) continue;
-            out.push_back(ni);
+            if (family == AF_INET) {
+                auto* sa = reinterpret_cast<sockaddr_in*>(u->Address.lpSockaddr);
+                char ip[64];
+                inet_ntop(AF_INET, &sa->sin_addr, ip, sizeof(ip));
+                ni.link_local = std::strncmp(ip, "169.254.", 8) == 0;
+                const unsigned long prefix = u->OnLinkPrefixLength;
+                const unsigned long maskBits = prefix ? (0xFFFFFFFFul << (32 - prefix)) & 0xFFFFFFFFul : 0xFFFFFF00ul;
+                in_addr m{};
+                m.s_addr = htonl(static_cast<uint32_t>(maskBits));
+                char mask[64];
+                inet_ntop(AF_INET, &m, mask, sizeof(mask));
+                in_addr b{};
+                b.s_addr = sa->sin_addr.s_addr | ~m.s_addr;
+                char bcast[64];
+                inet_ntop(AF_INET, &b, bcast, sizeof(bcast));
+                ni.ip = ip;
+                ni.mask = mask;
+                ni.broadcast = bcast;
+                ni.family = 4;
+            } else {
+                auto* sa6 = reinterpret_cast<sockaddr_in6*>(u->Address.lpSockaddr);
+                if (IN6_IS_ADDR_LOOPBACK(&sa6->sin6_addr) || IN6_IS_ADDR_MULTICAST(&sa6->sin6_addr) ||
+                    IN6_IS_ADDR_UNSPECIFIED(&sa6->sin6_addr))
+                    continue;
+                ni.link_local = IN6_IS_ADDR_LINKLOCAL(&sa6->sin6_addr);
+                ni.ip = formatIpv6(sa6->sin6_addr);
+                ni.mask = "/" + std::to_string(u->OnLinkPrefixLength);
+                ni.family = 6;
+                ni.scope_id = sa6->sin6_scope_id;
+            }
+            ni.loopback = loopbackAdapter;
+            if (ni.loopback && !includeLoopback) continue;
+            out.push_back(std::move(ni));
         }
     }
 #else
     ifaddrs* ifs = nullptr;
     if (getifaddrs(&ifs) != 0) return out;
     for (ifaddrs* i = ifs; i; i = i->ifa_next) {
-        if (!i->ifa_addr || i->ifa_addr->sa_family != AF_INET) continue;
-        if (!(i->ifa_flags & IFF_UP) || (i->ifa_flags & IFF_LOOPBACK)) continue;
-        auto* sa = reinterpret_cast<sockaddr_in*>(i->ifa_addr);
-        char ip[64];
-        inet_ntop(AF_INET, &sa->sin_addr, ip, sizeof(ip));
-        if (std::strncmp(ip, "169.254.", 8) == 0) continue;
+        if (!i->ifa_addr) continue;
+        const int family = i->ifa_addr->sa_family;
+        if (family != AF_INET && family != AF_INET6) continue;
+        const bool loopback = (i->ifa_flags & IFF_LOOPBACK) != 0;
+        if (!(i->ifa_flags & IFF_UP)) continue;
+        if (loopback && !includeLoopback) continue;
         NetInterface ni;
         ni.name = i->ifa_name ? i->ifa_name : "if";
-        ni.ip = ip;
-        if (i->ifa_netmask) {
-            auto* nm = reinterpret_cast<sockaddr_in*>(i->ifa_netmask);
-            char mask[64];
-            inet_ntop(AF_INET, &nm->sin_addr, mask, sizeof(mask));
-            ni.mask = mask;
-            in_addr b{};
-            b.s_addr = sa->sin_addr.s_addr | ~nm->sin_addr.s_addr;
-            char bcast[64];
-            inet_ntop(AF_INET, &b, bcast, sizeof(bcast));
-            ni.broadcast = bcast;
+        ni.loopback = loopback;
+        if (family == AF_INET) {
+            auto* sa = reinterpret_cast<sockaddr_in*>(i->ifa_addr);
+            char ip[64];
+            inet_ntop(AF_INET, &sa->sin_addr, ip, sizeof(ip));
+            ni.link_local = std::strncmp(ip, "169.254.", 8) == 0;
+            ni.ip = ip;
+            ni.family = 4;
+            if (i->ifa_netmask) {
+                auto* nm = reinterpret_cast<sockaddr_in*>(i->ifa_netmask);
+                char mask[64];
+                inet_ntop(AF_INET, &nm->sin_addr, mask, sizeof(mask));
+                ni.mask = mask;
+                in_addr b{};
+                b.s_addr = sa->sin_addr.s_addr | ~nm->sin_addr.s_addr;
+                char bcast[64];
+                inet_ntop(AF_INET, &b, bcast, sizeof(bcast));
+                ni.broadcast = bcast;
+            }
+            if (ni.broadcast.empty()) {
+                auto dot = ni.ip.find_last_of('.');
+                if (dot != std::string::npos) ni.broadcast = ni.ip.substr(0, dot + 1) + "255";
+            }
+        } else {
+            auto* sa6 = reinterpret_cast<sockaddr_in6*>(i->ifa_addr);
+            if (IN6_IS_ADDR_LOOPBACK(&sa6->sin6_addr) || IN6_IS_ADDR_MULTICAST(&sa6->sin6_addr) ||
+                IN6_IS_ADDR_UNSPECIFIED(&sa6->sin6_addr))
+                continue;
+            ni.link_local = IN6_IS_ADDR_LINKLOCAL(&sa6->sin6_addr);
+            ni.ip = formatIpv6(sa6->sin6_addr);
+            ni.family = 6;
+            ni.scope_id = sa6->sin6_scope_id;
+            if (i->ifa_netmask) {
+                auto* nm6 = reinterpret_cast<sockaddr_in6*>(i->ifa_netmask);
+                ni.mask = "/" + ipv6MaskPrefix(nm6->sin6_addr);
+            }
         }
-        if (ni.broadcast.empty()) {
-            auto dot = ni.ip.find_last_of('.');
-            if (dot != std::string::npos) ni.broadcast = ni.ip.substr(0, dot + 1) + "255";
-        }
-        out.push_back(ni);
+        out.push_back(std::move(ni));
     }
     freeifaddrs(ifs);
 #endif
+    sortIpv4First(out);
     return out;
 }
 
-std::vector<std::string> resolveHost(const std::string& host, uint16_t port) {
-    std::vector<std::string> out;
-    if (host.empty()) return out;
-    in_addr direct{};
-    if (inet_pton(AF_INET, host.c_str(), &direct) == 1) {
-        out.push_back(host);
-        return out;
+bool isIpv4Literal(const std::string& s) {
+    in_addr a{};
+    return inet_pton(AF_INET, s.c_str(), &a) == 1;
+}
+
+bool isIpv6Literal(const std::string& s) {
+    in6_addr a{};
+    return inet_pton(AF_INET6, s.c_str(), &a) == 1;
+}
+
+std::vector<std::string> resolveHost(const std::string& host, uint16_t port, bool preferIpv4) {
+    std::vector<std::string> v4, v6;
+    if (host.empty()) return v4;
+    if (isIpv4Literal(host)) {
+        v4.push_back(host);
+        return v4;
+    }
+    if (isIpv6Literal(host)) {
+        v6.push_back(host);
+        return v6;
     }
     (void)port;
     addrinfo hints{};
-    hints.ai_family = AF_INET;
+    hints.ai_family = AF_UNSPEC;
     hints.ai_socktype = SOCK_DGRAM;
     addrinfo* res = nullptr;
-    if (getaddrinfo(host.c_str(), nullptr, &hints, &res) != 0) return out;
+    if (getaddrinfo(host.c_str(), nullptr, &hints, &res) != 0) return v4;
     for (addrinfo* p = res; p; p = p->ai_next) {
-        char ip[64];
-        auto* sa = reinterpret_cast<sockaddr_in*>(p->ai_addr);
-        inet_ntop(AF_INET, &sa->sin_addr, ip, sizeof(ip));
-        if (std::find(out.begin(), out.end(), std::string(ip)) == out.end()) out.push_back(ip);
-        if (out.size() >= 4) break;
+        char ip[INET6_ADDRSTRLEN] = {0};
+        if (p->ai_family == AF_INET) {
+            auto* sa = reinterpret_cast<sockaddr_in*>(p->ai_addr);
+            inet_ntop(AF_INET, &sa->sin_addr, ip, sizeof(ip));
+            if (std::find(v4.begin(), v4.end(), std::string(ip)) == v4.end()) v4.push_back(ip);
+        } else if (p->ai_family == AF_INET6) {
+            auto* sa = reinterpret_cast<sockaddr_in6*>(p->ai_addr);
+            if (!usableIpv6(sa->sin6_addr)) continue;
+            inet_ntop(AF_INET6, &sa->sin6_addr, ip, sizeof(ip));
+            if (std::find(v6.begin(), v6.end(), std::string(ip)) == v6.end()) v6.push_back(ip);
+        }
+        if (v4.size() + v6.size() >= 8) break;
     }
     freeaddrinfo(res);
+    if (preferIpv4 && !v4.empty()) return v4;  // IPv4 is authoritative by policy
+    std::vector<std::string> out;
+    out.reserve(v4.size() + v6.size());
+    out.insert(out.end(), v4.begin(), v4.end());
+    out.insert(out.end(), v6.begin(), v6.end());
     return out;
 }
 
 std::string localIpToward(const std::string& remoteIp, uint16_t remotePort) {
-    UdpSocket s;
-    if (!s.open(0)) return std::string();
-    // connect() on UDP selects the egress interface without sending anything.
-    sockaddr_in addr{};
-    addr.sin_family = AF_INET;
-    addr.sin_port = htons(remotePort ? remotePort : 9);
-    inet_pton(AF_INET, remoteIp.c_str(), &addr.sin_addr);
+    if (remoteIp.empty()) return std::string();
+    const bool v6 = isIpv6Literal(remoteIp);
+    const int family = v6 ? AF_INET6 : AF_INET;
+    int fd = static_cast<int>(::socket(family, SOCK_DGRAM, IPPROTO_UDP));
+    if (fd < 0) return std::string();
     std::string ip;
-    if (::connect(static_cast<int>(s.handle), reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) == 0) {
-        sockaddr_in local{};
-        socklen_type len = sizeof(local);
-        getsockname(static_cast<int>(s.handle), reinterpret_cast<sockaddr*>(&local), &len);
-        char text[64];
-        inet_ntop(AF_INET, &local.sin_addr, text, sizeof(text));
-        ip = text;
+    if (v6) {
+        sockaddr_in6 addr{};
+        addr.sin6_family = AF_INET6;
+        addr.sin6_port = htons(remotePort ? remotePort : 9);
+        inet_pton(AF_INET6, remoteIp.c_str(), &addr.sin6_addr);
+        if (::connect(fd, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) == 0) {
+            sockaddr_in6 local{};
+            socklen_type len = sizeof(local);
+            if (getsockname(fd, reinterpret_cast<sockaddr*>(&local), &len) == 0) ip = formatIpv6(local.sin6_addr);
+        }
+    } else {
+        sockaddr_in addr{};
+        addr.sin_family = AF_INET;
+        addr.sin_port = htons(remotePort ? remotePort : 9);
+        inet_pton(AF_INET, remoteIp.c_str(), &addr.sin_addr);
+        if (::connect(fd, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) == 0) {
+            sockaddr_in local{};
+            socklen_type len = sizeof(local);
+            if (getsockname(fd, reinterpret_cast<sockaddr*>(&local), &len) == 0) {
+                char text[64];
+                inet_ntop(AF_INET, &local.sin_addr, text, sizeof(text));
+                ip = text;
+            }
+        }
     }
-    s.close();
+    closeFd(static_cast<intptr_t>(fd));
     return ip;
+}
+
+std::string primaryLocalIp() {
+    std::string ip = localIpToward("1.1.1.1", 53);
+    if (!ip.empty() && !isIpv6Literal(ip)) return ip;
+    for (const auto& ni : localInterfaces()) {
+        if (ni.family == 4) return ni.ip;
+    }
+    const std::string v6 = localIpToward("2606:4700:4700::1111", 53);
+    if (!v6.empty()) return v6;
+    for (const auto& ni : localInterfaces()) return ni.ip;
+    return "127.0.0.1";
 }
 
 namespace {

@@ -19,6 +19,7 @@
 
 #include "audio.h"
 #include "engine.h"
+#include "ice.h"
 #include "json.h"
 #include "net.h"
 #include "protocol.h"
@@ -36,6 +37,89 @@ static int g_failures = 0;
             ++g_failures;                                                    \
         }                                                                    \
     } while (0)
+
+static void testIceStun() {
+    uint8_t txn[12];
+    for (int i = 0; i < 12; ++i) txn[i] = static_cast<uint8_t>(0xA0 + i);
+    const auto req = IceAgent::buildBindingRequest(txn);
+    CHECK(req.size() == 20);
+    CHECK(req[0] == 0x00 && req[1] == 0x01);              // binding request
+    CHECK(req[4] == 0x21 && req[5] == 0x12 && req[6] == 0xA4 && req[7] == 0x42);
+    CHECK(std::memcmp(req.data() + 8, txn, 12) == 0);
+
+    // Hand-built binding success with XOR-MAPPED-ADDRESS 203.0.113.7:43001.
+    uint8_t resp[32] = {0};
+    resp[0] = 0x01; resp[1] = 0x01;                        // binding success
+    resp[2] = 0x00; resp[3] = 0x0C;                        // 12 bytes of attrs
+    resp[4] = 0x21; resp[5] = 0x12; resp[6] = 0xA4; resp[7] = 0x42;
+    std::memcpy(resp + 8, txn, 12);
+    resp[20] = 0x00; resp[21] = 0x20;                      // XOR-MAPPED-ADDRESS
+    resp[22] = 0x00; resp[23] = 0x08;
+    resp[24] = 0x00; resp[25] = 0x01;                      // family IPv4
+    const uint16_t xport = static_cast<uint16_t>(43001 ^ 0x2112);
+    resp[26] = static_cast<uint8_t>(xport >> 8);
+    resp[27] = static_cast<uint8_t>(xport & 0xFF);
+    const uint8_t ip[4] = {203, 0, 113, 7};
+    const uint8_t key[4] = {0x21, 0x12, 0xA4, 0x42};
+    for (int i = 0; i < 4; ++i) resp[28 + i] = static_cast<uint8_t>(ip[i] ^ key[i]);
+    std::string outIp;
+    uint16_t outPort = 0;
+    std::string err;
+    CHECK(IceAgent::parseBindingResponse(resp, sizeof(resp), txn, outIp, outPort, &err));
+    CHECK(outIp == "203.0.113.7");
+    CHECK(outPort == 43001);
+
+    // Wrong transaction id must be rejected (prevents cross-talk on shared sockets).
+    uint8_t other[12] = {0};
+    CHECK(!IceAgent::parseBindingResponse(resp, sizeof(resp), other, outIp, outPort));
+    // Truncated datagram must not crash.
+    CHECK(!IceAgent::parseBindingResponse(resp, 10, txn, outIp, outPort));
+
+    std::string host;
+    uint16_t port = 0;
+    CHECK(IceAgent::splitServerSpec("stun:stun.l.google.com:19302", host, port));
+    CHECK(host == "stun.l.google.com" && port == 19302);
+    CHECK(IceAgent::splitServerSpec("turn:relay.example.net:3478", host, port));
+    CHECK(host == "relay.example.net" && port == 3478);
+    CHECK(IceAgent::splitServerSpec("[2001:db8::1]:3478", host, port));
+    CHECK(host == "2001:db8::1" && port == 3478);
+    CHECK(IceAgent::splitServerSpec("stun.example.net", host, port) && port == 3478);
+
+    CHECK(IceAgent::candidatePriority(IceCandidateType::Host, 65535) >
+          IceAgent::candidatePriority(IceCandidateType::ServerReflexive, 65535));
+    CHECK(IceAgent::candidatePriority(IceCandidateType::ServerReflexive, 65535) >
+          IceAgent::candidatePriority(IceCandidateType::Relay, 65535));
+    CHECK(IceAgent::classifyNat(false, false, false, 0) == "blocked");
+    CHECK(IceAgent::classifyNat(true, true, false, 1) == "cone");
+    CHECK(IceAgent::classifyNat(true, true, false, 2) == "symmetric");
+    CHECK(IceAgent::classifyNat(true, true, true, 1) == "open");
+}
+
+static void testIpv4Policy() {
+    // Literal handling and IPv4-first resolution.
+    CHECK(isIpv4Literal("192.0.2.10"));
+    CHECK(!isIpv4Literal("2001:db8::1"));
+    CHECK(isIpv6Literal("2001:db8::1"));
+    const auto local = resolveHost("localhost", 0);
+    CHECK(!local.empty());
+    if (!local.empty()) CHECK(!isIpv6Literal(local.front()));  // IPv4 preferred
+    const auto only6 = resolveHost("localhost", 0, false);
+    CHECK(!only6.empty());
+    const auto ifs = localInterfaces();
+    bool onlyAfterV4 = true;
+    bool seen6 = false;
+    for (const auto& ni : ifs) {
+        if (ni.family == 6) seen6 = true;
+        else if (seen6) onlyAfterV4 = false;
+    }
+    CHECK(onlyAfterV4);  // sorted IPv4 first
+    const Settings def;
+    CHECK(def.ip_family == "ipv4");
+    CHECK(def.signaling_url.empty());  // no dead hosted default
+    const auto round = Settings::fromJson(def.toJson());
+    CHECK(round.ip_family == "ipv4");
+    CHECK(round.stun_servers.size() == def.stun_servers.size());
+}
 
 static void testJson() {
     std::string err;

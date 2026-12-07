@@ -191,9 +191,17 @@ struct Settings {
     bool auto_answer = false;
     int opus_bitrate_kbps = 0;  // reserved
 
-    std::string signaling_url = "wss://signal.voiceconnect.app";
-    std::string stun_server = "stun:stun.l.google.com:19302";
-    std::string turn_server = "turn:turn.voiceconnect.app:3478";
+    // Addressing policy: "ipv4" (default), "ipv6", or "auto" (IPv4 first,
+    // IPv6 only when no IPv4 interface is usable).
+    std::string ip_family = "ipv4";
+    // Empty signaling means LAN/peer-to-peer discovery only. A hosted
+    // wss:// endpoint is optional; the previous hard-coded default pointed at
+    // a domain that does not resolve and caused connection timeouts.
+    std::string signaling_url;
+    std::string stun_server = "stun.l.google.com:19302";
+    std::string turn_server;  // optional relay, e.g. turn:host:3478
+    std::vector<std::string> stun_servers{"stun.l.google.com:19302", "stun1.l.google.com:19302",
+                                          "stun.cloudflare.com:3478"};
 
     Json toJson() const {
         Json j = Json::object();
@@ -232,8 +240,12 @@ struct Settings {
         j.set("push_to_talk", push_to_talk);
         j.set("auto_answer", auto_answer);
         j.set("signaling_url", signaling_url);
+        j.set("ip_family", ip_family);
         j.set("stun_server", stun_server);
         j.set("turn_server", turn_server);
+        Json stun = Json::array();
+        for (const auto& s : stun_servers) stun.push(Json(s));
+        j.set("stun_servers", stun);
         return j;
     }
     static Settings fromJson(const Json& j) {
@@ -278,6 +290,14 @@ struct Settings {
         s.signaling_url = j.getString("signaling_url", s.signaling_url);
         s.stun_server = j.getString("stun_server", s.stun_server);
         s.turn_server = j.getString("turn_server", s.turn_server);
+        s.ip_family = j.getString("ip_family", s.ip_family);
+        if (j.has("stun_servers")) {
+            s.stun_servers.clear();
+            for (const auto& e : j["stun_servers"].elements()) s.stun_servers.push_back(e.asString());
+            if (s.stun_servers.empty()) s.stun_servers.push_back(s.stun_server);
+        } else if (!s.stun_server.empty()) {
+            s.stun_servers.assign(1, s.stun_server);
+        }
         return s;
     }
 };

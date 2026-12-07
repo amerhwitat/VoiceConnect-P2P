@@ -16,12 +16,17 @@ void netShutdown();
 struct UdpSocket {
 #if defined(_WIN32)
     uintptr_t handle = ~uintptr_t(0);
+    uintptr_t handle6 = ~uintptr_t(0);
 #else
     int handle = -1;
+    int handle6 = -1;
 #endif
     uint16_t port = 0;
 
+    // Opens an IPv4 socket and, when the host supports it, a matching
+    // IPv6 socket bound to the same port (dual stack, IPv4 preferred).
     bool open(uint16_t bindPort, std::string* error = nullptr);
+    bool dualStack() const;
     void close();
     bool valid() const;
     bool setBroadcast(bool enable);
@@ -37,11 +42,24 @@ struct NetInterface {
     std::string ip;
     std::string mask;
     std::string broadcast;
+    int family = 4;        // 4 = IPv4, 6 = IPv6
+    unsigned scope_id = 0; // IPv6 link scope (0 when not applicable)
+    bool loopback = false;
+    bool link_local = false;  // 169.254.x.x or fe80::/10 (APIPA)
 };
 
-std::vector<NetInterface> localInterfaces();
-std::vector<std::string> resolveHost(const std::string& host, uint16_t port);
+// Enumerates usable interfaces, IPv4 first, then IPv6. Loopback and
+// link-local addresses are omitted unless includeLoopback is set.
+std::vector<NetInterface> localInterfaces(bool includeLoopback = false);
+// Resolves a host name. IPv4 answers come first by default; IPv6 answers are
+// only returned when no IPv4 address exists or preferIpv4 is false.
+std::vector<std::string> resolveHost(const std::string& host, uint16_t port, bool preferIpv4 = true);
 std::string localIpToward(const std::string& remoteIp, uint16_t remotePort);
+// Primary outbound IPv4 address, falling back to IPv6 when the host has no
+// routable IPv4 interface.
+std::string primaryLocalIp();
+bool isIpv4Literal(const std::string& s);
+bool isIpv6Literal(const std::string& s);
 
 bool tcpConnect(const std::string& host, uint16_t port, int timeoutMs, std::string* error);
 // Opens a TCP connection to host:port honouring settings.proxy_*. Returns a

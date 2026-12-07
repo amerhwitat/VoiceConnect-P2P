@@ -1,14 +1,15 @@
 cmake_minimum_required(VERSION 3.20)
-project(VoiceConnectP2P VERSION 0.1.0 LANGUAGES CXX)
+project(VoiceConnectP2P VERSION 0.2.0 LANGUAGES CXX)
 
 option(VOICECONNECT_BUILD_TESTS "Build VoiceConnect core integration tests" ON)
-option(VOICECONNECT_BUILD_APP "Build the desktop GUI (not yet implemented)" OFF)
+option(VOICECONNECT_BUILD_APP "Build the desktop GUI" ON)
 
 find_package(Threads REQUIRED)
 
 add_library(voiceconnect_core
     src/core/audio.cpp
     src/core/engine.cpp
+    src/core/ice.cpp
     src/core/json.cpp
     src/core/net.cpp
     src/core/protocol.cpp
@@ -42,5 +43,92 @@ if(VOICECONNECT_BUILD_TESTS)
 endif()
 
 if(VOICECONNECT_BUILD_APP)
-    message(FATAL_ERROR "The desktop application target is not implemented yet; keep VOICECONNECT_BUILD_APP=OFF.")
+    find_package(OpenGL REQUIRED)
+    find_package(glfw3 3.3 QUIET)
+    if(NOT glfw3_FOUND)
+        find_package(PkgConfig REQUIRED)
+        pkg_check_modules(GLFW REQUIRED IMPORTED_TARGET glfw3)
+    endif()
+
+    add_executable(voiceconnect
+        app/main.cpp
+        app/text.cpp
+        app/ui.cpp
+        third_party/imgui/imgui.cpp
+        third_party/imgui/imgui_draw.cpp
+        third_party/imgui/imgui_tables.cpp
+        third_party/imgui/imgui_widgets.cpp
+        third_party/imgui/backends/imgui_impl_glfw.cpp
+        third_party/imgui/backends/imgui_impl_opengl3.cpp
+    )
+    target_include_directories(voiceconnect PRIVATE app third_party third_party/imgui third_party/imgui/backends)
+    target_link_libraries(voiceconnect PRIVATE voiceconnect_core OpenGL::GL)
+    if(TARGET glfw)
+        target_link_libraries(voiceconnect PRIVATE glfw)
+    else()
+        target_link_libraries(voiceconnect PRIVATE PkgConfig::GLFW)
+    endif()
+    target_compile_features(voiceconnect PRIVATE cxx_std_17)
+    if(MSVC)
+        target_compile_options(voiceconnect PRIVATE /W4 /permissive-)
+        target_link_libraries(voiceconnect PRIVATE opengl32)
+    else()
+        target_compile_options(voiceconnect PRIVATE -Wall -Wextra -Wno-unused-parameter)
+    endif()
+
+    add_executable(voiceconnect_text_test tests/text_test.cpp app/text.cpp)
+    target_include_directories(voiceconnect_text_test PRIVATE app third_party)
+    target_compile_features(voiceconnect_text_test PRIVATE cxx_std_17)
+    add_test(NAME voiceconnect_text COMMAND voiceconnect_text_test)
+
+    install(TARGETS voiceconnect RUNTIME DESTINATION bin BUNDLE DESTINATION .)
+    install(DIRECTORY assets/ DESTINATION share/voiceconnect/assets)
+
+    if(APPLE)
+        set_target_properties(voiceconnect PROPERTIES
+            MACOSX_BUNDLE_INFO_PLIST "${CMAKE_SOURCE_DIR}/packaging/macos/Info.plist.in")
+    endif()
+    set_target_properties(voiceconnect PROPERTIES
+        MACOSX_BUNDLE TRUE
+        MACOSX_BUNDLE_BUNDLE_NAME "VoiceConnect P2P"
+        MACOSX_BUNDLE_GUI_IDENTIFIER "app.voiceconnect.p2p"
+        MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
+        MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
+    )
 endif()
+
+# --- packaging ---------------------------------------------------------
+install(FILES assets/DejaVuSans.ttf assets/DejaVuSans-Bold.ttf DESTINATION share/voiceconnect/assets)
+install(FILES packaging/voiceconnect.desktop DESTINATION share/applications)
+install(FILES assets/icon.png DESTINATION share/icons/hicolor/512x512/apps RENAME voiceconnect.png)
+
+set(CPACK_PACKAGE_NAME "voiceconnect-p2p")
+set(CPACK_PACKAGE_VENDOR "VoiceConnect")
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Peer-to-peer voice, chat and presence with IPv4-first ICE/STUN")
+set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
+set(CPACK_PACKAGE_CONTACT "VoiceConnect maintainers")
+set(CPACK_DEBIAN_PACKAGE_SECTION "net")
+set(CPACK_DEBIAN_PACKAGE_DEPENDS "libc6, libstdc++6, libgl1, libglfw3")
+set(CPACK_RPM_PACKAGE_REQUIRES "mesa-libGL, glfw")
+if(WIN32)
+    set(CPACK_GENERATOR "WIX;ZIP")
+    set(CPACK_WIX_UPGRADE_GUID "8C9F1E42-5D3A-4C77-9E1B-2F0B7A6D4C11")
+    set(CPACK_WIX_PRODUCT_ICON "${CMAKE_SOURCE_DIR}/assets/icon.png")
+    set(CPACK_WIX_PROGRAM_MENU_FOLDER "VoiceConnect P2P")
+    set(CPACK_PACKAGE_INSTALL_DIRECTORY "VoiceConnect P2P")
+elseif(APPLE)
+    set(CPACK_GENERATOR "DragNDrop;TGZ")
+    set(CPACK_DMG_VOLUME_NAME "VoiceConnect P2P")
+    set(CPACK_DMG_FORMAT "UDZO")
+    set(CPACK_PACKAGE_FILE_NAME "voiceconnect-p2p-${PROJECT_VERSION}-macOS-${CMAKE_SYSTEM_PROCESSOR}")
+else()
+    set(CPACK_GENERATOR "DEB;TGZ")
+    find_program(RPMBUILD_EXECUTABLE rpmbuild)
+    if(RPMBUILD_EXECUTABLE)
+        list(APPEND CPACK_GENERATOR RPM)
+        set(CPACK_RPM_PACKAGE_LICENSE "MIT")
+        set(CPACK_RPM_FILE_NAME "voiceconnect-p2p-${PROJECT_VERSION}-1.${CMAKE_SYSTEM_PROCESSOR}.rpm")
+    endif()
+endif()
+set(CPACK_PACKAGE_FILE_NAME "voiceconnect-p2p-${PROJECT_VERSION}-${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR}")
+include(CPack)

@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "audio.h"
+#include "ice.h"
 #include "model.h"
 #include "net.h"
 #include "protocol.h"
@@ -26,6 +27,10 @@ struct EngineStats {
     int rtt_ms = -1, loss_permille = 0;
     bool net_running = false, audio_running = false, hosting = false, in_call = false;
     std::string local_ip, conn_state = "Offline";
+    std::string public_ip, nat_type, ice_state, ice_detail;
+    int ice_candidates = 0;
+    int64_t ice_retry_at_ms = 0;
+    bool ipv6_active = false;
     uint64_t voice_frames_sent = 0, voice_frames_recv = 0;
 };
 
@@ -74,6 +79,13 @@ public:
     bool deafened() const { return deafened_.load(); }
     void setPushToTalkActive(bool active) { ptt_active_.store(active); }
     void discoverNow();
+    // NAT/ICE controls. Gathering never blocks the UI: partial host candidates
+    // are published immediately and STUN failures degrade to LAN/direct mode
+    // with automatic background retry.
+    IceStatus iceStatus() const { return ice_.status(); }
+    std::vector<IceCandidate> iceCandidates() const { return ice_.candidates(); }
+    void retryIce() { ice_.retryNow(); }
+    std::string publicIp() const { return ice_.status().public_ip; }
 
     // --- state ---------------------------------------------------------
     std::vector<Peer> peers() const;
@@ -119,6 +131,7 @@ private:
 
     Store store_;
     AudioEngine audio_;
+    IceAgent ice_;
     mutable std::mutex settings_mutex_;
     Settings settings_;
 

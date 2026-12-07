@@ -129,13 +129,21 @@ void Engine::startServices() {
     audio_thread_ = std::thread(&Engine::audioLoop, this);
     resolver_thread_ = std::thread(&Engine::resolverLoop, this);
 
-    local_ip_ = localIpToward("8.8.8.8", 53);
-    if (local_ip_.empty()) {
-        auto ifs = localInterfaces();
-        local_ip_ = ifs.empty() ? "127.0.0.1" : ifs.front().ip;
-    }
+    local_ip_ = primaryLocalIp();
+    if (local_ip_.empty()) local_ip_ = "127.0.0.1";
+
+    IceConfig iceCfg;
+    iceCfg.stun_servers = cfg.stun_servers;
+    if (!cfg.turn_server.empty()) iceCfg.turn_server = cfg.turn_server;
+    iceCfg.transport_port = cfg.voice_port;
+    iceCfg.prefer_ipv4 = cfg.ip_family != "ipv6";
+    iceCfg.allow_ipv6_fallback = cfg.ip_family != "ipv4";
+    ice_.setConfig(iceCfg);
+    ice_.start();
     addLog("net", "Listening · voice UDP " + std::to_string(voice_sock_.boundPort()) + " · discovery UDP " +
-                      std::to_string(disco_sock_.boundPort()) + " · local " + local_ip_);
+                      std::to_string(disco_sock_.boundPort()) + " · local " + local_ip_ +
+                      (disco_sock_.dualStack() ? " · IPv4/IPv6" : " · IPv4 only"));
+    addLog("info", "ICE gathering started (IPv4 first, " + std::to_string(iceCfg.stun_servers.size()) + " STUN servers)");
     tickDiscovery(nowMs());
 }
 
@@ -148,6 +156,7 @@ void Engine::stopServices() {
         audio_.clearRemotes();
         addLog("net", "Services stopped");
     }
+    ice_.stop();
     audio_.stop();
     disco_sock_.close();
     lobby_sock_.close();
@@ -776,7 +785,9 @@ void Engine::broadcastDiscover(uint8_t type) {
     std::vector<std::string> targets;
     if (cfg.use_broadcast) {
         targets.push_back("255.255.255.255");
-        for (const auto& ni : localInterfaces()) targets.push_back(ni.broadcast);
+        for (const auto& ni : localInterfaces()) {
+            if (ni.family == 4 && !ni.broadcast.empty()) targets.push_back(ni.broadcast);
+        }
     }
     if (cfg.use_multicast) targets.push_back("239.255.42.99");
 
@@ -799,6 +810,7 @@ void Engine::sendSweep() {
 
     std::vector<std::pair<std::string, uint16_t>> targets;
     for (const auto& ni : localInterfaces()) {
+        if (ni.family != 4) continue;  // IPv6 carries no broadcast sweep
         auto octets = split(ni.ip, '.');
         auto maskOctets = split(ni.mask, '.');
         if (octets.size() != 4 || maskOctets.size() != 4) continue;
@@ -1274,6 +1286,14 @@ EngineStats Engine::stats() const {
         s.peers_known = static_cast<int>(peers_.size());
     }
     s.conn_state = !s.net_running ? "Offline" : (s.peers_online > 0 ? "Connected" : "Searching for peers");
+    const IceStatus ice = ice_.status();
+    s.ice_state = ice.stateName();
+    s.ice_detail = ice.detail;
+    s.public_ip = ice.public_ip;
+    s.nat_type = ice.nat_type;
+    s.ice_candidates = ice.candidate_count;
+    s.ice_retry_at_ms = ice.next_retry_at_ms;
+    s.ipv6_active = ice.using_ipv6;
     return s;
 }
 
