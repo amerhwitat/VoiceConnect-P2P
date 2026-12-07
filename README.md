@@ -1,5 +1,7 @@
 # VoiceConnect P2P
 
+[![build-and-package](https://github.com/amerhwitat/VoiceConnect-P2P/actions/workflows/release.yml/badge.svg)](https://github.com/amerhwitat/VoiceConnect-P2P/actions/workflows/release.yml)
+
 Cross-platform peer-to-peer voice, text chat, presence and room discovery with
 a native desktop UI, IPv4-first ICE/STUN NAT traversal and English/Arabic
 localisation.

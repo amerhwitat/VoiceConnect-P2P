@@ -64,7 +64,7 @@ push/PR:
 | --- | --- |
 | linux | `.deb`, `.tar.gz`, Xvfb-rendered UI screenshot |
 | windows | `.msi` (when WiX is present), `.zip` |
-| macos | `.dmg` |
+| macos | `.dmg` (informational: macOS runner minutes are account-dependent, the job is marked non-blocking) |
 
 ## Uninstall
 
