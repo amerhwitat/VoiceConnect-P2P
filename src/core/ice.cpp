@@ -127,23 +127,45 @@ bool IceAgent::splitServerSpec(const std::string& spec, std::string& host, uint1
     else if (startsWith(s, "turn:")) s = s.substr(5);
     else if (startsWith(s, "stuns:")) s = s.substr(6);
     else if (startsWith(s, "turns:")) s = s.substr(6);
-    while (!s.empty() && s.front() == '/') s = s.substr(2);
+
+    // URI-style server specifications may contain exactly the "//" after
+    // the scheme. Reject a lone slash instead of silently dropping hostname
+    // characters.
+    if (startsWith(s, "//")) s = s.substr(2);
+    else if (startsWith(s, "/")) return false;
+
     port = 3478;
     host = s;
+    const auto parsePort = [](const std::string& value, uint16_t& parsed) {
+        if (value.empty()) return false;
+        uint32_t number = 0;
+        for (const char ch : value) {
+            if (ch < '0' || ch > '9') return false;
+            const uint32_t digit = static_cast<uint32_t>(ch - '0');
+            if (number > (65535u - digit) / 10u) return false;
+            number = number * 10u + digit;
+        }
+        if (number == 0) return false;
+        parsed = static_cast<uint16_t>(number);
+        return true;
+    };
+
     if (!s.empty() && s.front() == '[') {  // [2001:db8::1]:3478
         const auto close = s.find(']');
-        if (close == std::string::npos) return false;
+        if (close == std::string::npos || close == 1) return false;
         host = s.substr(1, close - 1);
-        if (close + 1 < s.size() && s[close + 1] == ':') {
-            try { port = static_cast<uint16_t>(std::stoi(s.substr(close + 2))); } catch (...) { return false; }
+        const std::string suffix = s.substr(close + 1);
+        if (!suffix.empty()) {
+            if (suffix.front() != ':' || !parsePort(suffix.substr(1), port)) return false;
         }
         return !host.empty();
     }
+
     const auto first = s.find(':');
     const auto last = s.find_last_of(':');
-    if (first != std::string::npos && first == last) {  // host:port
+    if (first != std::string::npos && first == last) {  // hostname:port
         host = s.substr(0, first);
-        try { port = static_cast<uint16_t>(std::stoi(s.substr(first + 1))); } catch (...) { return false; }
+        if (!parsePort(s.substr(first + 1), port)) return false;
     }
     return !host.empty() && port != 0;
 }
@@ -162,11 +184,15 @@ std::vector<uint8_t> IceAgent::buildBindingRequest(const uint8_t transaction[12]
 
 bool IceAgent::parseBindingResponse(const uint8_t* data, size_t size, const uint8_t transaction[12],
                                     std::string& ip, uint16_t& port, std::string* error) {
-    if (size < 20) {
+    if (!data || size < 20) {
         if (error) *error = "short STUN message";
         return false;
     }
     const uint16_t type = get16(data);
+    if ((type & 0xC000u) != 0u) {
+        if (error) *error = "invalid STUN message type bits";
+        return false;
+    }
     if (type == 0x0111) {  // binding error
         if (error) *error = "STUN server returned an error";
         return false;
@@ -184,46 +210,75 @@ bool IceAgent::parseBindingResponse(const uint8_t* data, size_t size, const uint
         return false;
     }
     const size_t declared = get16(data + 2);
-    const size_t limit = std::min(size, 20 + declared);
+    if ((declared & 3u) != 0u || declared != size - 20u) {
+        if (error) *error = "STUN message length does not match datagram";
+        return false;
+    }
+    const size_t limit = 20u + declared;
     size_t off = 20;
     bool found = false;
     std::string err_reason;
-    while (off + 4 <= limit) {
+    while (off < limit) {
+        if (limit - off < 4u) {
+            if (error) *error = "truncated STUN attribute header";
+            return false;
+        }
         const uint16_t attr = get16(data + off);
         const uint16_t len = get16(data + off + 2);
-        const size_t value = off + 4;
-        if (value + len > limit) break;
-        if ((attr == kAttrXorMappedAddress || attr == kAttrMappedAddress) && len >= 8) {
-            const uint8_t family = data[value + 1];
-            uint16_t rport = get16(data + value + 2);
-            if (attr == kAttrXorMappedAddress) rport ^= static_cast<uint16_t>(kMagicCookie >> 16);
-            if (family == 0x01 && len >= 8) {
-                uint8_t a[4];
-                for (int i = 0; i < 4; ++i) {
-                    a[i] = static_cast<uint8_t>(data[value + 4 + i] ^ ((kMagicCookie >> (24 - 8 * i)) & 0xFF));
-                }
-                in_addr addr{};
-                std::memcpy(&addr, a, 4);
-                ip = formatV4(addr);
-                port = rport;
-                found = true;
-            } else if (family == 0x02 && len >= 20) {
-                uint8_t key[16];
-                key[0] = 0x21; key[1] = 0x12; key[2] = 0xA4; key[3] = 0x42;
-                std::memcpy(key + 4, transaction, 12);
-                uint8_t a[16];
-                for (int i = 0; i < 16; ++i) a[i] = static_cast<uint8_t>(data[value + 4 + i] ^ key[i]);
-                in6_addr addr{};
-                std::memcpy(&addr, a, 16);
-                ip = formatV6(addr);
-                port = rport;
-                found = true;
-            }
-            if (found) break;
-        } else if (attr == kAttrErrorCode && len >= 4) {
-            err_reason = "STUN error " + std::to_string(data[value + 2] & 0x07) + std::to_string(data[value + 3]);
+        const size_t value = off + 4u;
+        const size_t padded_len = (static_cast<size_t>(len) + 3u) & ~size_t(3u);
+        if (padded_len > limit - value) {
+            if (error) *error = "STUN attribute exceeds message boundary";
+            return false;
         }
-        off = value + ((len + 3) & ~size_t(3));
+        if (attr == kAttrXorMappedAddress || attr == kAttrMappedAddress) {
+            if (len < 4u || data[value] != 0u) {
+                if (error) *error = "malformed mapped-address attribute";
+                return false;
+            }
+            const uint8_t family = data[value + 1];
+            const bool xor_address = attr == kAttrXorMappedAddress;
+            if ((family == 0x01u && len != 8u) || (family == 0x02u && len != 20u) ||
+                (family != 0x01u && family != 0x02u)) {
+                if (error) *error = "invalid mapped-address family or length";
+                return false;
+            }
+            uint16_t mapped_port = get16(data + value + 2u);
+            if (xor_address) mapped_port ^= static_cast<uint16_t>(kMagicCookie >> 16);
+            if (family == 0x01u) {
+                uint8_t address[4];
+                for (int i = 0; i < 4; ++i) {
+                    const uint8_t mask = xor_address
+                        ? static_cast<uint8_t>(kMagicCookie >> (24 - 8 * i)) : 0u;
+                    address[i] = static_cast<uint8_t>(data[value + 4u + i] ^ mask);
+                }
+                in_addr parsed{};
+                std::memcpy(&parsed, address, sizeof(address));
+                ip = formatV4(parsed);
+            } else {
+                uint8_t key[16] = {};
+                uint8_t address[16];
+                if (xor_address) {
+                    if (!transaction) {
+                        if (error) *error = "transaction id required for XOR IPv6 address";
+                        return false;
+                    }
+                    key[0] = 0x21; key[1] = 0x12; key[2] = 0xA4; key[3] = 0x42;
+                    std::memcpy(key + 4, transaction, 12);
+                }
+                for (int i = 0; i < 16; ++i)
+                    address[i] = static_cast<uint8_t>(data[value + 4u + i] ^ key[i]);
+                in6_addr parsed{};
+                std::memcpy(&parsed, address, sizeof(address));
+                ip = formatV6(parsed);
+            }
+            port = mapped_port;
+            found = true;
+        } else if (attr == kAttrErrorCode && len >= 4u) {
+            err_reason = "STUN error " + std::to_string(data[value + 2u] & 0x07u) +
+                         std::to_string(data[value + 3u]);
+        }
+        off = value + padded_len;
     }
     if (!found && error) *error = err_reason.empty() ? "no mapped address attribute" : err_reason;
     return found;

@@ -82,6 +82,18 @@ static void testIceStun() {
     // Wrong transaction id must be rejected (prevents cross-talk on shared sockets).
     uint8_t other[12] = {0};
     CHECK(!IceAgent::parseBindingResponse(resp, sizeof(resp), other, outIp, outPort));
+    // Reject inconsistent datagram framing and malformed attribute boundaries.
+    CHECK(!IceAgent::parseBindingResponse(resp, sizeof(resp) + 1u, txn, outIp, outPort));
+    uint8_t bad_length[32];
+    std::memcpy(bad_length, resp, sizeof(resp));
+    bad_length[3] = 0x0B; // STUN attribute length must be 32-bit aligned.
+    CHECK(!IceAgent::parseBindingResponse(bad_length, sizeof(bad_length), txn, outIp, outPort));
+    std::memcpy(bad_length, resp, sizeof(resp));
+    bad_length[23] = 0x0C; // Attribute claims more bytes than the datagram contains.
+    CHECK(!IceAgent::parseBindingResponse(bad_length, sizeof(bad_length), txn, outIp, outPort));
+    std::memcpy(bad_length, resp, sizeof(resp));
+    bad_length[24] = 0x01; // Reserved byte in mapped address must be zero.
+    CHECK(!IceAgent::parseBindingResponse(bad_length, sizeof(bad_length), txn, outIp, outPort));
     // Truncated datagram must not crash.
     CHECK(!IceAgent::parseBindingResponse(resp, 10, txn, outIp, outPort));
 
@@ -94,6 +106,13 @@ static void testIceStun() {
     CHECK(IceAgent::splitServerSpec("[2001:db8::1]:3478", host, port));
     CHECK(host == "2001:db8::1" && port == 3478);
     CHECK(IceAgent::splitServerSpec("stun.example.net", host, port) && port == 3478);
+    CHECK(IceAgent::splitServerSpec("turn://relay.example.net:65535", host, port));
+    CHECK(host == "relay.example.net" && port == 65535);
+    CHECK(!IceAgent::splitServerSpec("[2001:db8::1]:65536", host, port));
+    CHECK(!IceAgent::splitServerSpec("[2001:db8::1]:0", host, port));
+    CHECK(!IceAgent::splitServerSpec("relay.example.net:3478junk", host, port));
+    CHECK(!IceAgent::splitServerSpec("relay.example.net:-1", host, port));
+    CHECK(!IceAgent::splitServerSpec("turn:/relay.example.net:3478", host, port));
 
     CHECK(IceAgent::candidatePriority(IceCandidateType::Host, 65535) >
           IceAgent::candidatePriority(IceCandidateType::ServerReflexive, 65535));
