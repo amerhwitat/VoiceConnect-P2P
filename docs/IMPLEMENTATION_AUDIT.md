@@ -1,3 +1,15 @@
+# Latest native desktop CI evidence — 2026-12-05
+
+Candidate source commit: `5dc7646c27725ff6a9cde86ce365633f378a71ad`.
+
+- [Native C++ desktop workflow #47540473888](https://github.com/amerhwitat/VoiceConnect-P2P/actions/runs/47540473888): PASS on Windows, macOS and Linux.
+- CI artifacts: [Windows package bundle](https://github.com/amerhwitat/VoiceConnect-P2P/actions/runs/47540473888/artifacts/15941580689), [macOS package bundle](https://github.com/amerhwitat/VoiceConnect-P2P/actions/runs/47540473888/artifacts/15941327805), [Linux package bundle](https://github.com/amerhwitat/VoiceConnect-P2P/actions/runs/47540473888/artifacts/15941053597). These are unsigned CI artifacts with finite retention, not signed/notarized releases.
+- Build/test/package CI does not establish physical GPU runtime, microphone/speaker quality, external-network calls, modern ICE/STUN/TURN parity, install/uninstall acceptance on independent machines, or production security acceptance.
+
+The native C++ client remains a separate implementation from the Electron WebRTC client. Its NAT traversal/media parity status remains **NOT IMPLEMENTED / NOT PRODUCTION ACCEPTED** until the acceptance sequence in `WEBRTC_NAT_TRAVERSAL_PARITY.md` passes.
+
+---
+
 # VoiceConnect P2P implementation audit (2026-12-04)
 
 ## Repository state
