@@ -50,6 +50,8 @@ struct AppUi {
     std::vector<UiPeer> peers;
     std::vector<UiMessage> messages;
     std::string room_name = "Global Room";
+    bool request_close = false;
+    bool request_minimize = false;
     uint32_t room_id = 0;
 
     // Editable settings buffers (applied on demand).

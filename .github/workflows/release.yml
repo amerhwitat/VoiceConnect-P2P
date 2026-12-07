@@ -49,9 +49,15 @@ jobs:
         run: ctest --test-dir build -C Release --output-on-failure
       - name: Package (MSI + ZIP)
         run: |
+          $wix = "C:\Program Files (x86)\WiX Toolset v3.14\bin"
+          if (Test-Path $wix) { $env:PATH = "$wix;$env:PATH" }
           cd build
           cpack -C Release -G ZIP
-          if (Get-Command candle.exe -ErrorAction SilentlyContinue) { cpack -C Release -G WIX }
+          if (Get-Command candle.exe -ErrorAction SilentlyContinue) {
+            cpack -C Release -G WIX
+          } else {
+            Write-Warning "WiX not available; ZIP only"
+          }
         shell: pwsh
       - uses: actions/upload-artifact@v4
         with:

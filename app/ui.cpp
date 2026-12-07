@@ -1,6 +1,7 @@
 #include "ui.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -323,14 +324,8 @@ void drawTopBar(ImDrawList* dl, Layout& L, Engine& engine, AppUi& ui) {
         ui.show_settings = !ui.show_settings;
     }
 
-    if (closeHover && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
-        // handled in main loop through a flag
-        ImGui::GetIO().WantCaptureMouse = true;
-    }
-    if (minHover && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
-        ui.toast = "minimize";
-    }
-    if (closeHover && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) ui.toast = "close";
+    if (closeHover && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) ui.request_close = true;
+    if (minHover && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) ui.request_minimize = true;
 }
 
 void drawSidebar(ImDrawList* dl, Layout& L, Engine& engine, AppUi& ui, ImVec2 a, ImVec2 b) {
@@ -408,10 +403,25 @@ void drawSidebar(ImDrawList* dl, Layout& L, Engine& engine, AppUi& ui, ImVec2 a,
     if (uiButton("##join", V(a.x + pad + 12, y + cardH - 34.0f), 88, 24,
                  uiText(joined ? Str::Leave : Str::Join, ui.lang),
                  ButtonStyle{joined ? kPanelAlt : gAccent, joined ? kText : kWhite, 0, 7.0f, 11.5f, true})) {
-        if (joined) engine.leaveLobby();
-        else engine.joinLobby(0);
-        ui.toast = joined ? "Left the room" : "Joining the global room";
+        bool ok = false;
+        std::string msg;
+        if (joined) {
+            engine.leaveLobby();
+            ok = true;
+            msg = "Left the room";
+        } else {
+            const auto lobbies = engine.lobbies();
+            if (!lobbies.empty()) {
+                ok = engine.joinLobby(lobbies.front().id);
+                msg = ok ? "Joined " + lobbies.front().name : "Room is locked";
+            } else {
+                ok = engine.hostLobby("Global Room", 16, true);
+                msg = ok ? "Hosting the global room" : engine.lastError();
+            }
+        }
+        ui.toast = msg;
         ui.toast_until = ImGui::GetTime() + 3.5;
+        (void)ok;
     }
 
     y += cardH + 18.0f;
@@ -531,9 +541,15 @@ void drawChat(ImDrawList* dl, Layout& L, Engine& engine, AppUi& ui, ImVec2 a, Im
         else if (!ui.peers.empty()) engine.callPeer(ui.peers.front().guid);
     }
     bx -= 40.0f;
-    iconButton("##video", V(bx, a.y + 17.0f), 34, 30, "▶", false);
+    if (iconButton("##video", V(bx, a.y + 17.0f), 34, 30, "▶", false)) {
+        ui.toast = "Video capture is not part of this build (voice only)";
+        ui.toast_until = ImGui::GetTime() + 3.5;
+    }
     bx -= 40.0f;
-    iconButton("##screen", V(bx, a.y + 17.0f), 34, 30, "▣", false);
+    if (iconButton("##screen", V(bx, a.y + 17.0f), 34, 30, "▣", false)) {
+        ui.toast = "Screen sharing is not part of this build (voice only)";
+        ui.toast_until = ImGui::GetTime() + 3.5;
+    }
 
     dl->AddLine(V(a.x + pad, a.y + headerH), V(b.x - pad, a.y + headerH), kStrokeSoft, 1.0f);
 

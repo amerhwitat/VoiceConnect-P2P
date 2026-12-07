@@ -146,7 +146,25 @@ bool UdpSocket::open(uint16_t bindPort, std::string* error) {
 
     // Optional IPv6 companion socket bound to the same port. Failure is
     // non-fatal; IPv4 stays the default transport.
-    const int s6 = ::socket(AF_INET6, SOCK_DGRAM, IPPROTO_UDP);
+#if defined(_WIN32)
+    SOCKET s6 = ::socket(AF_INET6, SOCK_DGRAM, IPPROTO_UDP);
+    if (s6 != INVALID_SOCKET) {
+        int one6 = 1;
+        setsockopt(s6, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char*>(&one6), sizeof(one6));
+        setsockopt(s6, IPPROTO_IPV6, IPV6_V6ONLY, reinterpret_cast<const char*>(&one6), sizeof(one6));
+        sockaddr_in6 addr6{};
+        addr6.sin6_family = AF_INET6;
+        addr6.sin6_addr = in6addr_any;
+        addr6.sin6_port = htons(port);
+        if (::bind(s6, reinterpret_cast<sockaddr*>(&addr6), sizeof(addr6)) == 0) {
+            setNonBlocking(static_cast<intptr_t>(s6));
+            handle6 = static_cast<uintptr_t>(s6);
+        } else {
+            closesocket(s6);
+        }
+    }
+#else
+    int s6 = ::socket(AF_INET6, SOCK_DGRAM, IPPROTO_UDP);
     if (s6 >= 0) {
         int one6 = 1;
         setsockopt(s6, SOL_SOCKET, SO_REUSEADDR, &one6, sizeof(one6));
@@ -157,15 +175,12 @@ bool UdpSocket::open(uint16_t bindPort, std::string* error) {
         addr6.sin6_port = htons(port);
         if (::bind(s6, reinterpret_cast<sockaddr*>(&addr6), sizeof(addr6)) == 0) {
             setNonBlocking(static_cast<intptr_t>(s6));
-#if defined(_WIN32)
-            handle6 = static_cast<uintptr_t>(s6);
-#else
             handle6 = s6;
-#endif
         } else {
-            closeFd(static_cast<intptr_t>(s6));
+            closeFd(s6);
         }
     }
+#endif
     return true;
 }
 
@@ -229,28 +244,29 @@ bool UdpSocket::sendTo(const std::string& ip, uint16_t destPort, const void* dat
 int UdpSocket::recvFrom(std::string& ip, uint16_t& port, void* buf, size_t cap, int timeoutMs) {
     if (!valid()) return -1;
 #if defined(_WIN32)
-    const int fd4 = handle != ~uintptr_t(0) ? static_cast<int>(handle) : -1;
-    const int fd6 = handle6 != ~uintptr_t(0) ? static_cast<int>(handle6) : -1;
+    const SOCKET fd4 = handle != ~uintptr_t(0) ? static_cast<SOCKET>(handle) : INVALID_SOCKET;
+    const SOCKET fd6 = handle6 != ~uintptr_t(0) ? static_cast<SOCKET>(handle6) : INVALID_SOCKET;
+    const bool has4 = fd4 != INVALID_SOCKET;
+    const bool has6 = fd6 != INVALID_SOCKET;
 #else
     const int fd4 = handle;
     const int fd6 = handle6;
+    const bool has4 = fd4 >= 0;
+    const bool has6 = fd6 >= 0;
 #endif
     fd_set rd;
     FD_ZERO(&rd);
-    int maxfd = -1;
-    if (fd4 >= 0) {
-        FD_SET(fd4, &rd);
-        maxfd = std::max(maxfd, fd4);
-    }
-    if (fd6 >= 0) {
-        FD_SET(fd6, &rd);
-        maxfd = std::max(maxfd, fd6);
-    }
-    if (maxfd < 0) return -1;
+    if (has4) FD_SET(fd4, &rd);
+    if (has6) FD_SET(fd6, &rd);
+    if (!has4 && !has6) return -1;
     timeval tv{timeoutMs / 1000, (timeoutMs % 1000) * 1000};
-    const int ready = ::select(maxfd + 1, &rd, nullptr, nullptr, &tv);
+#if defined(_WIN32)
+    const int ready = ::select(0, &rd, nullptr, nullptr, &tv);
+#else
+    const int ready = ::select(std::max(fd4, fd6) + 1, &rd, nullptr, nullptr, &tv);
+#endif
     if (ready <= 0) return 0;
-    if (fd6 >= 0 && FD_ISSET(fd6, &rd)) {
+    if (has6 && FD_ISSET(fd6, &rd)) {
         sockaddr_in6 from{};
         socklen_type len = sizeof(from);
         const int n = static_cast<int>(::recvfrom(fd6, static_cast<char*>(buf), static_cast<int>(cap), 0,
@@ -334,7 +350,7 @@ std::vector<NetInterface> localInterfaces(bool includeLoopback) {
     if (rc != NO_ERROR) return out;
     for (auto* a = addrs; a; a = a->Next) {
         if (a->OperStatus != IfOperStatusUp) continue;
-        const bool loopbackAdapter = a->IfType == IF_TYPE_SOFTWARE_LOOPBACK || a->IfType == IF_TYPE_LOOPBACK;
+        const bool loopbackAdapter = a->IfType == IF_TYPE_SOFTWARE_LOOPBACK;
         for (auto* u = a->FirstUnicastAddress; u; u = u->Next) {
             const int family = u->Address.lpSockaddr->sa_family;
             if (family != AF_INET && family != AF_INET6) continue;

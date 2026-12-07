@@ -332,7 +332,14 @@ int main(int argc, char** argv) {
         glClear(kGlColorBufferBit);
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 
-        if (ui.toast == "close") running = false;
+        if (ui.request_minimize) {
+            ui.request_minimize = false;
+            glfwIconifyWindow(window);
+        }
+        if (ui.request_close) {
+            ui.request_close = false;
+            running = false;
+        }
 
         ++rendered;
         if (!opt.screenshot.empty() && rendered >= opt.frames && !captured) {
