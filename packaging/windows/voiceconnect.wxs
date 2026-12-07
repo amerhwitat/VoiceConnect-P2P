@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <!-- Fallback hand-authored MSI definition. The primary path is CPack's WIX
+       generator (see CI); this file exists so the installer can be rebuilt
+       with candle/light on a Windows Server without CMake packaging. -->
+  <Product Id="*"
+           Name="VoiceConnect P2P"
+           Language="1033"
+           Version="0.2.0"
+           Manufacturer="VoiceConnect"
+           UpgradeCode="8C9F1E42-5D3A-4C77-9E1B-2F0B7A6D4C11">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine"
+             Description="Peer-to-peer voice, chat and presence" Comments="VoiceConnect P2P" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of VoiceConnect P2P is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="VoiceConnectIcon" SourceFile="..\..\assets\icon.png" />
+    <Property Id="ARPPRODUCTICON" Value="VoiceConnectIcon" />
+    <Property Id="ARPHELPLINK" Value="https://amerhwitat.github.io/" />
+    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
+    <UIRef Id="WixUI_InstallDir" />
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramFiles64Folder">
+        <Directory Id="INSTALLFOLDER" Name="VoiceConnect P2P">
+          <Component Id="MainExecutable" Guid="*">
+            <File Id="VoiceConnectExe" Source="voiceconnect.exe" KeyPath="yes" />
+          </Component>
+          <Component Id="Assets" Guid="*">
+            <File Id="DejaVu" Source="assets\DejaVuSans.ttf" />
+            <File Id="DejaVuBold" Source="assets\DejaVuSans-Bold.ttf" />
+            <File Id="Amiri" Source="assets\fonts\Amiri-Regular.ttf" />
+            <File Id="AmiriBold" Source="assets\fonts\Amiri-Bold.ttf" />
+          </Component>
+        </Directory>
+      </Directory>
+      <Directory Id="ProgramMenuFolder">
+        <Directory Id="ApplicationProgramsFolder" Name="VoiceConnect P2P" />
+      </Directory>
+      <Directory Id="DesktopFolder" />
+    </Directory>
+
+    <DirectoryRef Id="ApplicationProgramsFolder">
+      <Component Id="StartMenuShortcut" Guid="*">
+        <Shortcut Id="AppShortcut" Name="VoiceConnect P2P" Description="Peer-to-peer voice and chat"
+                  Target="[INSTALLFOLDER]voiceconnect.exe" WorkingDirectory="INSTALLFOLDER" />
+        <RemoveFolder Id="RemoveProgramsFolder" On="uninstall" />
+        <RegistryValue Root="HKCU" Key="Software\VoiceConnect\P2P" Name="installed" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+
+    <DirectoryRef Id="DesktopFolder">
+      <Component Id="DesktopShortcut" Guid="*">
+        <Shortcut Id="DesktopLink" Name="VoiceConnect P2P" Target="[INSTALLFOLDER]voiceconnect.exe"
+                  WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKCU" Key="Software\VoiceConnect\P2P" Name="desktop" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+
+    <Feature Id="MainFeature" Title="VoiceConnect P2P" Level="1">
+      <ComponentRef Id="MainExecutable" />
+      <ComponentRef Id="Assets" />
+      <ComponentRef Id="StartMenuShortcut" />
+      <ComponentRef Id="DesktopShortcut" />
+    </Feature>
+
+    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT"
+              Value="VoiceConnect P2P is installed. Launch it from the Start menu; LAN peers are discovered automatically." />
+  </Product>
+</Wix>

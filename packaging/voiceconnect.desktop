@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=VoiceConnect P2P
+GenericName=Peer-to-peer voice and chat
+Comment=Encrypted peer-to-peer voice, chat and presence
+Exec=voiceconnect
+Icon=voiceconnect
+Terminal=false
+Categories=Network;Chat;AudioVideo;
+Keywords=voice;chat;p2p;webrtc;

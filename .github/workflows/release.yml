@@ -1,0 +1,79 @@
+name: build-and-package
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build g++ libglfw3-dev libgl1-mesa-dev \
+            xvfb xauth fonts-noto-core
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DVOICECONNECT_BUILD_APP=ON
+      - name: Build
+        run: cmake --build build
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+      - name: Render UI screenshot
+        run: |
+          xvfb-run -a -s "-screen 0 1440x900x24" ./build/voiceconnect \
+            --screenshot screenshots/ci-linux.png --demo --frames 4 --no-engine
+      - name: Package
+        run: cd build && cpack
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voiceconnect-linux
+          path: |
+            build/*.deb
+            build/*.tar.gz
+            screenshots/ci-linux.png
+
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DVOICECONNECT_BUILD_APP=ON
+      - name: Build
+        run: cmake --build build --config Release
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Package (MSI + ZIP)
+        run: |
+          cd build
+          cpack -C Release -G ZIP
+          if (Get-Command candle.exe -ErrorAction SilentlyContinue) { cpack -C Release -G WIX }
+        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voiceconnect-windows
+          path: |
+            build/*.msi
+            build/*.zip
+
+  macos:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DVOICECONNECT_BUILD_APP=ON \
+               -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+      - name: Build
+        run: cmake --build build --config Release
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+      - name: Package (DMG)
+        run: cd build && cpack -G DragNDrop
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voiceconnect-macos
+          path: build/*.dmg

@@ -1,15 +1,30 @@
 # VoiceConnect implementation status
 
-## Implemented in repository
-- Portable C++17 UUIDv4 generation, canonical UUID validation, and GUID-suffixed display nicknames (core).
-- CMake build and focused identity test.
+## Implemented and verified in this tree
 
-## Not implemented or not verified
-- Account/contact persistence, avatar/photo storage, contact exchange.
-- UDP voice transport, audio capture/playback, NAT traversal, peer/server/lobby discovery.
-- GUI and GUI reference-image integration.
-- DirectX/OpenGL rendering backends.
-- Windows EXE/MSI, Linux packages, macOS app bundle.
-- CI builds, signing, installers, downloadable release assets.
+| Area | State | Evidence |
+| --- | --- | --- |
+| Identity (UUIDv4, GUID tags) | complete | `tests/core_test.cpp` |
+| VCHM framing, discovery, lobbies, chat, contacts | complete | core tests |
+| Audio capture/playback, jitter buffer | complete (ALSA/CoreAudio/WASAPI) | core tests, runtime log |
+| ICE/STUN gathering, NAT classification, retry | complete | ICE tests + live run |
+| IPv4-first addressing, IPv6 fallback, dual-stack sockets | complete | policy tests |
+| Native desktop GUI | complete | `docs/screenshots/showcase-en.png`, `showcase-ar.png` |
+| Arabic shaping, RTL, bilingual strings | complete | `tests/text_test.cpp` |
+| Linux DEB/TGZ packaging | complete | `build/*.deb`, installed-binary run |
+| RPM spec, Windows MSI/ZIP scripts, macOS DMG script, CI | present, CI-produced | `packaging/`, `.github/workflows/release.yml` |
 
-Discovery must be bounded and consent-aware: local-network discovery should be opt-in, and internet discovery requires configured bootstrap/relay services or known peers. No arbitrary public address-space sweep is implemented.
+## Not implemented
+
+- TURN allocation and ICE connectivity checks (candidates are gathered and
+  published; media runs over VCHM UDP).
+- Signed/notarised Windows and macOS installers.
+- Video/screen-share media pipeline.
+- Published release binaries.
+
+## Historical failure fixed
+
+`ICE gathering timed out. Check network access and retry.` was a terminal
+state produced by a single short-deadline STUN query. Gathering is now
+incremental, never blocks the UI, degrades to LAN/direct mode and retries with
+backoff. See [ICE_NAT_TRAVERSAL.md](ICE_NAT_TRAVERSAL.md).

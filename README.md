@@ -1,36 +1,72 @@
 # VoiceConnect P2P
 
-Cross-platform peer-to-peer voice chat project. This repository is under active
-implementation; see [implementation status](docs/IMPLEMENTATION_STATUS.md) for
-what is currently present versus planned.
+Cross-platform peer-to-peer voice, text chat, presence and room discovery with
+a native desktop UI, IPv4-first ICE/STUN NAT traversal and English/Arabic
+localisation.
 
 ![VoiceConnect P2P](app/assets/icon.png)
 
-## Current implementation
+![Desktop UI](docs/screenshots/showcase-en.png)
 
-- Portable C++17 identity foundation: UUIDv4 generation, canonical UUID
-  validation, and GUID-suffixed display nicknames.
-- CMake build definition and a focused identity test.
+## What is implemented
 
-## Planned capabilities (not yet implemented or verified)
+- **Desktop application** (C++17, OpenGL, ImGui) matching the approved
+  showcase layout: network panel, global room, peers, contacts, rooms, chat
+  composer, settings, status strip. See [docs/UI_GUIDE.md](docs/UI_GUIDE.md).
+- **ICE/NAT discovery** with bounded gathering, partial results, background
+  retry with backoff, NAT classification and diagnostics. The old blocking
+  "ICE gathering timed out. Check network access and retry." dead end is gone;
+  see [docs/ICE_NAT_TRAVERSAL.md](docs/ICE_NAT_TRAVERSAL.md).
+- **IPv4-first addressing** for interface enumeration, DNS resolution,
+  discovery and public-IP detection, with IPv6 fallback when no IPv4 route
+  exists (`Settings::ip_family`).
+- **Dual-stack UDP transport** for voice, discovery and lobby traffic.
+- **Arabic interface**: bundled Amiri + DejaVu fonts, contextual shaping,
+  lam-alef ligatures, visual RTL ordering and mirrored layout.
+- **Packaging**: Debian package, tarball, optional RPM, Windows MSI/ZIP,
+  macOS `.app`/DMG and a three-platform CI workflow.
+  See [docs/PACKAGING.md](docs/PACKAGING.md).
+- **Core**: GUID identities, VCHM protocol, store, contacts, lobbies, chat,
+  audio capture/playback with jitter buffers, proxy dialing.
 
-Voice transport and audio I/O; account/contact persistence and exchange;
-bounded LAN and configured-server discovery; lobby/room support; a GUI;
-DirectX/OpenGL/software rendering; and platform packaging.
+## Build
 
-## Build the current core
-
-```sh
-cmake -S core -B core/build -DCMAKE_BUILD_TYPE=Release
-cmake --build core/build
-ctest --test-dir core/build --output-on-failure
+```
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DVOICECONNECT_BUILD_APP=ON
+cmake --build build
+ctest --test-dir build --output-on-failure
+./build/voiceconnect
 ```
 
-## Platform release status
+Linux packages: `cd build && cpack`. Windows: `packaging\windows\build-msi.ps1`.
+macOS: `packaging/macos/build-dmg.sh`.
 
-No verified Windows EXE/MSI, Linux package, macOS app bundle, or downloadable
-release is currently published. Packaging will be added after application
-components and platform CI builds exist.
+Only the `core` target builds without a desktop toolchain:
 
-The legacy DXSDK 9 VoiceConnect sample is a historical reference only:
+```
+cmake -S . -B build-core -DVOICECONNECT_BUILD_APP=OFF
+cmake --build build-core && ctest --test-dir build-core
+```
+
+## Verification
+
+- `ctest` runs core protocol/store/network tests plus STUN, NAT classification,
+  IPv4 policy and Arabic shaping tests.
+- Headless render used by CI:
+
+```
+xvfb-run -a -s "-screen 0 1440x900x24" ./build/voiceconnect \
+  --screenshot docs/screenshots/showcase-en.png --demo --frames 4 --no-engine
+```
+
+## Not implemented yet
+
+- TURN relay allocation and ICE connectivity checks/nomination; media still
+  uses the VCHM UDP transport.
+- Code-signed Windows/macOS installers (CI produces unsigned artifacts).
+- Video capture/encoding and screen sharing (buttons are wired to the engine
+  call path, media is voice-only).
+- Public release assets: no binaries are published from this working tree.
+
+The legacy DXSDK 9 VoiceConnect sample remains a historical reference:
 http://doc.51windows.net/Directx9_SDK/play/samps/voiceconnect.htm
