@@ -336,6 +336,8 @@ int main(int argc, char** argv) {
 
         ++rendered;
         if (!opt.screenshot.empty() && rendered >= opt.frames && !captured) {
+            const auto slash = opt.screenshot.find_last_of("/\\");
+            if (slash != std::string::npos) vc::ensureDir(opt.screenshot.substr(0, slash));
             captured = capturePng(opt.screenshot, fbw, fbh);
             std::printf("%s %s (%dx%d, %d frames)\n", captured ? "wrote" : "failed to write",
                         opt.screenshot.c_str(), fbw, fbh, rendered);
