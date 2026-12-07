@@ -67,10 +67,9 @@ jobs:
             build/*.zip
 
   macos:
-    # Keep this a required, visible release gate. If GitHub has no macOS
-    # capacity/minutes for the account, the workflow must report that blocker
-    # instead of succeeding with a missing platform package.
-    runs-on: macos-14
+    # Keep this a required, visible release gate. A cancelled/unavailable
+    # runner must not be reported as a successful multi-platform release.
+    runs-on: macos-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
