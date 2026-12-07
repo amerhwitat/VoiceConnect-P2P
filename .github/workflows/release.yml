@@ -34,6 +34,7 @@ jobs:
           name: voiceconnect-linux
           path: |
             build/*.deb
+            build/*.rpm
             build/*.tar.gz
             screenshots/ci-linux.png
 
