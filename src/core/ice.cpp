@@ -127,23 +127,45 @@ bool IceAgent::splitServerSpec(const std::string& spec, std::string& host, uint1
     else if (startsWith(s, "turn:")) s = s.substr(5);
     else if (startsWith(s, "stuns:")) s = s.substr(6);
     else if (startsWith(s, "turns:")) s = s.substr(6);
-    while (!s.empty() && s.front() == '/') s = s.substr(2);
+
+    // URI-style server specifications may contain exactly the "//" after
+    // the scheme. Reject a lone slash instead of silently dropping hostname
+    // characters.
+    if (startsWith(s, "//")) s = s.substr(2);
+    else if (startsWith(s, "/")) return false;
+
     port = 3478;
     host = s;
+    const auto parsePort = [](const std::string& value, uint16_t& parsed) {
+        if (value.empty()) return false;
+        uint32_t number = 0;
+        for (const char ch : value) {
+            if (ch < '0' || ch > '9') return false;
+            const uint32_t digit = static_cast<uint32_t>(ch - '0');
+            if (number > (65535u - digit) / 10u) return false;
+            number = number * 10u + digit;
+        }
+        if (number == 0) return false;
+        parsed = static_cast<uint16_t>(number);
+        return true;
+    };
+
     if (!s.empty() && s.front() == '[') {  // [2001:db8::1]:3478
         const auto close = s.find(']');
-        if (close == std::string::npos) return false;
+        if (close == std::string::npos || close == 1) return false;
         host = s.substr(1, close - 1);
-        if (close + 1 < s.size() && s[close + 1] == ':') {
-            try { port = static_cast<uint16_t>(std::stoi(s.substr(close + 2))); } catch (...) { return false; }
+        const std::string suffix = s.substr(close + 1);
+        if (!suffix.empty()) {
+            if (suffix.front() != ':' || !parsePort(suffix.substr(1), port)) return false;
         }
         return !host.empty();
     }
+
     const auto first = s.find(':');
     const auto last = s.find_last_of(':');
-    if (first != std::string::npos && first == last) {  // host:port
+    if (first != std::string::npos && first == last) {  // hostname:port
         host = s.substr(0, first);
-        try { port = static_cast<uint16_t>(std::stoi(s.substr(first + 1))); } catch (...) { return false; }
+        if (!parsePort(s.substr(first + 1), port)) return false;
     }
     return !host.empty() && port != 0;
 }

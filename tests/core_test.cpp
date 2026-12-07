@@ -94,6 +94,13 @@ static void testIceStun() {
     CHECK(IceAgent::splitServerSpec("[2001:db8::1]:3478", host, port));
     CHECK(host == "2001:db8::1" && port == 3478);
     CHECK(IceAgent::splitServerSpec("stun.example.net", host, port) && port == 3478);
+    CHECK(IceAgent::splitServerSpec("turn://relay.example.net:65535", host, port));
+    CHECK(host == "relay.example.net" && port == 65535);
+    CHECK(!IceAgent::splitServerSpec("[2001:db8::1]:65536", host, port));
+    CHECK(!IceAgent::splitServerSpec("[2001:db8::1]:0", host, port));
+    CHECK(!IceAgent::splitServerSpec("relay.example.net:3478junk", host, port));
+    CHECK(!IceAgent::splitServerSpec("relay.example.net:-1", host, port));
+    CHECK(!IceAgent::splitServerSpec("turn:/relay.example.net:3478", host, port));
 
     CHECK(IceAgent::candidatePriority(IceCandidateType::Host, 65535) >
           IceAgent::candidatePriority(IceCandidateType::ServerReflexive, 65535));
