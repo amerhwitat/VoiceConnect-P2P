@@ -30,6 +30,16 @@ using namespace vc;
 
 static int g_failures = 0;
 
+namespace {
+void closeSocket(int fd) {
+#if defined(_WIN32)
+    closesocket(static_cast<SOCKET>(fd));
+#else
+    ::close(fd);
+#endif
+}
+}  // namespace
+
 #define CHECK(cond)                                                          \
     do {                                                                     \
         if (!(cond)) {                                                       \
@@ -242,7 +252,7 @@ static void testProxy() {
                 ok = true;
             }
         }
-        ::close(c);
+        closeSocket(c);
     });
     Settings s;
     s.proxy_type = "socks5";
@@ -251,9 +261,9 @@ static void testProxy() {
     std::string err;
     int fd = tcpConnectViaProxy("127.0.0.1", 9, s, 2000, &err);
     CHECK(fd >= 0);
-    if (fd >= 0) ::close(fd);
+    if (fd >= 0) closeSocket(fd);
     server.join();
-    ::close(listener);
+    closeSocket(listener);
     CHECK(ok.load());
 }
 

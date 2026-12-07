@@ -68,6 +68,10 @@ jobs:
 
   macos:
     runs-on: macos-14
+    # macOS runner minutes are not available on every account; the job is
+    # informational so Linux/Windows results are still reported. Build the DMG
+    # locally with packaging/macos/build-dmg.sh when the runner is unavailable.
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - name: Configure

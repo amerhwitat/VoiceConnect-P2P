@@ -18,7 +18,13 @@
 #include "imgui_impl_opengl3.h"
 
 #if defined(_WIN32)
-#define GLFW_EXPOSE_NATIVE_WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <winsock2.h>
 #include <windows.h>
 #endif
 #include <GLFW/glfw3.h>
