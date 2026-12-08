@@ -150,7 +150,7 @@ class MainActivity : Activity() {
         if (requestCode == 71 && results.isNotEmpty() && results[0] == PackageManager.PERMISSION_GRANTED) {
             startNative()
         } else {
-            status.text = "Microphone permission denied. Chat/discovery can still be enabled in a future permission-only mode."
+            status.text = "Microphone permission denied; starting network/chat services without audio."\n            startNative()
         }
     }
 
