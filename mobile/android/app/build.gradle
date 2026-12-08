@@ -1,0 +1,40 @@
+plugins {
+    id "com.android.application"
+    id "org.jetbrains.kotlin.android"
+}
+
+android {
+    namespace "app.voiceconnect.p2p"
+    compileSdk 35
+    ndkVersion "27.2.12479018"
+
+    defaultConfig {
+        applicationId "app.voiceconnect.p2p"
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName "0.2.0"
+        externalNativeBuild {
+            cmake {
+                cppFlags "-std=c++17 -Wall -Wextra"
+                arguments "-DVOICECONNECT_BUILD_APP=OFF", "-DVOICECONNECT_BUILD_TESTS=OFF"
+            }
+        }
+        ndk { abiFilters "arm64-v8a", "armeabi-v7a", "x86_64" }
+    }
+
+    externalNativeBuild {
+        cmake { path file("../../../CMakeLists.txt"); version "3.30.5" }
+    }
+
+    buildTypes {
+        debug { applicationIdSuffix ".debug"; versionNameSuffix "-debug" }
+        release { minifyEnabled false; signingConfig signingConfigs.debug }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = "17" }
+}
