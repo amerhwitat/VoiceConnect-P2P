@@ -713,7 +713,10 @@ void drawSettings(ImDrawList* dl, Layout& L, Engine& engine, AppUi& ui, ImVec2 a
         }
         cy += 54.0f + rowGap;
 
-        labelAt("Bootstrap servers (one host:port per line)", cy);
+        anchor(cy);
+        ImGui::PushStyleColor(ImGuiCol_Text, kTextDim);
+        ImGui::TextUnformatted("Bootstrap servers (one host:port per line)");
+        ImGui::PopStyleColor();
         cy += rowLabel;
         anchor(cy);
         std::string bootstrapBuf = ui.bootstrap_servers;
