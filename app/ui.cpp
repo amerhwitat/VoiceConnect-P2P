@@ -377,7 +377,19 @@ void drawSidebar(ImDrawList* dl, Layout& L, Engine& engine, AppUi& ui, ImVec2 a,
         ui.diagnostics = true;
     }
 
-    y += 36.0f;
+    // Configured endpoints are deliberately distinguished from reachable ones;
+    // the ICE status above is the live STUN probing result.
+    const Settings endpointSettings = engine.settings();
+    const std::string stunConfigured = std::to_string(endpointSettings.stun_servers.size()) + " STUN configured";
+    const std::string turnConfigured = endpointSettings.turn_server.empty() ? "TURN not configured" : "TURN configured";
+    const std::string signalConfigured = endpointSettings.signaling_url.empty() ? "Signaling: LAN discovery" : "Signaling configured";
+    y += 30.0f;
+    text(dl, gFontRegular, 10.5f, V(a.x + pad, y), kTextFaint, stunConfigured);
+    y += 15.0f;
+    text(dl, gFontRegular, 10.5f, V(a.x + pad, y), endpointSettings.turn_server.empty() ? kTextFaint : kTextDim, turnConfigured);
+    y += 15.0f;
+    text(dl, gFontRegular, 10.5f, V(a.x + pad, y), endpointSettings.signaling_url.empty() ? kTextFaint : kTextDim, signalConfigured);
+    y += 18.0f;
     dl->AddLine(V(a.x + pad, y), V(b.x - pad, y), kStrokeSoft, 1.0f);
     y += 14.0f;
 
@@ -701,6 +713,15 @@ void drawSettings(ImDrawList* dl, Layout& L, Engine& engine, AppUi& ui, ImVec2 a
         }
         cy += 54.0f + rowGap;
 
+        labelAt("Bootstrap servers (one host:port per line)", cy);
+        cy += rowLabel;
+        anchor(cy);
+        std::string bootstrapBuf = ui.bootstrap_servers;
+        if (uiInput("##bootstrap", bootstrapBuf, "bootstrap.example.net:43100", w, 54.0f, true)) {
+            std::snprintf(ui.bootstrap_servers, sizeof(ui.bootstrap_servers), "%s", bootstrapBuf.c_str());
+        }
+        cy += 54.0f + rowGap;
+
         labelAt(Str::TurnServer, cy);
         cy += rowLabel;
         anchor(cy);
@@ -902,6 +923,16 @@ void drawSettings(ImDrawList* dl, Layout& L, Engine& engine, AppUi& ui, ImVec2 a
             start = nl + 1;
         }
         if (!s.stun_servers.empty()) s.stun_server = s.stun_servers.front();
+        s.bootstrap_servers.clear();
+        std::string bootstrapBuf(ui.bootstrap_servers);
+        start = 0;
+        while (start <= bootstrapBuf.size()) {
+            const size_t nl = bootstrapBuf.find('\n', start);
+            std::string line = trim(bootstrapBuf.substr(start, nl == std::string::npos ? std::string::npos : nl - start));
+            if (!line.empty() && s.bootstrap_servers.size() < 32) s.bootstrap_servers.push_back(line);
+            if (nl == std::string::npos) break;
+            start = nl + 1;
+        }
         s.turn_server = trim(std::string(ui.turn));
         s.signaling_url = trim(std::string(ui.signaling));
         s.proxy_type = ui.proxy_type == 1 ? "http" : (ui.proxy_type == 2 ? "socks5" : "none");
@@ -1018,6 +1049,12 @@ void AppUi::loadFrom(const Settings& s) {
         stun += s.stun_servers[i];
     }
     std::snprintf(this->stun, sizeof(this->stun), "%s", stun.c_str());
+    std::string bootstrap;
+    for (size_t i = 0; i < s.bootstrap_servers.size(); ++i) {
+        if (i) bootstrap += "\n";
+        bootstrap += s.bootstrap_servers[i];
+    }
+    std::snprintf(this->bootstrap_servers, sizeof(this->bootstrap_servers), "%s", bootstrap.c_str());
     std::snprintf(turn, sizeof(turn), "%s", s.turn_server.c_str());
     std::snprintf(signaling, sizeof(signaling), "%s", s.signaling_url.c_str());
     std::snprintf(proxy_host, sizeof(proxy_host), "%s", s.proxy_host.c_str());
