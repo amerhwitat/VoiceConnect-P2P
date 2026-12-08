@@ -50,7 +50,7 @@ jobs:
           if-no-files-found: error
 
   ios-unsigned-ipa:
-    runs-on: macos-15
+    runs-on: macos-14
     steps:
       - uses: actions/checkout@v4
       - name: Configure iOS device build
