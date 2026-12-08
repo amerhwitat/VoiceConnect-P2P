@@ -14,6 +14,5 @@
   <key>LSRequiresIPhoneOS</key><true/>
   <key>NSMicrophoneUsageDescription</key><string>VoiceConnect uses the microphone for peer-to-peer voice calls.</string>
   <key>NSLocalNetworkUsageDescription</key><string>VoiceConnect discovers and communicates with peers on your local network.</string>
-  <key>NSBonjourServices</key><array><string>_voiceconnect._udp</string></array>
   <key>UIApplicationSupportsIndirectInputEvents</key><true/>
 </dict></plist>
