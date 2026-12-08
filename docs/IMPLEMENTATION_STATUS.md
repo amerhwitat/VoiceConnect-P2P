@@ -36,4 +36,4 @@ backoff. See [ICE_NAT_TRAVERSAL.md](ICE_NAT_TRAVERSAL.md).
 - HTTP GET, JSON POST and HEAD are supported over direct, HTTP CONNECT and SOCKS5 paths.
 - HTTPS uses optional OpenSSL with certificate and hostname verification.
 - The HTTP helper is not a public relay. End-to-end discovery/voice fallback requires a compatible authenticated signaling and TURN/TLS relay service.
-- The existing opt-in smart profile remains aggregate usage telemetry, not an RNN or LLM.
+- The opt-in smart profile now trains and persists a small RNN for next-event-category prediction. It is not an LLM and does not generate language.

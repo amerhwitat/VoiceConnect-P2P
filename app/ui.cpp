@@ -895,7 +895,7 @@ void drawSettings(ImDrawList* dl, Layout& L, Engine& engine, AppUi& ui, ImVec2 a
         bool learn = ui.smart_learning_enabled;
         if (ImGui::Checkbox("Enable local smart profile", &learn)) ui.smart_learning_enabled = learn;
         cy += 26.0f;
-        hintAt("Learns usage counts only; message content and peer identities are not stored in model.json.", cy, w, kTextFaint);
+        hintAt("Trains a small local RNN on event categories only; no message content or peer identities are learned.", cy, w, kTextFaint);
         cy += 22.0f;
         const SmartProfile& profile = engine.store().smart_profile;
         hintAt("Local counts: " + std::to_string(profile.chat_sent) + " chats · " +
