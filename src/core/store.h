@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "model.h"
+#include "smart_rnn.h"
 
 namespace vc {
 
@@ -16,6 +17,10 @@ public:
     bool saveSettings();
     bool saveContacts();
     bool saveHistory();
+    bool savePeerCache();
+    bool saveSmartModel();
+    bool observeSmartEvent(const std::string& event);
+    bool resetSmartModel();
 
     // accounts
     std::vector<Account> accounts;
@@ -35,6 +40,13 @@ public:
     std::string exportContacts() const;
     int importContacts(const std::string& json, std::string* error = nullptr);
 
+    // Last-known peer endpoints; loaded offline and refreshed on discovery.
+    std::vector<Peer> peer_cache;
+
+    // Privacy-preserving local usage profile; no message text or peer IDs.
+    SmartProfile smart_profile;
+    SmartRnn smart_rnn;
+
     // settings
     Settings settings;
 
@@ -47,6 +59,9 @@ public:
     std::string contactsPath() const;
     std::string settingsPath() const;
     std::string historyPath() const;
+    std::string peerCachePath() const;
+    std::string smartModelPath() const;
+    std::string smartRnnPath() const;
 
 private:
     bool writeJson(const std::string& path, const Json& j);

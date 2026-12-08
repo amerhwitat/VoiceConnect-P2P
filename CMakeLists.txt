@@ -19,6 +19,12 @@ add_library(voiceconnect_core
 target_include_directories(voiceconnect_core PUBLIC src/core PRIVATE third_party)
 target_compile_features(voiceconnect_core PUBLIC cxx_std_17)
 set_target_properties(voiceconnect_core PROPERTIES CXX_EXTENSIONS OFF)
+find_package(OpenSSL QUIET)
+if(OpenSSL_FOUND)
+    target_link_libraries(voiceconnect_core PUBLIC OpenSSL::SSL OpenSSL::Crypto)
+    target_compile_definitions(voiceconnect_core PRIVATE VOICECONNECT_HAS_OPENSSL=1)
+endif()
+
 target_link_libraries(voiceconnect_core PUBLIC Threads::Threads)
 
 if(WIN32)

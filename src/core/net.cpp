@@ -2,6 +2,12 @@
 
 #include <algorithm>
 #include <cstring>
+#include <sstream>
+#include <cctype>
+#if defined(VOICECONNECT_HAS_OPENSSL)
+#include <openssl/ssl.h>
+#include <openssl/err.h>
+#endif
 
 #include "util.h"
 
@@ -834,6 +840,96 @@ bool httpGet(const std::string& url, const Settings& settings, std::string& body
         if (error) *error = "HTTP status: " + header.substr(0, std::min<size_t>(header.size(), 48));
         return false;
     }
+    return true;
+}
+
+
+bool httpRequest(const std::string& method, const std::string& url, const std::string& requestBody,
+                 const Settings& settings, std::string& responseBody, int* status, std::string* error) {
+    std::string verb = method;
+    std::transform(verb.begin(), verb.end(), verb.begin(), [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
+    if (verb != "GET" && verb != "POST" && verb != "HEAD") { if (error) *error = "only GET, POST and HEAD are supported"; return false; }
+    const bool tls = url.rfind("https://", 0) == 0, plain = url.rfind("http://", 0) == 0;
+    if (!tls && !plain) { if (error) *error = "URL must use http:// or https://"; return false; }
+#if !defined(VOICECONNECT_HAS_OPENSSL)
+    if (tls) { if (error) *error = "HTTPS unavailable: build with OpenSSL TLS support"; return false; }
+#endif
+    std::string rest = url.substr(tls ? 8 : 7);
+    const size_t slash = rest.find_first_of("/?#");
+    const std::string authority = slash == std::string::npos ? rest : rest.substr(0, slash);
+    std::string path = slash == std::string::npos ? "/" : rest.substr(slash);
+    if (!path.empty() && (path.front() == '?' || path.front() == '#')) path = "/" + path;
+    std::string host = authority; uint16_t port = tls ? 443 : 80;
+    if (!authority.empty() && authority.front() == '[') {
+        const size_t close = authority.find(']');
+        if (close == std::string::npos) { if (error) *error = "invalid IPv6 URL authority"; return false; }
+        host = authority.substr(1, close - 1);
+        if (close + 1 < authority.size() && authority[close + 1] == ':') port = parsePort(authority.substr(close + 2), port);
+    } else {
+        const size_t colon = authority.find_last_of(':');
+        if (colon != std::string::npos) { host = authority.substr(0, colon); port = parsePort(authority.substr(colon + 1), port); }
+    }
+    if (host.empty()) { if (error) *error = "URL host is empty"; return false; }
+    const bool forwardHttpProxy = !tls && settings.proxy_type == "http" && !settings.proxy_host.empty();
+    int fd = -1;
+    if (forwardHttpProxy) {
+        const auto proxyIps = resolveHost(settings.proxy_host, settings.proxy_port);
+        if (proxyIps.empty()) { if (error) *error = "cannot resolve HTTP proxy"; return false; }
+        fd = connectWithTimeout(proxyIps.front(), settings.proxy_port, 7000, error);
+    } else {
+        fd = tcpConnectViaProxy(host, port, settings, 7000, error);
+    }
+    if (fd < 0) return false;
+#if defined(VOICECONNECT_HAS_OPENSSL)
+    SSL_CTX* ctx = nullptr; SSL* ssl = nullptr;
+    if (tls) {
+        ctx = SSL_CTX_new(TLS_client_method());
+        if (!ctx) { closeFd(fd); if (error) *error = "TLS context creation failed"; return false; }
+        SSL_CTX_set_verify(ctx, SSL_VERIFY_PEER, nullptr); SSL_CTX_set_default_verify_paths(ctx);
+        ssl = SSL_new(ctx);
+        if (!ssl) { SSL_CTX_free(ctx); closeFd(fd); if (error) *error = "TLS session creation failed"; return false; }
+        SSL_set_tlsext_host_name(ssl, host.c_str()); SSL_set1_host(ssl, host.c_str()); SSL_set_fd(ssl, fd);
+        if (SSL_connect(ssl) != 1) { if (error) *error = "TLS handshake/certificate verification failed"; SSL_free(ssl); SSL_CTX_free(ctx); closeFd(fd); return false; }
+    }
+#endif
+    auto writeBytes = [&](const char* data, size_t size) -> bool {
+#if defined(VOICECONNECT_HAS_OPENSSL)
+        if (ssl) { size_t off=0; while(off<size){int n=SSL_write(ssl,data+off,static_cast<int>(std::min<size_t>(size-off,1u<<20)));if(n<=0)return false;off+=static_cast<size_t>(n);}return true; }
+#endif
+        return sendAll(fd, std::string(data,size));
+    };
+    auto readBytes = [&](char* out, size_t cap) -> int {
+#if defined(VOICECONNECT_HAS_OPENSSL)
+        if (ssl) return SSL_read(ssl,out,static_cast<int>(std::min<size_t>(cap,1u<<20)));
+#endif
+        return static_cast<int>(::recv(fd,out,static_cast<int>(cap),0));
+    };
+    const std::string requestTarget = forwardHttpProxy ? url : path;
+    std::string req=verb+" "+requestTarget+" HTTP/1.1\r\nHost: "+host+"\r\nUser-Agent: VoiceConnect/1.2\r\nAccept: application/json\r\nConnection: close\r\n";
+    if (forwardHttpProxy && !settings.proxy_user.empty()) {
+        const std::string raw = settings.proxy_user + ":" + settings.proxy_pass;
+        req += "Proxy-Authorization: Basic " + base64Encode(std::vector<uint8_t>(raw.begin(), raw.end())) + "\r\n";
+    }
+    if(verb=="POST")req+="Content-Type: application/json\r\nContent-Length: "+std::to_string(requestBody.size())+"\r\n";
+    req+="\r\n"; if(verb=="POST")req+=requestBody;
+    auto cleanup=[&](){
+#if defined(VOICECONNECT_HAS_OPENSSL)
+        if(ssl){SSL_shutdown(ssl);SSL_free(ssl);} if(ctx)SSL_CTX_free(ctx);
+#endif
+        closeFd(fd);
+    };
+    if(!writeBytes(req.data(),req.size())){if(error)*error="HTTP request write failed";cleanup();return false;}
+    std::string header; char buf[4096];
+    while(header.size()<32768){
+        int n=readBytes(buf,1);if(n<=0)break;header.push_back(buf[0]);
+        if(header.size()>=4&&header.compare(header.size()-4,4,"\r\n\r\n")==0)break;
+    }
+    if(header.size()<4||header.compare(header.size()-4,4,"\r\n\r\n")!=0){if(error)*error="incomplete HTTP response headers";cleanup();return false;}
+    int code=0;{std::istringstream line(header);std::string version;line>>version>>code;} if(status)*status=code;
+    responseBody.clear();
+    if(verb!="HEAD")while(responseBody.size()<4*1024*1024){int n=readBytes(buf,sizeof(buf));if(n<=0)break;responseBody.append(buf,static_cast<size_t>(n));}
+    cleanup();
+    if(code<200||code>=300){if(error)*error="HTTP status "+std::to_string(code);return false;}
     return true;
 }
 

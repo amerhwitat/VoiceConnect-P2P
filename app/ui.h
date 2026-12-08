@@ -52,6 +52,8 @@ struct AppUi {
     std::string room_name = "Global Room";
     bool request_close = false;
     bool request_minimize = false;
+    bool request_toggle_maximize = false;
+    bool window_maximized = false;
     uint32_t room_id = 0;
 
     // Editable settings buffers (applied on demand).
@@ -59,11 +61,13 @@ struct AppUi {
     int voice_port = 43000;
     int discovery_port = 43100;
     char stun[512] = {0};
+    char bootstrap_servers[512] = {0};
     char turn[256] = {0};
     char signaling[256] = {0};
     char proxy_host[128] = {0};
     int proxy_type = 0;
     int proxy_port = 8080;
+    bool smart_learning_enabled = false;
 
     void loadFrom(const Settings& s);
 };

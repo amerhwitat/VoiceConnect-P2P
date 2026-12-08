@@ -1,6 +1,7 @@
 #include "store.h"
 
 #include <algorithm>
+#include <cstdio>
 
 #include "util.h"
 
@@ -51,6 +52,32 @@ bool Store::load(std::string* error) {
         for (const auto& e : ct.elements()) contacts.push_back(Contact::fromJson(e));
     }
 
+    Json peerRoot = readJson(peerCachePath());
+    peer_cache.clear();
+    if (peerRoot.has("peers")) {
+        for (const auto& e : peerRoot["peers"].elements()) {
+            Peer p;
+            p.guid = e.getString("guid");
+            p.nickname = e.getString("nickname");
+            p.ip = e.getString("ip");
+            p.voice_port = static_cast<uint16_t>(e.getInt("voice_port"));
+            p.presence_port = static_cast<uint16_t>(e.getInt("presence_port"));
+            p.lobby_id = static_cast<uint32_t>(e.getInt("lobby_id"));
+            p.last_seen_ms = static_cast<uint64_t>(e.getInt("last_seen"));
+            p.online = false;
+            if (!p.guid.empty() && !p.ip.empty() && peer_cache.size() < 512) peer_cache.push_back(p);
+        }
+    }
+
+    std::string rnnState;
+    if (readFile(smartRnnPath(), rnnState) && !rnnState.empty()) smart_rnn.deserialize(rnnState);
+
+    Json modelRoot = readJson(smartModelPath());
+    smart_profile.chat_sent = static_cast<uint64_t>(modelRoot.getInt("chat_sent"));
+    smart_profile.calls_started = static_cast<uint64_t>(modelRoot.getInt("calls_started"));
+    smart_profile.rooms_hosted = static_cast<uint64_t>(modelRoot.getInt("rooms_hosted"));
+    smart_profile.updated = modelRoot.getInt("updated");
+
     Json hist = readJson(historyPath());
     history.clear();
     if (hist.has("threads")) {
@@ -92,6 +119,59 @@ bool Store::saveContacts() {
     root.set("version", 1);
     root.set("contacts", arr);
     return writeJson(contactsPath(), root);
+}
+
+bool Store::savePeerCache() {
+    Json root = Json::object();
+    root.set("version", 1);
+    root.set("updated", nowSec());
+    Json peers = Json::array();
+    const size_t start = peer_cache.size() > 512 ? peer_cache.size() - 512 : 0;
+    for (size_t i = start; i < peer_cache.size(); ++i) {
+        const Peer& p = peer_cache[i];
+        if (p.guid.empty() || p.ip.empty()) continue;
+        Json item = Json::object();
+        item.set("guid", p.guid);
+        item.set("nickname", p.nickname);
+        item.set("ip", p.ip);
+        item.set("voice_port", p.voice_port);
+        item.set("presence_port", p.presence_port);
+        item.set("lobby_id", p.lobby_id);
+        item.set("last_seen", static_cast<int64_t>(p.last_seen_ms));
+        peers.push(item);
+    }
+    root.set("peers", peers);
+    return writeJson(peerCachePath(), root);
+}
+
+bool Store::saveSmartModel() {
+    Json root = Json::object();
+    root.set("version", 1);
+    root.set("updated", nowSec());
+    root.set("chat_sent", static_cast<int64_t>(smart_profile.chat_sent));
+    root.set("calls_started", static_cast<int64_t>(smart_profile.calls_started));
+    root.set("rooms_hosted", static_cast<int64_t>(smart_profile.rooms_hosted));
+    const bool countersSaved = writeJson(smartModelPath(), root);
+    const bool rnnSaved = writeFileAtomic(smartRnnPath(), smart_rnn.serialize());
+    return countersSaved && rnnSaved;
+}
+
+bool Store::observeSmartEvent(const std::string& event) {
+    if (!settings.smart_learning_enabled) return false;
+    if (event == "chat_sent") { ++smart_profile.chat_sent; smart_rnn.observe(0); }
+    else if (event == "call_started") { ++smart_profile.calls_started; smart_rnn.observe(1); }
+    else if (event == "room_hosted") { ++smart_profile.rooms_hosted; smart_rnn.observe(2); }
+    else return false;
+    smart_profile.updated = nowSec();
+    return saveSmartModel();
+}
+
+bool Store::resetSmartModel() {
+    smart_profile = SmartProfile{};
+    const bool jsonRemoved = std::remove(smartModelPath().c_str()) == 0 || !fileExists(smartModelPath());
+    const bool rnnRemoved = std::remove(smartRnnPath().c_str()) == 0 || !fileExists(smartRnnPath());
+    smart_rnn = SmartRnn{};
+    return jsonRemoved && rnnRemoved;
 }
 
 bool Store::saveHistory() {
@@ -232,5 +312,8 @@ std::string Store::accountsPath() const { return joinPath(dir(), "accounts.json"
 std::string Store::contactsPath() const { return joinPath(dir(), "contacts.json"); }
 std::string Store::settingsPath() const { return joinPath(dir(), "settings.json"); }
 std::string Store::historyPath() const { return joinPath(dir(), "history.json"); }
+std::string Store::peerCachePath() const { return joinPath(dir(), "peers.json"); }
+std::string Store::smartModelPath() const { return joinPath(dir(), "model.json"); }
+std::string Store::smartRnnPath() const { return joinPath(dir(), "model.rnn"); }
 
 }  // namespace vc

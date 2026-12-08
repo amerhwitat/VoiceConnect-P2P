@@ -72,3 +72,24 @@ xvfb-run -a -s "-screen 0 1440x900x24" ./build/voiceconnect \
 
 The legacy DXSDK 9 VoiceConnect sample remains a historical reference:
 http://doc.51windows.net/Directx9_SDK/play/samps/voiceconnect.htm
+
+
+## Window controls, proxies and relay transport
+
+The GLFW desktop window now has minimize, maximize and restore controls across
+the shared desktop build. The custom title bar remains draggable while restored.
+
+The core offers HTTP/1.1 GET, JSON POST and HEAD over direct, HTTP CONNECT and
+SOCKS5 connections. HTTPS is available when OpenSSL is detected and validates
+both the certificate chain and hostname; there is no plaintext downgrade.
+
+These HTTP methods are transport primitives, not a hosted peer relay. Actual
+peer discovery and voice fallback through a restrictive proxy require a
+compatible authenticated signaling service and TURN-over-TLS relay endpoint
+configured by the operator. HTTP requests cannot transparently carry arbitrary
+UDP voice streams. Use only proxies and relay endpoints you are authorized to
+use.
+
+The opt-in local smart profile is still aggregate usage counters, not an RNN
+or LLM. A genuine local language model needs trained weights and an inference
+runtime; no model is represented as trained or bundled here.
