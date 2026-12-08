@@ -93,7 +93,17 @@ static std::unique_ptr<vc::Engine> gEngine;
 
     AVAudioSession *session = AVAudioSession.sharedInstance;
     [session requestRecordPermission:^(BOOL granted) {
-        dispatch_async(dispatch_get_main_queue(), ^{ [self startEngine]; });
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (granted) {
+                NSError *audioError = nil;
+                [session setCategory:AVAudioSessionCategoryPlayAndRecord
+                                mode:AVAudioSessionModeVoiceChat
+                             options:AVAudioSessionCategoryOptionAllowBluetooth
+                               error:&audioError];
+                [session setActive:YES error:&audioError];
+            }
+            [self startEngine];
+        });
     }];
 }
 
