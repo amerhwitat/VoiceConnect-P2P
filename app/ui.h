@@ -64,6 +64,7 @@ struct AppUi {
     char proxy_host[128] = {0};
     int proxy_type = 0;
     int proxy_port = 8080;
+    bool smart_learning_enabled = false;
 
     void loadFrom(const Settings& s);
 };
