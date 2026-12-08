@@ -33,7 +33,7 @@ endif()
 target_link_libraries(voiceconnect_core PUBLIC Threads::Threads)
 
 if(ANDROID)
-    target_link_libraries(voiceconnect_core PUBLIC android log OpenSLES)
+    target_link_libraries(voiceconnect_core PUBLIC android log OpenSLES ${CMAKE_DL_LIBS} m)
 elseif(WIN32)
     target_link_libraries(voiceconnect_core PUBLIC ws2_32 iphlpapi ole32)
 elseif(APPLE)
