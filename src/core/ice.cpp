@@ -166,6 +166,12 @@ bool IceAgent::parseBindingResponse(const uint8_t* data, size_t size, const uint
         if (error) *error = "short STUN message";
         return false;
     }
+    // RFC 8489: the top two type bits are zero and the body length is a
+    // multiple of four. A UDP datagram must contain exactly the declared body.
+    if ((data[0] & 0xC0) != 0) {
+        if (error) *error = "invalid STUN message type bits";
+        return false;
+    }
     const uint16_t type = get16(data);
     if (type == 0x0111) {  // binding error
         if (error) *error = "STUN server returned an error";
@@ -179,12 +185,16 @@ bool IceAgent::parseBindingResponse(const uint8_t* data, size_t size, const uint
         if (error) *error = "bad magic cookie";
         return false;
     }
-    if (transaction && std::memcmp(data + 8, transaction, 12) != 0) {
-        if (error) *error = "transaction id mismatch";
+    if (!transaction || std::memcmp(data + 8, transaction, 12) != 0) {
+        if (error) *error = "transaction id mismatch or missing";
         return false;
     }
     const size_t declared = get16(data + 2);
-    const size_t limit = std::min(size, 20 + declared);
+    if ((declared & 3u) != 0 || declared != size - 20) {
+        if (error) *error = "STUN message length mismatch";
+        return false;
+    }
+    const size_t limit = size;
     size_t off = 20;
     bool found = false;
     std::string err_reason;
@@ -192,27 +202,43 @@ bool IceAgent::parseBindingResponse(const uint8_t* data, size_t size, const uint
         const uint16_t attr = get16(data + off);
         const uint16_t len = get16(data + off + 2);
         const size_t value = off + 4;
-        if (value + len > limit) break;
-        if ((attr == kAttrXorMappedAddress || attr == kAttrMappedAddress) && len >= 8) {
+        const size_t padded_len = (static_cast<size_t>(len) + 3u) & ~size_t(3);
+        if (value + padded_len > limit) {
+            if (error) *error = "truncated STUN attribute";
+            return false;
+        }
+        if (attr == kAttrXorMappedAddress || attr == kAttrMappedAddress) {
+            // Validate the fixed address payload size before reading FAMILY.
+            // A zero-length attribute otherwise makes value + 1 out of bounds.
+            if (len != 8 && len != 20) {
+                if (error) *error = "invalid mapped-address attribute length";
+                return false;
+            }
             const uint8_t family = data[value + 1];
+            const bool xored = attr == kAttrXorMappedAddress;
+            const size_t expected_len = family == 0x01 ? 8u : (family == 0x02 ? 20u : 0u);
+            if (expected_len == 0 || len != expected_len || data[value] != 0) {
+                if (error) *error = "invalid mapped-address attribute";
+                return false;
+            }
             uint16_t rport = get16(data + value + 2);
-            if (attr == kAttrXorMappedAddress) rport ^= static_cast<uint16_t>(kMagicCookie >> 16);
-            if (family == 0x01 && len >= 8) {
+            if (xored) rport ^= static_cast<uint16_t>(kMagicCookie >> 16);
+            if (family == 0x01) {
                 uint8_t a[4];
                 for (int i = 0; i < 4; ++i) {
-                    a[i] = static_cast<uint8_t>(data[value + 4 + i] ^ ((kMagicCookie >> (24 - 8 * i)) & 0xFF));
+                    const uint8_t mask = xored ? static_cast<uint8_t>(kMagicCookie >> (24 - 8 * i)) : 0;
+                    a[i] = static_cast<uint8_t>(data[value + 4 + i] ^ mask);
                 }
                 in_addr addr{};
                 std::memcpy(&addr, a, 4);
                 ip = formatV4(addr);
                 port = rport;
                 found = true;
-            } else if (family == 0x02 && len >= 20) {
-                uint8_t key[16];
-                key[0] = 0x21; key[1] = 0x12; key[2] = 0xA4; key[3] = 0x42;
-                std::memcpy(key + 4, transaction, 12);
+            } else if (family == 0x02) {
+                uint8_t key[16] = {0x21, 0x12, 0xA4, 0x42};
+                if (xored) std::memcpy(key + 4, transaction, 12);
                 uint8_t a[16];
-                for (int i = 0; i < 16; ++i) a[i] = static_cast<uint8_t>(data[value + 4 + i] ^ key[i]);
+                for (int i = 0; i < 16; ++i) a[i] = static_cast<uint8_t>(data[value + 4 + i] ^ (xored ? key[i] : 0));
                 in6_addr addr{};
                 std::memcpy(&addr, a, 16);
                 ip = formatV6(addr);
@@ -223,7 +249,7 @@ bool IceAgent::parseBindingResponse(const uint8_t* data, size_t size, const uint
         } else if (attr == kAttrErrorCode && len >= 4) {
             err_reason = "STUN error " + std::to_string(data[value + 2] & 0x07) + std::to_string(data[value + 3]);
         }
-        off = value + ((len + 3) & ~size_t(3));
+        off = value + padded_len;
     }
     if (!found && error) *error = err_reason.empty() ? "no mapped address attribute" : err_reason;
     return found;

@@ -105,6 +105,47 @@ static void testIceStun() {
     CHECK(IceAgent::classifyNat(true, true, true, 1) == "open");
 }
 
+static void testStunMappedAddressAndLengths() {
+    uint8_t txn[12];
+    for (int i = 0; i < 12; ++i) txn[i] = static_cast<uint8_t>(0x10 + i);
+
+    // MAPPED-ADDRESS is plain network byte order; it must not be XOR-decoded.
+    uint8_t mapped[32] = {0};
+    mapped[0] = 0x01; mapped[1] = 0x01;
+    mapped[2] = 0x00; mapped[3] = 0x0C;
+    mapped[4] = 0x21; mapped[5] = 0x12; mapped[6] = 0xA4; mapped[7] = 0x42;
+    std::memcpy(mapped + 8, txn, 12);
+    mapped[20] = 0x00; mapped[21] = 0x01;
+    mapped[22] = 0x00; mapped[23] = 0x08;
+    mapped[24] = 0x00; mapped[25] = 0x01;
+    mapped[26] = 0x9C; mapped[27] = 0x41; // 40001
+    mapped[28] = 203; mapped[29] = 0; mapped[30] = 113; mapped[31] = 9;
+    std::string ip, err;
+    uint16_t port = 0;
+    CHECK(IceAgent::parseBindingResponse(mapped, sizeof(mapped), txn, ip, port, &err));
+    CHECK(ip == "203.0.113.9" && port == 40001);
+
+    // Declared body length must match the datagram exactly.
+    CHECK(!IceAgent::parseBindingResponse(mapped, sizeof(mapped) - 1, txn, ip, port, &err));
+    mapped[3] = 0x0D; // non-four-byte-aligned length
+    CHECK(!IceAgent::parseBindingResponse(mapped, sizeof(mapped), txn, ip, port, &err));
+    mapped[3] = 0x0C;
+    mapped[23] = 0x09; // attribute length overruns its padded body
+    CHECK(!IceAgent::parseBindingResponse(mapped, sizeof(mapped), txn, ip, port, &err));
+    CHECK(!IceAgent::parseBindingResponse(mapped, sizeof(mapped), nullptr, ip, port, &err));
+
+    // A zero-length mapped-address attribute must be rejected before FAMILY
+    // is read, rather than indexing beyond the end of the datagram.
+    uint8_t empty_attr[24] = {0};
+    empty_attr[0] = 0x01; empty_attr[1] = 0x01;
+    empty_attr[2] = 0x00; empty_attr[3] = 0x04;
+    empty_attr[4] = 0x21; empty_attr[5] = 0x12; empty_attr[6] = 0xA4; empty_attr[7] = 0x42;
+    std::memcpy(empty_attr + 8, txn, 12);
+    empty_attr[20] = 0x00; empty_attr[21] = 0x01;
+    empty_attr[22] = 0x00; empty_attr[23] = 0x00;
+    CHECK(!IceAgent::parseBindingResponse(empty_attr, sizeof(empty_attr), txn, ip, port, &err));
+}
+
 static void testIpv4Policy() {
     // Literal handling and IPv4-first resolution.
     CHECK(isIpv4Literal("192.0.2.10"));
@@ -340,6 +381,7 @@ static void testTwoNodes() {
 
 int main() {
     testJson();
+    testStunMappedAddressAndLengths();
     testBase64();
     testGuid();
     testFraming();
