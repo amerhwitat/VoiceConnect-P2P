@@ -130,6 +130,12 @@ static void testIpv4Policy() {
     CHECK(round.ip_family == "ipv4");
     CHECK(round.stun_servers.size() == def.stun_servers.size());
     CHECK(!round.smart_learning_enabled);  // learning is opt-in by default
+    CHECK(round.bootstrap_servers == def.bootstrap_servers);
+    Settings endpoints = def;
+    endpoints.bootstrap_servers = {"bootstrap-a.example:43100", "bootstrap-b.example:43100"};
+    const Settings endpointsRoundTrip = Settings::fromJson(endpoints.toJson());
+    CHECK(endpointsRoundTrip.bootstrap_servers.size() == 2);
+    CHECK(endpointsRoundTrip.bootstrap_servers[1] == "bootstrap-b.example:43100");
     Settings learned = def;
     learned.smart_learning_enabled = true;
     CHECK(Settings::fromJson(learned.toJson()).smart_learning_enabled);
