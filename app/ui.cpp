@@ -860,6 +860,12 @@ void drawSettings(ImDrawList* dl, Layout& L, Engine& engine, AppUi& ui, ImVec2 a
         hintAt(uiText(Str::BuiltWith, ui.lang), cy, w, kTextFaint);
         cy += 22.0f;
         hintAt(tr(Str::AppLanguage, ui.lang), cy, w, kTextFaint);
+        cy += 22.0f;
+        anchor(cy);
+        bool learn = ui.smart_learning_enabled;
+        if (ImGui::Checkbox("Enable local smart profile", &learn)) ui.smart_learning_enabled = learn;
+        cy += 26.0f;
+        hintAt("Learns usage counts only; message content and peer identities are not stored in model.json.", cy, w, kTextFaint);
     }
 
     dl->PopClipRect();
@@ -889,6 +895,7 @@ void drawSettings(ImDrawList* dl, Layout& L, Engine& engine, AppUi& ui, ImVec2 a
         s.proxy_type = ui.proxy_type == 1 ? "http" : (ui.proxy_type == 2 ? "socks5" : "none");
         s.proxy_host = ui.proxy_host;
         s.proxy_port = static_cast<uint16_t>(std::max(1, std::min(65535, ui.proxy_port)));
+        s.smart_learning_enabled = ui.smart_learning_enabled;
         engine.applySettings(s);
         ui.toast = "Settings applied · services restarted";
         ui.toast_until = ImGui::GetTime() + 4.0;
@@ -1004,6 +1011,7 @@ void AppUi::loadFrom(const Settings& s) {
     std::snprintf(proxy_host, sizeof(proxy_host), "%s", s.proxy_host.c_str());
     proxy_port = s.proxy_port;
     proxy_type = s.proxy_type == "http" ? 1 : (s.proxy_type == "socks5" ? 2 : 0);
+    smart_learning_enabled = s.smart_learning_enabled;
     accent = s.accent;
     opacity = 1.0f;
     ui_scale = s.ui_scale > 0.1f ? s.ui_scale : 1.0f;
