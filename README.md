@@ -93,3 +93,13 @@ use.
 The opt-in local smart profile is still aggregate usage counters, not an RNN
 or LLM. A genuine local language model needs trained weights and an inference
 runtime; no model is represented as trained or bundled here.
+
+
+## Native mobile apps
+
+The `mobile/android` and `mobile/ios` projects are native app shells that link the shared C++17 core directly. They do not embed the desktop GLFW window.
+
+- Android: `gradle -p mobile/android assembleDebug`; output is under `mobile/android/app/build/outputs/apk/debug/`. The debug build supports arm64-v8a, armeabi-v7a and x86_64.
+- iOS: see [mobile/README.md](mobile/README.md) for the CMake/Xcode device build. CI packages an unsigned IPA candidate; physical iPhone installation requires Apple code signing and a provisioning profile.
+
+The first mobile UI includes peer discovery, a peer list, chat send, call and end-call actions, and stores the existing C++ profile in the app-private data container. Background calls, push notifications, CallKit/Android Telecom, Bluetooth route management, audio interruption recovery and mobile-specific relay integration are not yet production-accepted.
