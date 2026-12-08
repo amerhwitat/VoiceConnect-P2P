@@ -189,6 +189,8 @@ struct Settings {
     float noise_gate = 0.015f;
     bool push_to_talk = false;
     bool auto_answer = false;
+    // Opt-in local usage learning. No message content or peer identifiers are learned.
+    bool smart_learning_enabled = false;
     int opus_bitrate_kbps = 0;  // reserved
 
     // Addressing policy: "ipv4" (default), "ipv6", or "auto" (IPv4 first,
@@ -239,6 +241,7 @@ struct Settings {
         j.set("noise_gate", noise_gate);
         j.set("push_to_talk", push_to_talk);
         j.set("auto_answer", auto_answer);
+        j.set("smart_learning_enabled", smart_learning_enabled);
         j.set("signaling_url", signaling_url);
         j.set("ip_family", ip_family);
         j.set("stun_server", stun_server);
@@ -287,6 +290,7 @@ struct Settings {
         s.noise_gate = static_cast<float>(j.getDouble("noise_gate", s.noise_gate));
         s.push_to_talk = j.getBool("push_to_talk", s.push_to_talk);
         s.auto_answer = j.getBool("auto_answer", s.auto_answer);
+        s.smart_learning_enabled = j.getBool("smart_learning_enabled", s.smart_learning_enabled);
         s.signaling_url = j.getString("signaling_url", s.signaling_url);
         s.stun_server = j.getString("stun_server", s.stun_server);
         s.turn_server = j.getString("turn_server", s.turn_server);
@@ -300,6 +304,13 @@ struct Settings {
         }
         return s;
     }
+};
+
+struct SmartProfile {
+    uint64_t chat_sent = 0;
+    uint64_t calls_started = 0;
+    uint64_t rooms_hosted = 0;
+    int64_t updated = 0;
 };
 
 struct LogEntry {
