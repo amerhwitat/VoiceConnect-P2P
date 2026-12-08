@@ -333,7 +333,7 @@ static void testHttpMethods() {
           const auto end=req.find("\\r\\n",pos);
           const size_t bodySize=static_cast<size_t>(std::stoul(req.substr(pos+16,end-(pos+16))));
           size_t received=0;char bodyBuf[256];
-          while(received<bodySize) { const int n=static_cast<int>(::recv(c,bodyBuf,static_cast<int>(std::min(sizeof(bodyBuf),bodySize-received)),0)); if(n<=0)break; received+=static_cast<size_t>(n); }
+          while(received<bodySize) { const int n=static_cast<int>(::recv(c,bodyBuf,static_cast<int>((std::min)(sizeof(bodyBuf),bodySize-received)),0)); if(n<=0)break; received+=static_cast<size_t>(n); }
         }
       }
       if(req.rfind("GET ",0)==0||req.rfind("POST ",0)==0||req.rfind("HEAD ",0)==0)++seen;
