@@ -69,6 +69,9 @@ bool Store::load(std::string* error) {
         }
     }
 
+    std::string rnnState;
+    if (readFile(smartRnnPath(), rnnState) && !rnnState.empty()) smart_rnn.deserialize(rnnState);
+
     Json modelRoot = readJson(smartModelPath());
     smart_profile.chat_sent = static_cast<uint64_t>(modelRoot.getInt("chat_sent"));
     smart_profile.calls_started = static_cast<uint64_t>(modelRoot.getInt("calls_started"));
@@ -148,7 +151,9 @@ bool Store::saveSmartModel() {
     root.set("chat_sent", static_cast<int64_t>(smart_profile.chat_sent));
     root.set("calls_started", static_cast<int64_t>(smart_profile.calls_started));
     root.set("rooms_hosted", static_cast<int64_t>(smart_profile.rooms_hosted));
-    return writeJson(smartModelPath(), root);
+    const bool countersSaved = writeJson(smartModelPath(), root);
+    const bool rnnSaved = writeFileAtomic(smartRnnPath(), smart_rnn.serialize());
+    return countersSaved && rnnSaved;
 }
 
 bool Store::observeSmartEvent(const std::string& event) {
@@ -163,7 +168,7 @@ bool Store::observeSmartEvent(const std::string& event) {
 
 bool Store::resetSmartModel() {
     smart_profile = SmartProfile{};
-    return std::remove(smartModelPath().c_str()) == 0 || !fileExists(smartModelPath());
+    const bool jsonRemoved = std::remove(smartModelPath().c_str()) == 0 || !fileExists(smartModelPath());\n    const bool rnnRemoved = std::remove(smartRnnPath().c_str()) == 0 || !fileExists(smartRnnPath());\n    smart_rnn = SmartRnn{};\n    return jsonRemoved && rnnRemoved;
 }
 
 bool Store::saveHistory() {
@@ -305,6 +310,6 @@ std::string Store::contactsPath() const { return joinPath(dir(), "contacts.json"
 std::string Store::settingsPath() const { return joinPath(dir(), "settings.json"); }
 std::string Store::historyPath() const { return joinPath(dir(), "history.json"); }
 std::string Store::peerCachePath() const { return joinPath(dir(), "peers.json"); }
-std::string Store::smartModelPath() const { return joinPath(dir(), "model.json"); }
+std::string Store::smartModelPath() const { return joinPath(dir(), "model.json"); }\nstd::string Store::smartRnnPath() const { return joinPath(dir(), "model.rnn"); }
 
 }  // namespace vc

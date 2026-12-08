@@ -249,16 +249,16 @@ static void testStore() {
     CHECK(st3.observeSmartEvent("chat_sent"));
     CHECK(st3.observeSmartEvent("call_started"));
     CHECK(st3.smart_profile.chat_sent == 1);
-    CHECK(st3.smart_profile.calls_started == 1);
+    CHECK(st3.smart_profile.calls_started == 1);\n    CHECK(st3.smart_rnn.observations() == 2);
     Store st4;
     CHECK(st4.load(&err));
     CHECK(st4.smart_profile.chat_sent == 1);
-    CHECK(st4.smart_profile.calls_started == 1);
+    CHECK(st4.smart_profile.calls_started == 1);\n    CHECK(st4.smart_rnn.observations() == 2);\n    CHECK(st4.smart_rnn.predictNext() >= 0 && st4.smart_rnn.predictNext() < 3);
     CHECK(st4.resetSmartModel());
     CHECK(st4.smart_profile.chat_sent == 0);
     Store st5;
     CHECK(st5.load(&err));
-    CHECK(st5.smart_profile.chat_sent == 0);
+    CHECK(st5.smart_profile.chat_sent == 0);\n    CHECK(st5.smart_rnn.observations() == 0);
     if (!st3.peer_cache.empty()) {
         CHECK(st3.peer_cache[0].guid == cached.guid);
         CHECK(st3.peer_cache[0].ip == "192.0.2.44");
