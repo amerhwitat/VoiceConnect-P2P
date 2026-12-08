@@ -870,7 +870,16 @@ bool httpRequest(const std::string& method, const std::string& url, const std::s
         if (colon != std::string::npos) { host = authority.substr(0, colon); port = parsePort(authority.substr(colon + 1), port); }
     }
     if (host.empty()) { if (error) *error = "URL host is empty"; return false; }
-    int fd = tcpConnectViaProxy(host, port, settings, 7000, error); if (fd < 0) return false;
+    const bool forwardHttpProxy = !tls && settings.proxy_type == "http" && !settings.proxy_host.empty();
+    int fd = -1;
+    if (forwardHttpProxy) {
+        const auto proxyIps = resolveHost(settings.proxy_host, settings.proxy_port);
+        if (proxyIps.empty()) { if (error) *error = "cannot resolve HTTP proxy"; return false; }
+        fd = connectWithTimeout(proxyIps.front(), settings.proxy_port, 7000, error);
+    } else {
+        fd = tcpConnectViaProxy(host, port, settings, 7000, error);
+    }
+    if (fd < 0) return false;
 #if defined(VOICECONNECT_HAS_OPENSSL)
     SSL_CTX* ctx = nullptr; SSL* ssl = nullptr;
     if (tls) {
@@ -895,7 +904,12 @@ bool httpRequest(const std::string& method, const std::string& url, const std::s
 #endif
         return static_cast<int>(::recv(fd,out,static_cast<int>(cap),0));
     };
-    std::string req=verb+" "+path+" HTTP/1.1\r\nHost: "+host+"\r\nUser-Agent: VoiceConnect/1.2\r\nAccept: application/json\r\nConnection: close\r\n";
+    const std::string requestTarget = forwardHttpProxy ? url : path;
+    std::string req=verb+" "+requestTarget+" HTTP/1.1\\r\\nHost: "+host+"\\r\\nUser-Agent: VoiceConnect/1.2\\r\\nAccept: application/json\\r\\nConnection: close\\r\\n";
+    if (forwardHttpProxy && !settings.proxy_user.empty()) {
+        const std::string raw = settings.proxy_user + ":" + settings.proxy_pass;
+        req += "Proxy-Authorization: Basic " + base64Encode(std::vector<uint8_t>(raw.begin(), raw.end())) + "\\r\\n";
+    }
     if(verb=="POST")req+="Content-Type: application/json\r\nContent-Length: "+std::to_string(requestBody.size())+"\r\n";
     req+="\r\n"; if(verb=="POST")req+=requestBody;
     auto cleanup=[&](){
