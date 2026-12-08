@@ -1,6 +1,11 @@
 cmake_minimum_required(VERSION 3.20)
 project(VoiceConnectP2P VERSION 0.2.0 LANGUAGES CXX)
 
+option(VOICECONNECT_BUILD_IOS_APP "Build the native UIKit iOS application" OFF)
+if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    enable_language(OBJCXX)
+endif()
+
 option(VOICECONNECT_BUILD_TESTS "Build VoiceConnect core integration tests" ON)
 option(VOICECONNECT_BUILD_APP "Build the desktop GUI" ON)
 
@@ -27,7 +32,9 @@ endif()
 
 target_link_libraries(voiceconnect_core PUBLIC Threads::Threads)
 
-if(WIN32)
+if(ANDROID)
+    target_link_libraries(voiceconnect_core PUBLIC android log OpenSLES)
+elseif(WIN32)
     target_link_libraries(voiceconnect_core PUBLIC ws2_32 iphlpapi ole32)
 elseif(APPLE)
     target_link_libraries(voiceconnect_core PUBLIC "-framework CoreFoundation" "-framework AudioToolbox" "-framework CoreAudio")
@@ -48,7 +55,7 @@ if(VOICECONNECT_BUILD_TESTS)
     add_test(NAME voiceconnect_core COMMAND voiceconnect_core_test)
 endif()
 
-if(VOICECONNECT_BUILD_APP)
+if(VOICECONNECT_BUILD_APP AND NOT ANDROID AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
     find_package(OpenGL REQUIRED)
     find_package(glfw3 3.3 QUIET)
     if(NOT glfw3_FOUND)
@@ -117,6 +124,33 @@ if(VOICECONNECT_BUILD_APP)
         MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
     )
 endif()
+
+
+# --- native mobile applications ---------------------------------------
+if(ANDROID)
+    add_library(voiceconnect_mobile SHARED mobile/android/app/src/main/cpp/native_bridge.cpp)
+    target_include_directories(voiceconnect_mobile PRIVATE src/core)
+    target_link_libraries(voiceconnect_mobile PRIVATE voiceconnect_core android log)
+    target_compile_features(voiceconnect_mobile PRIVATE cxx_std_17)
+elseif(CMAKE_SYSTEM_NAME STREQUAL "iOS" AND VOICECONNECT_BUILD_IOS_APP)
+    add_executable(voiceconnect_ios MACOSX_BUNDLE mobile/ios/main.mm)
+    target_include_directories(voiceconnect_ios PRIVATE src/core)
+    target_link_libraries(voiceconnect_ios PRIVATE voiceconnect_core
+        "-framework UIKit" "-framework Foundation" "-framework AVFoundation"
+        "-framework AudioToolbox" "-framework CoreAudio" "-framework CoreFoundation")
+    target_compile_features(voiceconnect_ios PRIVATE cxx_std_17)
+    set_source_files_properties(mobile/ios/main.mm PROPERTIES COMPILE_FLAGS "-fobjc-arc")
+    set_target_properties(voiceconnect_ios PROPERTIES
+        MACOSX_BUNDLE TRUE
+        MACOSX_BUNDLE_INFO_PLIST "${CMAKE_SOURCE_DIR}/mobile/ios/Info.plist"
+        MACOSX_BUNDLE_BUNDLE_NAME "VoiceConnect P2P"
+        MACOSX_BUNDLE_GUI_IDENTIFIER "app.voiceconnect.p2p"
+        MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
+        MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
+        XCODE_ATTRIBUTE_IPHONEOS_DEPLOYMENT_TARGET "15.0"
+        XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1,2")
+endif()
+
 
 # --- packaging ---------------------------------------------------------
 install(FILES assets/DejaVuSans.ttf assets/DejaVuSans-Bold.ttf DESTINATION share/voiceconnect/assets)
