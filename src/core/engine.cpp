@@ -1003,6 +1003,7 @@ void Engine::sendText(const std::string& text, const std::string& targetGuid) {
     if (body.empty()) return;
     Account* me = store_.activeAccount();
     if (!me) return;
+    store_.observeSmartEvent("chat_sent");
     const auto pkt = buildText(*me, body, seq_.fetch_add(1));
     const std::string thread = targetGuid.empty() ? "global" : "dm:" + targetGuid;
     if (targetGuid.empty()) {
@@ -1110,6 +1111,7 @@ bool Engine::hostLobby(const std::string& name, int maxMembers, bool open) {
         lobbies_[id] = l;
     }
     my_lobby_id_.store(id);
+    store_.observeSmartEvent("room_hosted");
     hosting_.store(true);
     call_active_.store(false);
     {
@@ -1192,6 +1194,7 @@ bool Engine::callPeer(const std::string& guid) {
         call_peers_.insert(guid);
     }
     call_active_.store(true);
+    store_.observeSmartEvent("call_started");
     Account* me = store_.activeAccount();
     if (me) sendToPeer(guid, buildPing(*me, seq_.fetch_add(1), PKT_PING));
     addLog("call", "Calling " + ellipsize(guid, 8));

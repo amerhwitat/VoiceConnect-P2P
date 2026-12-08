@@ -59,11 +59,13 @@ struct AppUi {
     int voice_port = 43000;
     int discovery_port = 43100;
     char stun[512] = {0};
+    char bootstrap_servers[512] = {0};
     char turn[256] = {0};
     char signaling[256] = {0};
     char proxy_host[128] = {0};
     int proxy_type = 0;
     int proxy_port = 8080;
+    bool smart_learning_enabled = false;
 
     void loadFrom(const Settings& s);
 };

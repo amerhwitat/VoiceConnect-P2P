@@ -1,6 +1,7 @@
 #include "store.h"
 
 #include <algorithm>
+#include <cstdio>
 
 #include "util.h"
 
@@ -68,6 +69,12 @@ bool Store::load(std::string* error) {
         }
     }
 
+    Json modelRoot = readJson(smartModelPath());
+    smart_profile.chat_sent = static_cast<uint64_t>(modelRoot.getInt("chat_sent"));
+    smart_profile.calls_started = static_cast<uint64_t>(modelRoot.getInt("calls_started"));
+    smart_profile.rooms_hosted = static_cast<uint64_t>(modelRoot.getInt("rooms_hosted"));
+    smart_profile.updated = modelRoot.getInt("updated");
+
     Json hist = readJson(historyPath());
     history.clear();
     if (hist.has("threads")) {
@@ -132,6 +139,31 @@ bool Store::savePeerCache() {
     }
     root.set("peers", peers);
     return writeJson(peerCachePath(), root);
+}
+
+bool Store::saveSmartModel() {
+    Json root = Json::object();
+    root.set("version", 1);
+    root.set("updated", nowSec());
+    root.set("chat_sent", static_cast<int64_t>(smart_profile.chat_sent));
+    root.set("calls_started", static_cast<int64_t>(smart_profile.calls_started));
+    root.set("rooms_hosted", static_cast<int64_t>(smart_profile.rooms_hosted));
+    return writeJson(smartModelPath(), root);
+}
+
+bool Store::observeSmartEvent(const std::string& event) {
+    if (!settings.smart_learning_enabled) return false;
+    if (event == "chat_sent") ++smart_profile.chat_sent;
+    else if (event == "call_started") ++smart_profile.calls_started;
+    else if (event == "room_hosted") ++smart_profile.rooms_hosted;
+    else return false;
+    smart_profile.updated = nowSec();
+    return saveSmartModel();
+}
+
+bool Store::resetSmartModel() {
+    smart_profile = SmartProfile{};
+    return std::remove(smartModelPath().c_str()) == 0 || !fileExists(smartModelPath());
 }
 
 bool Store::saveHistory() {
@@ -273,5 +305,6 @@ std::string Store::contactsPath() const { return joinPath(dir(), "contacts.json"
 std::string Store::settingsPath() const { return joinPath(dir(), "settings.json"); }
 std::string Store::historyPath() const { return joinPath(dir(), "history.json"); }
 std::string Store::peerCachePath() const { return joinPath(dir(), "peers.json"); }
+std::string Store::smartModelPath() const { return joinPath(dir(), "model.json"); }
 
 }  // namespace vc
