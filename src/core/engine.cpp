@@ -70,6 +70,7 @@ bool Engine::init(std::string* error) {
     }
     seq_.store(static_cast<uint32_t>(nowMs() & 0x7FFFFFFF));
     addLog("info", "VoiceConnect P2P engine ready · build " __DATE__);
+    addLog("info", "Loaded " + std::to_string(store_.peer_cache.size()) + " remembered peer endpoint(s) from peers.json");
     return true;
 }
 
@@ -154,6 +155,20 @@ void Engine::startServices() {
                       (disco_sock_.dualStack() ? " · IPv4/IPv6" : " · IPv4 only"));
     addLog("info", "ICE gathering started (IPv4 first, " + std::to_string(iceCfg.stun_servers.size()) + " STUN servers)");
     tickDiscovery(nowMs());
+    // Probe last-known peer endpoints immediately after startup. Discovery
+    // replies still pass through the normal identity and packet validation.
+    if (Account* me = store_.activeAccount()) {
+        const auto probe = buildDiscover(*me, cfg, my_lobby_id_.load(), myLobbyName(), 1, 16,
+                                         seq_.fetch_add(1), PKT_DISCOVER);
+        size_t attempted = 0;
+        for (const auto& cached : store_.peer_cache) {
+            if (cached.ip.empty()) continue;
+            const uint16_t port = cached.presence_port ? cached.presence_port : cfg.discovery_port;
+            if (disco_sock_.sendTo(cached.ip, port, probe.data(), probe.size())) ++attempted;
+        }
+        addLog("net", "Reconnect discovery probes sent to " + std::to_string(attempted) +
+                          " remembered peer endpoint(s)");
+    }
 }
 
 void Engine::stopServices() {
