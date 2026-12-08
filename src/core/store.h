@@ -16,6 +16,7 @@ public:
     bool saveSettings();
     bool saveContacts();
     bool saveHistory();
+    bool savePeerCache();
 
     // accounts
     std::vector<Account> accounts;
@@ -35,6 +36,9 @@ public:
     std::string exportContacts() const;
     int importContacts(const std::string& json, std::string* error = nullptr);
 
+    // Last-known peer endpoints; loaded offline and refreshed on discovery.
+    std::vector<Peer> peer_cache;
+
     // settings
     Settings settings;
 
@@ -47,6 +51,7 @@ public:
     std::string contactsPath() const;
     std::string settingsPath() const;
     std::string historyPath() const;
+    std::string peerCachePath() const;
 
 private:
     bool writeJson(const std::string& path, const Json& j);
