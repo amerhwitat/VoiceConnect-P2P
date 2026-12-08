@@ -135,13 +135,15 @@ static std::unique_ptr<vc::Engine> gEngine;
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Select a peer" message:@"Choose a remembered or online peer" preferredStyle:UIAlertControllerStyleActionSheet];
     __weak VCViewController *weakSelf = self;
     for (const auto& peer : peers) {
-        NSString *guid = [NSString stringWithUTF8String:peer.guid.c_str()];
+        const std::string peerGuid = peer.guid;
+        const bool isOnline = peer.online;
+        NSString *guid = [NSString stringWithUTF8String:peerGuid.c_str()];
         NSString *name = [NSString stringWithUTF8String:peer.nickname.c_str()];
-        NSString *label = [NSString stringWithFormat:@"%@%@", peer.online ? @"● " : @"○ ", name.length ? name : guid];
+        NSString *label = [NSString stringWithFormat:@"%@%@", isOnline ? @"● " : @"○ ", name.length ? name : guid];
         [alert addAction:[UIAlertAction actionWithTitle:label style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
             weakSelf.selectedGuid = guid;
-            if (peer.online) {
-                const bool ok = gEngine->callPeer(peer.guid);
+            if (isOnline) {
+                const bool ok = gEngine->callPeer(peerGuid);
                 weakSelf.statusLabel.text = ok ? [NSString stringWithFormat:@"Calling %@", name] : @"Call could not be started";
             } else {
                 weakSelf.statusLabel.text = [NSString stringWithFormat:@"Selected offline peer %@", name];
