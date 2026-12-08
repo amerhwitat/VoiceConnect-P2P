@@ -168,7 +168,10 @@ bool Store::observeSmartEvent(const std::string& event) {
 
 bool Store::resetSmartModel() {
     smart_profile = SmartProfile{};
-    const bool jsonRemoved = std::remove(smartModelPath().c_str()) == 0 || !fileExists(smartModelPath());\n    const bool rnnRemoved = std::remove(smartRnnPath().c_str()) == 0 || !fileExists(smartRnnPath());\n    smart_rnn = SmartRnn{};\n    return jsonRemoved && rnnRemoved;
+    const bool jsonRemoved = std::remove(smartModelPath().c_str()) == 0 || !fileExists(smartModelPath());
+    const bool rnnRemoved = std::remove(smartRnnPath().c_str()) == 0 || !fileExists(smartRnnPath());
+    smart_rnn = SmartRnn{};
+    return jsonRemoved && rnnRemoved;
 }
 
 bool Store::saveHistory() {
