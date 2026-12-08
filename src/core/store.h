@@ -19,6 +19,7 @@ public:
     bool savePeerCache();
     bool saveSmartModel();
     bool observeSmartEvent(const std::string& event);
+    bool resetSmartModel();
 
     // accounts
     std::vector<Account> accounts;
