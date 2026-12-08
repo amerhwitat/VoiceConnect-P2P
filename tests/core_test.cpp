@@ -130,6 +130,9 @@ static void testIpv4Policy() {
     CHECK(round.ip_family == "ipv4");
     CHECK(round.stun_servers.size() == def.stun_servers.size());
     CHECK(!round.smart_learning_enabled);  // learning is opt-in by default
+    Settings learned = def;
+    learned.smart_learning_enabled = true;
+    CHECK(Settings::fromJson(learned.toJson()).smart_learning_enabled);
 }
 
 static void testJson() {
@@ -245,6 +248,11 @@ static void testStore() {
     CHECK(st4.load(&err));
     CHECK(st4.smart_profile.chat_sent == 1);
     CHECK(st4.smart_profile.calls_started == 1);
+    CHECK(st4.resetSmartModel());
+    CHECK(st4.smart_profile.chat_sent == 0);
+    Store st5;
+    CHECK(st5.load(&err));
+    CHECK(st5.smart_profile.chat_sent == 0);
     if (!st3.peer_cache.empty()) {
         CHECK(st3.peer_cache[0].guid == cached.guid);
         CHECK(st3.peer_cache[0].ip == "192.0.2.44");
