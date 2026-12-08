@@ -59,6 +59,15 @@ bool Engine::init(std::string* error) {
         std::lock_guard<std::mutex> lock(settings_mutex_);
         settings_ = store_.settings;
     }
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        for (const auto& peer : store_.peer_cache) {
+            Peer cached = peer;
+            cached.online = false;
+            cached.last_seen_ms = 0;
+            peers_[cached.guid] = cached;
+        }
+    }
     seq_.store(static_cast<uint32_t>(nowMs() & 0x7FFFFFFF));
     addLog("info", "VoiceConnect P2P engine ready · build " __DATE__);
     return true;
@@ -935,25 +944,43 @@ void Engine::requestAvatarIfNeeded(const std::string& guid, const Peer& peer) {
 }
 
 void Engine::mergePeer(const Peer& p) {
-    std::lock_guard<std::mutex> lock(mutex_);
-    auto it = peers_.find(p.guid);
-    if (it == peers_.end()) {
-        if (peers_.size() >= 512) return;
-        Peer fresh = p;
-        if (fresh.nickname.empty()) fresh.nickname = "Peer";
-        peers_[p.guid] = fresh;
-        return;
+    Peer snapshot = p;
+    snapshot.online = false;
+    snapshot.last_seen_ms = nowMs();
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        auto it = peers_.find(p.guid);
+        if (it == peers_.end()) {
+            if (peers_.size() >= 512) return;
+            Peer fresh = p;
+            if (fresh.nickname.empty()) fresh.nickname = "Peer";
+            peers_[p.guid] = fresh;
+        } else {
+            Peer& e = it->second;
+            e.ip = p.ip;
+            if (!p.nickname.empty()) e.nickname = p.nickname;
+            if (p.voice_port) e.voice_port = p.voice_port;
+            if (p.presence_port) e.presence_port = p.presence_port;
+            e.lobby_id = p.lobby_id;
+            e.online = true;
+            e.last_seen_ms = nowMs();
+            e.contact = p.contact || store_.findContact(e.guid) != nullptr;
+            if (!p.avatar_b64.empty()) e.avatar_b64 = p.avatar_b64;
+            snapshot = e;
+            snapshot.online = false;
+        }
     }
-    Peer& e = it->second;
-    e.ip = p.ip;
-    if (!p.nickname.empty()) e.nickname = p.nickname;
-    if (p.voice_port) e.voice_port = p.voice_port;
-    if (p.presence_port) e.presence_port = p.presence_port;
-    e.lobby_id = p.lobby_id;
-    e.online = true;
-    e.last_seen_ms = nowMs();
-    e.contact = p.contact || store_.findContact(e.guid) != nullptr;
-    if (!p.avatar_b64.empty()) e.avatar_b64 = p.avatar_b64;
+    // Keep an offline reconnect hint. This is not authentication: a peer must
+    // still prove its identity when it reconnects.
+    auto cached = std::find_if(store_.peer_cache.begin(), store_.peer_cache.end(),
+                               [&](const Peer& item) { return item.guid == snapshot.guid; });
+    if (cached == store_.peer_cache.end()) {
+        if (store_.peer_cache.size() >= 512) store_.peer_cache.erase(store_.peer_cache.begin());
+        store_.peer_cache.push_back(snapshot);
+    } else {
+        *cached = snapshot;
+    }
+    store_.savePeerCache();
 }
 
 void Engine::sendText(const std::string& text, const std::string& targetGuid) {
