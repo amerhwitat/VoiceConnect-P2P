@@ -866,6 +866,18 @@ void drawSettings(ImDrawList* dl, Layout& L, Engine& engine, AppUi& ui, ImVec2 a
         if (ImGui::Checkbox("Enable local smart profile", &learn)) ui.smart_learning_enabled = learn;
         cy += 26.0f;
         hintAt("Learns usage counts only; message content and peer identities are not stored in model.json.", cy, w, kTextFaint);
+        cy += 22.0f;
+        const SmartProfile& profile = engine.store().smart_profile;
+        hintAt("Local counts: " + std::to_string(profile.chat_sent) + " chats · " +
+               std::to_string(profile.calls_started) + " calls · " +
+               std::to_string(profile.rooms_hosted) + " rooms", cy, w, kTextFaint);
+        cy += 24.0f;
+        anchor(cy);
+        if (ImGui::Button("Reset local model data", V(w, 26.0f))) {
+            engine.store().resetSmartModel();
+            ui.toast = "Local smart profile reset";
+            ui.toast_until = ImGui::GetTime() + 3.0;
+        }
     }
 
     dl->PopClipRect();
