@@ -219,6 +219,7 @@ static void testStore() {
     CHECK(st2.contacts.size() == 1);
     CHECK(st2.contacts[0].ip == "10.0.0.5");
 
+    setDataDir(dir);
     Peer cached;
     cached.guid = makeGuid();
     cached.nickname = "Remembered peer";
