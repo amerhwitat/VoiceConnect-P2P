@@ -57,7 +57,7 @@ private:
     }
     std::array<float,kOutputs> output(const std::array<float,kHidden>& h) const {
         std::array<float,kOutputs> y{};float sum=0;
-        for(int i=0;i<kOutputs;++i){float z=by_[i];for(int j=0;j<kHidden;++j)z+=why_[i*kHidden+j]*h[j];y[i]=std::exp(std::max(-20.0f,std::min(20.0f,z)));sum+=y[i];}
+        for(int i=0;i<kOutputs;++i){float z=by_[i];for(int j=0;j<kHidden;++j)z+=why_[i*kHidden+j]*h[j];y[i]=std::exp((std::max)(-20.0f,(std::min)(20.0f,z)));sum+=y[i];}
         if (sum > 0) { for (float& v : y) v /= sum; }
         return y;
     }
