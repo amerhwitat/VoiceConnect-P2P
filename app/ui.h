@@ -52,6 +52,8 @@ struct AppUi {
     std::string room_name = "Global Room";
     bool request_close = false;
     bool request_minimize = false;
+    bool request_toggle_maximize = false;
+    bool window_maximized = false;
     uint32_t room_id = 0;
 
     // Editable settings buffers (applied on demand).
