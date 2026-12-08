@@ -133,6 +133,17 @@ static void testStunMappedAddressAndLengths() {
     mapped[23] = 0x09; // attribute length overruns its padded body
     CHECK(!IceAgent::parseBindingResponse(mapped, sizeof(mapped), txn, ip, port, &err));
     CHECK(!IceAgent::parseBindingResponse(mapped, sizeof(mapped), nullptr, ip, port, &err));
+
+    // A zero-length mapped-address attribute must be rejected before FAMILY
+    // is read, rather than indexing beyond the end of the datagram.
+    uint8_t empty_attr[24] = {0};
+    empty_attr[0] = 0x01; empty_attr[1] = 0x01;
+    empty_attr[2] = 0x00; empty_attr[3] = 0x04;
+    empty_attr[4] = 0x21; empty_attr[5] = 0x12; empty_attr[6] = 0xA4; empty_attr[7] = 0x42;
+    std::memcpy(empty_attr + 8, txn, 12);
+    empty_attr[20] = 0x00; empty_attr[21] = 0x01;
+    empty_attr[22] = 0x00; empty_attr[23] = 0x00;
+    CHECK(!IceAgent::parseBindingResponse(empty_attr, sizeof(empty_attr), txn, ip, port, &err));
 }
 
 static void testIpv4Policy() {
