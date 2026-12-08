@@ -249,16 +249,20 @@ static void testStore() {
     CHECK(st3.observeSmartEvent("chat_sent"));
     CHECK(st3.observeSmartEvent("call_started"));
     CHECK(st3.smart_profile.chat_sent == 1);
-    CHECK(st3.smart_profile.calls_started == 1);\n    CHECK(st3.smart_rnn.observations() == 2);
+    CHECK(st3.smart_profile.calls_started == 1);
+    CHECK(st3.smart_rnn.observations() == 2);
     Store st4;
     CHECK(st4.load(&err));
     CHECK(st4.smart_profile.chat_sent == 1);
-    CHECK(st4.smart_profile.calls_started == 1);\n    CHECK(st4.smart_rnn.observations() == 2);\n    CHECK(st4.smart_rnn.predictNext() >= 0 && st4.smart_rnn.predictNext() < 3);
+    CHECK(st4.smart_profile.calls_started == 1);
+    CHECK(st4.smart_rnn.observations() == 2);
+    CHECK(st4.smart_rnn.predictNext() >= 0 && st4.smart_rnn.predictNext() < 3);
     CHECK(st4.resetSmartModel());
     CHECK(st4.smart_profile.chat_sent == 0);
     Store st5;
     CHECK(st5.load(&err));
-    CHECK(st5.smart_profile.chat_sent == 0);\n    CHECK(st5.smart_rnn.observations() == 0);
+    CHECK(st5.smart_profile.chat_sent == 0);
+    CHECK(st5.smart_rnn.observations() == 0);
     if (!st3.peer_cache.empty()) {
         CHECK(st3.peer_cache[0].guid == cached.guid);
         CHECK(st3.peer_cache[0].ip == "192.0.2.44");
@@ -328,7 +332,7 @@ static void testHttpMethods() {
       ::send(c,res.data(),static_cast<int>(res.size()),0);closeSocket(c);}});
     Settings s;std::string body,error;int code=0;const std::string url="http://127.0.0.1:"+std::to_string(port)+"/relay";
     CHECK(httpRequest("GET",url,"",s,body,&code,&error));CHECK(code==200);CHECK(body=="ok");
-    CHECK(httpRequest("POST",url,"{\\"peer\\":1}",s,body,&code,&error));CHECK(code==200);
+    CHECK(httpRequest("POST",url,R"({"peer":1})",s,body,&code,&error));CHECK(code==200);
     CHECK(httpRequest("HEAD",url,"",s,body,&code,&error));CHECK(code==200);
     server.join();closeSocket(listener);CHECK(seen.load()==3);
     CHECK(!httpRequest("DELETE",url,"",s,body,&code,&error));
