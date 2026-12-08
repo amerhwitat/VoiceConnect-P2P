@@ -327,6 +327,15 @@ static void testHttpMethods() {
     const uint16_t port=ntohs(addr.sin_port);::listen(listener,4);std::atomic<int> seen{0};
     std::thread server([&](){for(int i=0;i<3;++i){int c=static_cast<int>(::accept(listener,nullptr,nullptr));if(c<0)return;
       std::string req;char ch=0;while(req.size()<8192){int n=static_cast<int>(::recv(c,&ch,1,0));if(n<=0)break;req.push_back(ch);if(req.size()>=4&&req.compare(req.size()-4,4,"\r\n\r\n")==0)break;}
+      if(req.rfind("POST ",0)==0) {
+        const auto pos=req.find("Content-Length: ");
+        if(pos!=std::string::npos) {
+          const auto end=req.find("\\r\\n",pos);
+          const size_t bodySize=static_cast<size_t>(std::stoul(req.substr(pos+16,end-(pos+16))));
+          size_t received=0;char bodyBuf[256];
+          while(received<bodySize) { const int n=static_cast<int>(::recv(c,bodyBuf,static_cast<int>(std::min(sizeof(bodyBuf),bodySize-received)),0)); if(n<=0)break; received+=static_cast<size_t>(n); }
+        }
+      }
       if(req.rfind("GET ",0)==0||req.rfind("POST ",0)==0||req.rfind("HEAD ",0)==0)++seen;
       const bool head=req.rfind("HEAD ",0)==0;const std::string res=head?"HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n":"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok";
       ::send(c,res.data(),static_cast<int>(res.size()),0);closeSocket(c);}});
