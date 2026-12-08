@@ -51,6 +51,23 @@ bool Store::load(std::string* error) {
         for (const auto& e : ct.elements()) contacts.push_back(Contact::fromJson(e));
     }
 
+    Json peerRoot = readJson(peerCachePath());
+    peer_cache.clear();
+    if (peerRoot.has("peers")) {
+        for (const auto& e : peerRoot["peers"].elements()) {
+            Peer p;
+            p.guid = e.getString("guid");
+            p.nickname = e.getString("nickname");
+            p.ip = e.getString("ip");
+            p.voice_port = static_cast<uint16_t>(e.getInt("voice_port"));
+            p.presence_port = static_cast<uint16_t>(e.getInt("presence_port"));
+            p.lobby_id = static_cast<uint32_t>(e.getInt("lobby_id"));
+            p.last_seen_ms = static_cast<uint64_t>(e.getInt("last_seen"));
+            p.online = false;
+            if (!p.guid.empty() && !p.ip.empty() && peer_cache.size() < 512) peer_cache.push_back(p);
+        }
+    }
+
     Json hist = readJson(historyPath());
     history.clear();
     if (hist.has("threads")) {
@@ -92,6 +109,29 @@ bool Store::saveContacts() {
     root.set("version", 1);
     root.set("contacts", arr);
     return writeJson(contactsPath(), root);
+}
+
+bool Store::savePeerCache() {
+    Json root = Json::object();
+    root.set("version", 1);
+    root.set("updated", nowSec());
+    Json peers = Json::array();
+    const size_t start = peer_cache.size() > 512 ? peer_cache.size() - 512 : 0;
+    for (size_t i = start; i < peer_cache.size(); ++i) {
+        const Peer& p = peer_cache[i];
+        if (p.guid.empty() || p.ip.empty()) continue;
+        Json item = Json::object();
+        item.set("guid", p.guid);
+        item.set("nickname", p.nickname);
+        item.set("ip", p.ip);
+        item.set("voice_port", p.voice_port);
+        item.set("presence_port", p.presence_port);
+        item.set("lobby_id", p.lobby_id);
+        item.set("last_seen", static_cast<int64_t>(p.last_seen_ms));
+        peers.push(item);
+    }
+    root.set("peers", peers);
+    return writeJson(peerCachePath(), root);
 }
 
 bool Store::saveHistory() {
@@ -232,5 +272,6 @@ std::string Store::accountsPath() const { return joinPath(dir(), "accounts.json"
 std::string Store::contactsPath() const { return joinPath(dir(), "contacts.json"); }
 std::string Store::settingsPath() const { return joinPath(dir(), "settings.json"); }
 std::string Store::historyPath() const { return joinPath(dir(), "history.json"); }
+std::string Store::peerCachePath() const { return joinPath(dir(), "peers.json"); }
 
 }  // namespace vc

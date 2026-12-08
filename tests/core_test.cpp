@@ -218,6 +218,28 @@ static void testStore() {
     CHECK(st2.importContacts(exported, &err) == 1);
     CHECK(st2.contacts.size() == 1);
     CHECK(st2.contacts[0].ip == "10.0.0.5");
+
+    setDataDir(dir);
+    Peer cached;
+    cached.guid = makeGuid();
+    cached.nickname = "Remembered peer";
+    cached.ip = "192.0.2.44";
+    cached.voice_port = 43000;
+    cached.presence_port = 43100;
+    cached.lobby_id = 77;
+    cached.last_seen_ms = 123456;
+    st.peer_cache.push_back(cached);
+    CHECK(st.savePeerCache());
+    setDataDir(dir);
+    Store st3;
+    CHECK(st3.load(&err));
+    CHECK(st3.peer_cache.size() == 1);
+    if (!st3.peer_cache.empty()) {
+        CHECK(st3.peer_cache[0].guid == cached.guid);
+        CHECK(st3.peer_cache[0].ip == "192.0.2.44");
+        CHECK(st3.peer_cache[0].voice_port == 43000);
+        CHECK(!st3.peer_cache[0].online);
+    }
 }
 
 static void testProxy() {
