@@ -1,6 +1,7 @@
 #include "store.h"
 
 #include <algorithm>
+#include <cstdio>
 
 #include "util.h"
 
@@ -158,6 +159,11 @@ bool Store::observeSmartEvent(const std::string& event) {
     else return false;
     smart_profile.updated = nowSec();
     return saveSmartModel();
+}
+
+bool Store::resetSmartModel() {
+    smart_profile = SmartProfile{};
+    return std::remove(smartModelPath().c_str()) == 0 || !fileExists(smartModelPath());
 }
 
 bool Store::saveHistory() {
