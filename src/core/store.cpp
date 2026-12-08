@@ -158,9 +158,9 @@ bool Store::saveSmartModel() {
 
 bool Store::observeSmartEvent(const std::string& event) {
     if (!settings.smart_learning_enabled) return false;
-    if (event == "chat_sent") ++smart_profile.chat_sent;
-    else if (event == "call_started") ++smart_profile.calls_started;
-    else if (event == "room_hosted") ++smart_profile.rooms_hosted;
+    if (event == "chat_sent") { ++smart_profile.chat_sent; smart_rnn.observe(0); }
+    else if (event == "call_started") { ++smart_profile.calls_started; smart_rnn.observe(1); }
+    else if (event == "room_hosted") { ++smart_profile.rooms_hosted; smart_rnn.observe(2); }
     else return false;
     smart_profile.updated = nowSec();
     return saveSmartModel();
@@ -313,6 +313,7 @@ std::string Store::contactsPath() const { return joinPath(dir(), "contacts.json"
 std::string Store::settingsPath() const { return joinPath(dir(), "settings.json"); }
 std::string Store::historyPath() const { return joinPath(dir(), "history.json"); }
 std::string Store::peerCachePath() const { return joinPath(dir(), "peers.json"); }
-std::string Store::smartModelPath() const { return joinPath(dir(), "model.json"); }\nstd::string Store::smartRnnPath() const { return joinPath(dir(), "model.rnn"); }
+std::string Store::smartModelPath() const { return joinPath(dir(), "model.json"); }
+std::string Store::smartRnnPath() const { return joinPath(dir(), "model.rnn"); }
 
 }  // namespace vc
