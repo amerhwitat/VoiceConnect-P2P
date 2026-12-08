@@ -905,10 +905,10 @@ bool httpRequest(const std::string& method, const std::string& url, const std::s
         return static_cast<int>(::recv(fd,out,static_cast<int>(cap),0));
     };
     const std::string requestTarget = forwardHttpProxy ? url : path;
-    std::string req=verb+" "+requestTarget+" HTTP/1.1\\r\\nHost: "+host+"\\r\\nUser-Agent: VoiceConnect/1.2\\r\\nAccept: application/json\\r\\nConnection: close\\r\\n";
+    std::string req=verb+" "+requestTarget+" HTTP/1.1\r\nHost: "+host+"\r\nUser-Agent: VoiceConnect/1.2\r\nAccept: application/json\r\nConnection: close\r\n";
     if (forwardHttpProxy && !settings.proxy_user.empty()) {
         const std::string raw = settings.proxy_user + ":" + settings.proxy_pass;
-        req += "Proxy-Authorization: Basic " + base64Encode(std::vector<uint8_t>(raw.begin(), raw.end())) + "\\r\\n";
+        req += "Proxy-Authorization: Basic " + base64Encode(std::vector<uint8_t>(raw.begin(), raw.end())) + "\r\n";
     }
     if(verb=="POST")req+="Content-Type: application/json\r\nContent-Length: "+std::to_string(requestBody.size())+"\r\n";
     req+="\r\n"; if(verb=="POST")req+=requestBody;
