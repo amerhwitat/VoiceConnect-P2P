@@ -208,6 +208,12 @@ bool IceAgent::parseBindingResponse(const uint8_t* data, size_t size, const uint
             return false;
         }
         if (attr == kAttrXorMappedAddress || attr == kAttrMappedAddress) {
+            // Validate the fixed address payload size before reading FAMILY.
+            // A zero-length attribute otherwise makes value + 1 out of bounds.
+            if (len != 8 && len != 20) {
+                if (error) *error = "invalid mapped-address attribute length";
+                return false;
+            }
             const uint8_t family = data[value + 1];
             const bool xored = attr == kAttrXorMappedAddress;
             const size_t expected_len = family == 0x01 ? 8u : (family == 0x02 ? 20u : 0u);
