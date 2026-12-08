@@ -314,6 +314,26 @@ static void testProxy() {
     CHECK(ok.load());
 }
 
+
+static void testHttpMethods() {
+    netInit(); int listener=static_cast<int>(::socket(AF_INET,SOCK_STREAM,0));
+    sockaddr_in addr{};addr.sin_family=AF_INET;addr.sin_addr.s_addr=htonl(INADDR_LOOPBACK);addr.sin_port=0;
+    CHECK(::bind(listener,reinterpret_cast<sockaddr*>(&addr),sizeof(addr))==0);
+    socklen_t len=sizeof(addr);getsockname(listener,reinterpret_cast<sockaddr*>(&addr),&len);
+    const uint16_t port=ntohs(addr.sin_port);::listen(listener,4);std::atomic<int> seen{0};
+    std::thread server([&](){for(int i=0;i<3;++i){int c=static_cast<int>(::accept(listener,nullptr,nullptr));if(c<0)return;
+      std::string req;char ch=0;while(req.size()<8192){int n=static_cast<int>(::recv(c,&ch,1,0));if(n<=0)break;req.push_back(ch);if(req.size()>=4&&req.compare(req.size()-4,4,"\r\n\r\n")==0)break;}
+      if(req.rfind("GET ",0)==0||req.rfind("POST ",0)==0||req.rfind("HEAD ",0)==0)++seen;
+      const bool head=req.rfind("HEAD ",0)==0;const std::string res=head?"HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n":"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok";
+      ::send(c,res.data(),static_cast<int>(res.size()),0);closeSocket(c);}});
+    Settings s;std::string body,error;int code=0;const std::string url="http://127.0.0.1:"+std::to_string(port)+"/relay";
+    CHECK(httpRequest("GET",url,"",s,body,&code,&error));CHECK(code==200);CHECK(body=="ok");
+    CHECK(httpRequest("POST",url,"{\\"peer\\":1}",s,body,&code,&error));CHECK(code==200);
+    CHECK(httpRequest("HEAD",url,"",s,body,&code,&error));CHECK(code==200);
+    server.join();closeSocket(listener);CHECK(seen.load()==3);
+    CHECK(!httpRequest("DELETE",url,"",s,body,&code,&error));
+}
+
 static void testTwoNodes() {
     setDataDir("/tmp/vc-node-a");
     std::system("rm -rf /tmp/vc-node-a /tmp/vc-node-b");
@@ -392,6 +412,7 @@ int main() {
     testFraming();
     testStore();
     testProxy();
+    testHttpMethods();
     testTwoNodes();
     if (g_failures == 0) {
         std::printf("ALL CORE TESTS PASSED\n");

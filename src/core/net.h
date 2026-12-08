@@ -67,5 +67,8 @@ bool tcpConnect(const std::string& host, uint16_t port, int timeoutMs, std::stri
 int tcpConnectViaProxy(const std::string& host, uint16_t port, const Settings& settings, int timeoutMs, std::string* error);
 // Sends an HTTP/1.0 GET through the configured (or direct) path and returns the body.
 bool httpGet(const std::string& url, const Settings& settings, std::string& body, std::string* error);
+// HTTP/1.1 GET, JSON POST and HEAD over direct, HTTP CONNECT or SOCKS5 paths.
+// HTTPS uses certificate-verified OpenSSL TLS when available at build time.
+bool httpRequest(const std::string& method, const std::string& url, const std::string& requestBody, const Settings& settings, std::string& responseBody, int* status = nullptr, std::string* error = nullptr);
 
 }  // namespace vc
