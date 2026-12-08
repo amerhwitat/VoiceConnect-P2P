@@ -1,0 +1,66 @@
+name: native-mobile-builds
+
+on:
+  push:
+    branches: [main, "feat/native-mobile-app-android-ios-2026-12"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-apk:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - name: Install Android NDK and CMake
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.30.5"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Build native Android APK
+        run: gradle -p mobile/android --no-daemon :app:assembleDebug
+      - name: Verify APK and native ABIs
+        shell: bash
+        run: |
+          APK=mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "package:|launchable-activity:"
+          unzip -l "$APK" | grep -E "lib/(arm64-v8a|armeabi-v7a|x86_64)/libvoiceconnect_mobile.so"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voiceconnect-android-debug-apk
+          path: mobile/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+  ios-unsigned-ipa:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure iOS device build
+        run: |
+          cmake -S . -B build-ios -G Xcode             -DCMAKE_SYSTEM_NAME=iOS             -DCMAKE_OSX_SYSROOT=iphoneos             -DCMAKE_OSX_ARCHITECTURES=arm64             -DVOICECONNECT_BUILD_APP=OFF             -DVOICECONNECT_BUILD_TESTS=OFF             -DVOICECONNECT_BUILD_IOS_APP=ON             -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=NO
+      - name: Compile native UIKit app
+        run: cmake --build build-ios --config Release --target voiceconnect_ios
+      - name: Package unsigned IPA candidate
+        shell: bash
+        run: |
+          APP="$(find build-ios -type d -name 'voiceconnect_ios.app' -path '*/Release-iphoneos/*' -print -quit)"
+          test -n "$APP"
+          test -s "$APP/voiceconnect_ios"
+          plutil -lint "$APP/Info.plist"
+          mkdir -p Payload
+          ditto "$APP" Payload/voiceconnect_ios.app
+          /usr/bin/zip -qry VoiceConnect-P2P-iOS-unsigned.ipa Payload
+          test -s VoiceConnect-P2P-iOS-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voiceconnect-ios-unsigned-ipa-candidate
+          path: VoiceConnect-P2P-iOS-unsigned.ipa
+          if-no-files-found: error
