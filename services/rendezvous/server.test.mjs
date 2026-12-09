@@ -1,0 +1,80 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import WebSocket from "ws";
+import { createRendezvousServer } from "./server.mjs";
+
+const TOKEN = "test-token-with-more-than-thirty-two-bytes";
+let app;
+let address;
+const clients = [];
+
+test.before(async () => {
+  app = createRendezvousServer({ token: TOKEN, host: "127.0.0.1", port: 0 });
+  address = await app.listen();
+});
+
+test.after(async () => {
+  for (const client of clients) client.close();
+  await app.close();
+});
+
+function connect() {
+  const ws = new WebSocket(`ws://127.0.0.1:${address.port}/signal`, {
+    headers: { Authorization: `Bearer ${TOKEN}` }
+  });
+  clients.push(ws);
+  return new Promise((resolve, reject) => {
+    ws.once("open", () => resolve(ws));
+    ws.once("error", reject);
+  });
+}
+
+function nextMessage(ws) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("message timeout")), 2000);
+    ws.once("message", data => {
+      clearTimeout(timer);
+      resolve(JSON.parse(data.toString()));
+    });
+  });
+}
+
+test("requires a long authentication token", () => {
+  assert.throws(() => createRendezvousServer({ token: "short" }), /at least 32 bytes/);
+});
+
+test("health endpoint reports service readiness", async () => {
+  const response = await fetch(`http://127.0.0.1:${address.port}/healthz`);
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).status, "ok");
+});
+
+test("authenticated peers join and exchange bounded signaling messages", async () => {
+  const alice = await connect();
+  const bob = await connect();
+
+  alice.send(JSON.stringify({ type: "join", room: "test-room", peerId: "alice" }));
+  assert.deepEqual((await nextMessage(alice)).peers, []);
+
+  bob.send(JSON.stringify({ type: "join", room: "test-room", peerId: "bob" }));
+  const bobJoined = await nextMessage(bob);
+  assert.deepEqual(bobJoined.peers, ["alice"]);
+  assert.deepEqual(await nextMessage(alice), { type: "peer-joined", peerId: "bob" });
+
+  alice.send(JSON.stringify({ type: "offer", to: "bob", payload: { sdp: "test-offer" } }));
+  assert.deepEqual(await nextMessage(bob), {
+    type: "offer", from: "alice", payload: { sdp: "test-offer" }
+  });
+
+  bob.send(JSON.stringify({ type: "leave" }));
+  assert.deepEqual(await nextMessage(bob), { type: "left" });
+  assert.deepEqual(await nextMessage(alice), { type: "peer-left", peerId: "bob" });
+});
+
+test("rejects malformed or oversized signaling payloads", async () => {
+  const peer = await connect();
+  peer.send(JSON.stringify({ type: "join", room: "test-room-2", peerId: "peer" }));
+  await nextMessage(peer);
+  peer.send(JSON.stringify({ type: "offer", to: "peer", payload: { data: "x".repeat(13 * 1024) } }));
+  assert.deepEqual(await nextMessage(peer), { type: "error", code: "signal_too_large" });
+});
