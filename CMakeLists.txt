@@ -142,7 +142,11 @@ if(ANDROID)
     target_link_libraries(voiceconnect_mobile PRIVATE voiceconnect_core android log)
     target_compile_features(voiceconnect_mobile PRIVATE cxx_std_17)
 elseif(CMAKE_SYSTEM_NAME STREQUAL "iOS" AND VOICECONNECT_BUILD_IOS_APP)
-    add_executable(voiceconnect_ios MACOSX_BUNDLE mobile/ios/main.mm)
+    add_executable(voiceconnect_ios MACOSX_BUNDLE mobile/ios/main.mm
+        assets/brand/voiceconnect-app-icon.svg
+        assets/avatars/avatar-presets.json)
+    set_source_files_properties(assets/brand/voiceconnect-app-icon.svg assets/avatars/avatar-presets.json
+        PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
     target_include_directories(voiceconnect_ios PRIVATE src/core)
     target_link_libraries(voiceconnect_ios PRIVATE voiceconnect_core
         "-framework UIKit" "-framework Foundation" "-framework AVFoundation"
