@@ -122,30 +122,63 @@ const char* IceStatus::stateName() const {
 
 bool IceAgent::splitServerSpec(const std::string& spec, std::string& host, uint16_t& port) {
     std::string s = trim(spec);
-    if (s.empty()) return false;
-    if (startsWith(s, "stun:")) s = s.substr(5);
-    else if (startsWith(s, "turn:")) s = s.substr(5);
-    else if (startsWith(s, "stuns:")) s = s.substr(6);
-    else if (startsWith(s, "turns:")) s = s.substr(6);
-    while (!s.empty() && s.front() == '/') s = s.substr(2);
+    host.clear();
     port = 3478;
-    host = s;
-    if (!s.empty() && s.front() == '[') {  // [2001:db8::1]:3478
-        const auto close = s.find(']');
-        if (close == std::string::npos) return false;
-        host = s.substr(1, close - 1);
-        if (close + 1 < s.size() && s[close + 1] == ':') {
-            try { port = static_cast<uint16_t>(std::stoi(s.substr(close + 2))); } catch (...) { return false; }
+    if (s.empty()) return false;
+
+    if (startsWith(s, "stun:")) s.erase(0, 5);
+    else if (startsWith(s, "turn:")) s.erase(0, 5);
+    else if (startsWith(s, "stuns:")) s.erase(0, 6);
+    else if (startsWith(s, "turns:")) s.erase(0, 6);
+
+    // Accept both URI authority forms (turn://host) and the common
+    // single-slash spelling (turn:/host), without dropping hostname bytes.
+    if (s.rfind("//", 0) == 0) s.erase(0, 2);
+    else if (!s.empty() && s.front() == '/') s.erase(0, 1);
+    if (s.empty()) return false;
+
+    const auto parsePort = [](const std::string& value, uint16_t& out) {
+        if (value.empty()) return false;
+        unsigned int parsed = 0;
+        for (char ch : value) {
+            if (ch < '0' || ch > '9') return false;
+            parsed = parsed * 10u + static_cast<unsigned int>(ch - '0');
+            if (parsed > 65535u) return false;
         }
-        return !host.empty();
+        if (parsed == 0) return false;
+        out = static_cast<uint16_t>(parsed);
+        return true;
+    };
+
+    if (s.front() == '[') {  // [2001:db8::1] or [2001:db8::1]:3478
+        const auto close = s.find(']');
+        if (close == std::string::npos || close == 1) return false;
+        host = s.substr(1, close - 1);
+        const std::string suffix = s.substr(close + 1);
+        if (!suffix.empty()) {
+            if (suffix.front() != ':' || !parsePort(suffix.substr(1), port)) {
+                host.clear();
+                return false;
+            }
+        }
+        return true;
     }
+
     const auto first = s.find(':');
     const auto last = s.find_last_of(':');
-    if (first != std::string::npos && first == last) {  // host:port
-        host = s.substr(0, first);
-        try { port = static_cast<uint16_t>(std::stoi(s.substr(first + 1))); } catch (...) { return false; }
+    if (first != std::string::npos && first == last) {  // hostname:port
+        const std::string parsedHost = s.substr(0, first);
+        uint16_t parsedPort = 0;
+        if (parsedHost.empty() || !parsePort(s.substr(first + 1), parsedPort)) return false;
+        host = parsedHost;
+        port = parsedPort;
+        return true;
     }
-    return !host.empty() && port != 0;
+
+    // Multiple colons are treated as an unbracketed IPv6 literal with the
+    // default port; IPv6-with-port must use brackets to remain unambiguous.
+    host = s;
+    return !host.empty();
 }
 
 std::vector<uint8_t> IceAgent::buildBindingRequest(const uint8_t transaction[12]) {
