@@ -61,10 +61,11 @@ static std::unique_ptr<vc::Engine> gEngine;
     ]];
 
     UILabel *title = [[UILabel alloc] init];
-    title.text = @"VoiceConnect P2P";
+    title.text = @"🪐 VoiceConnect P2P";
     title.textColor = UIColor.whiteColor;
     title.font = [UIFont systemFontOfSize:27 weight:UIFontWeightBold];
     [stack addArrangedSubview:title];
+    [stack addArrangedSubview:[self button:@"Choose avatar" action:@selector(chooseAvatar)]];
 
     self.statusLabel = [[UILabel alloc] init];
     self.statusLabel.text = @"Starting native C++ engine…";
@@ -110,6 +111,23 @@ static std::unique_ptr<vc::Engine> gEngine;
     [session requestRecordPermission:^(BOOL granted) {
         dispatch_async(dispatch_get_main_queue(), ^{ [self startEngine]; });
     }];
+}
+
+- (void)chooseAvatar {
+    NSArray<NSString *> *avatars = @[@"🪐 Orbit", @"☄️ Comet", @"🌊 Wave", @"✨ Spark", @"🦊 Fox", @"🦉 Owl", @"🐈 Cat", @"🐕 Dog", @"🍃 Leaf", @"🌸 Flower", @"🏔️ Mountain", @"🤖 Robot", @"🛰️ Satellite", @"🌙 Moon", @"☀️ Sun", @"💜 Heart"];
+    UIAlertController *picker = [UIAlertController alertControllerWithTitle:@"Choose your avatar" message:nil preferredStyle:UIAlertControllerStyleActionSheet];
+    __weak VCViewController *weakSelf = self;
+    for (NSString *avatar in avatars) {
+        [picker addAction:[UIAlertAction actionWithTitle:avatar style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+            UILabel *heading = (UILabel *)weakSelf.view.subviews.firstObject;
+            (void)heading;
+            weakSelf.title = avatar;
+            weakSelf.statusLabel.text = [NSString stringWithFormat:@"Avatar selected: %@", avatar];
+        }]];
+    }
+    [picker addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    if (picker.popoverPresentationController) picker.popoverPresentationController.sourceView = self.view;
+    [self presentViewController:picker animated:YES completion:nil];
 }
 
 - (void)startEngine {
