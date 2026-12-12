@@ -80,6 +80,7 @@ public:
     bool joinLobbyByHost(const std::string& guid);
     void leaveLobby();
     bool callPeer(const std::string& guid);
+    bool callGroup();
     void endCall();
     void setMuted(bool m);
     void setDeafened(bool d) { deafened_.store(d); }
