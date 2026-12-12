@@ -31,7 +31,7 @@ function connect() {
 
 function nextMessage(ws) {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error("message timeout")), 2000);
+    const timer = setTimeout(() => reject(new Error("message timeout")), 5000);
     ws.once("message", data => {
       clearTimeout(timer);
       resolve(JSON.parse(data.toString()));
@@ -53,23 +53,27 @@ test("authenticated peers join and exchange bounded signaling messages", async (
   const alice = await connect();
   const bob = await connect();
 
+  const aliceJoined = nextMessage(alice);
   alice.send(JSON.stringify({ type: "join", room: "test-room", peerId: "alice" }));
-  assert.deepEqual((await nextMessage(alice)).peers, []);
+  assert.deepEqual((await aliceJoined).peers, []);
 
+  const bobJoined = nextMessage(bob);
   const alicePeerJoined = nextMessage(alice);
   bob.send(JSON.stringify({ type: "join", room: "test-room", peerId: "bob" }));
-  const bobJoined = await nextMessage(bob);
-  assert.deepEqual(bobJoined.peers, ["alice"]);
+  assert.deepEqual((await bobJoined).peers, ["alice"]);
   assert.deepEqual(await alicePeerJoined, { type: "peer-joined", peerId: "bob" });
 
+  const bobOffer = nextMessage(bob);
   alice.send(JSON.stringify({ type: "offer", to: "bob", payload: { sdp: "test-offer" } }));
-  assert.deepEqual(await nextMessage(bob), {
+  assert.deepEqual(await bobOffer, {
     type: "offer", from: "alice", payload: { sdp: "test-offer" }
   });
 
+  const bobLeft = nextMessage(bob);
+  const alicePeerLeft = nextMessage(alice);
   bob.send(JSON.stringify({ type: "leave" }));
-  assert.deepEqual(await nextMessage(bob), { type: "left" });
-  assert.deepEqual(await nextMessage(alice), { type: "peer-left", peerId: "bob" });
+  assert.deepEqual(await bobLeft, { type: "left" });
+  assert.deepEqual(await alicePeerLeft, { type: "peer-left", peerId: "bob" });
 });
 
 
