@@ -27,6 +27,9 @@ struct IceTransportConfig {
     std::string bind_address;
     uint16_t local_port_range_begin = 0;
     uint16_t local_port_range_end = 0;
+    // Enforce relay-only media: non-relay candidates are neither signaled nor accepted,
+    // and send() remains blocked until the selected pair is relay/relay.
+    bool relay_only = false;
 };
 
 enum class IceTransportState {
@@ -56,6 +59,7 @@ public:
     bool send(const void* data, size_t size);
     IceTransportState state() const;
     bool selectedCandidates(std::string& local, std::string& remote) const;
+    bool relayReady() const;
 
     void setStateCallback(StateCallback callback);
     void setCandidateCallback(CandidateCallback callback);
