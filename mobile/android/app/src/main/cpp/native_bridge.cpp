@@ -1,8 +1,10 @@
 #include <jni.h>
+#include <cstdint>
 #include <memory>
 #include <mutex>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "engine.h"
