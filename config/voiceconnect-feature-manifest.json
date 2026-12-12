@@ -160,7 +160,7 @@
     {
       "id": "consent-based-global-discovery",
       "area": "discovery",
-      "status": "native-module-implemented-needs-https-adapter-and-rnn-runtime-integration",
+      "status": "native-c++-module-and-engine-accessor-implemented-needs-tls-fetcher-directory-service-and-rnn-runtime-integration",
       "source": "src/core/discovery.*; tests/discovery_test.cpp"
     },
     {
@@ -174,6 +174,12 @@
       "area": "network",
       "status": "manual-configured-diagnostics-only-no-untrusted-auto-routing",
       "source": "src/core/discovery.*"
+    },
+    {
+      "id": "rnn-discovery-context-adapter",
+      "area": "smart-model",
+      "status": "privacy-minimized-json-context-exposed-through-engine-not-connected-to-inference-runtime",
+      "source": "Engine::smartDiscoveryContext; src/core/discovery.*"
     }
   ],
   "rules": {

@@ -3,8 +3,6 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdlib>
-#include <cstdio>
-#include <utility>
 #include <ctime>
 #include <set>
 
@@ -72,7 +70,7 @@ bool isPrivateV6(const std::string& address) {
 
 int64_t boundedExpiry(const Json& item, int64_t now) {
     const int64_t supplied = item.getInt("expires_at", 0);
-    if (supplied <= 0) return now + 300;
+    if (supplied <= now) return now + 300;
     return std::min(supplied, now + kMaxTtlSeconds);
 }
 
@@ -203,7 +201,6 @@ size_t DiscoveryModule::ingestDirectory(const std::string& sourceUrl, const std:
             p.port=static_cast<uint16_t>(port);
             p.room_id=trim(item.getString("room_id"));
             p.expires_at=boundedExpiry(item,now);
-            if (p.expires_at <= now) continue;
             p.last_seen=now;
             p.source=sourceUrl;
             peers.push_back(std::move(p));
@@ -227,7 +224,6 @@ size_t DiscoveryModule::ingestDirectory(const std::string& sourceUrl, const std:
             r.members=static_cast<uint32_t>(members);
             r.max_members=static_cast<uint32_t>(maximum);
             r.expires_at=boundedExpiry(item,now);
-            if (r.expires_at <= now) continue;
             r.last_seen=now;
             r.source=sourceUrl;
             rooms.push_back(std::move(r));
@@ -310,11 +306,6 @@ Json DiscoveryModule::snapshot() const {
     root.set("generated_at",nowSec());
     root.set("consent_public_ip",config_.consent_public_ip);
     root.set("consent_directory",config_.consent_directory);
-    root.set("include_public_ip_in_model_context",config_.include_public_ip_in_model_context);
-    root.set("persist_public_ip",config_.persist_public_ip);
-    Json endpoints=Json::array();
-    for (const auto& e:config_.endpoints) { Json j=Json::object(); j.set("url",e.url); j.set("kind",e.kind); j.set("enabled",e.enabled); endpoints.push(j); }
-    root.set("endpoints",endpoints);
     Json ips=Json::array();
     if (config_.persist_public_ip)
         for (const auto& p:public_ips_) {
