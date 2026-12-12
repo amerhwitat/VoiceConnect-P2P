@@ -56,3 +56,7 @@ revocation and abuse monitoring before public multi-tenant use.
 When a coturn deployment is configured, set `TURN_SHARED_SECRET` and comma-separated `TURN_URLS` in the rendezvous service environment. The authenticated `POST /v1/turn-credentials` endpoint accepts a bounded JSON `clientId` and returns a short-lived ICE server credential object. Credentials are generated using coturn REST HMAC-SHA1 and are not cached or logged. If TURN is not configured, the endpoint returns `503 turn_unavailable`.
 
 The shared secret must match the coturn `--static-auth-secret` value and must never be sent to clients. See `services/turn/README.md` for the deployment template. This server endpoint does not itself prove ICE checks, nomination or relay media.
+
+## Browser origin policy
+
+Set `RENDEZVOUS_ALLOWED_ORIGINS` to a comma-separated allowlist of exact HTTPS origins (scheme, host and optional port; no paths). The service applies this allowlist to HTTP preflight requests and browser WebSocket upgrades. Native clients without an `Origin` header continue to use bearer authentication. Wildcard CORS is not enabled. Configure the real Aurora/Octavian shell origins before enabling browser discovery or TURN credential requests.
