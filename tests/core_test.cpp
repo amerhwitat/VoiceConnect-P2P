@@ -24,6 +24,7 @@
 #include "json.h"
 #include "net.h"
 #include "protocol.h"
+#include "room_policy.h"
 #include "store.h"
 #include "util.h"
 
@@ -296,6 +297,46 @@ static void testRoomDirectoryAndDiscoveryCache() {
     CHECK(restoredCache.peers[0].trust == DiscoveryTrust::Pending);
 }
 
+
+static void testGroupRoomPolicy() {
+    RoomPolicy room;
+    CHECK(room.create("team-room", "owner-1", 8));
+    CHECK(!room.create("other-room", "owner-2", 8));
+    CHECK(room.requestJoin("alice", 100));
+    CHECK(!room.canPost("alice", 100));
+    CHECK(!room.approve("alice", "alice", 101));
+    CHECK(room.approve("owner-1", "alice", 102));
+    CHECK(room.canPost("alice", 102));
+    CHECK(room.promoteModerator("owner-1", "alice"));
+    CHECK(!room.promoteModerator("alice", "bob"));
+    CHECK(room.invite("alice", "bob"));
+    CHECK(room.approve("alice", "bob", 103));
+    CHECK(!room.ban("alice", "owner-1"));
+    CHECK(room.mute("alice", "bob", 200));
+    CHECK(!room.canPost("bob", 150));
+    CHECK(room.canPost("bob", 200));
+    CHECK(room.unmute("alice", "bob"));
+    CHECK(room.kick("alice", "bob"));
+    CHECK(room.find("bob") == nullptr);
+    CHECK(room.requestJoin("bob", 201));
+    CHECK(room.approve("owner-1", "bob", 202));
+    CHECK(room.ban("owner-1", "bob"));
+    CHECK(!room.requestJoin("bob", 203));
+    CHECK(room.unban("owner-1", "bob"));
+    CHECK(room.requestJoin("bob", 204));
+    CHECK(room.approve("owner-1", "bob", 205));
+    Json encoded = room.toJson();
+    std::string error;
+    RoomPolicy restored = RoomPolicy::fromJson(Json::parse(encoded.dump(), &error), &error);
+    CHECK(error.empty());
+    CHECK(restored.roomId() == "team-room");
+    CHECK(restored.ownerId() == "owner-1");
+    CHECK(restored.find("alice") != nullptr);
+    CHECK(restored.find("bob") != nullptr);
+    CHECK(restored.canPost("bob", 206));
+    CHECK(!RoomPolicy::fromJson(Json::parse(R"({"version":1})"), &error).find("owner-1"));
+}
+
 static void testJson() {
     std::string err;
     Json j = Json::parse(R"({"a":1,"b":[true,null,"x\n"],"c":{"d":-2.5}})", &err);
@@ -505,6 +546,7 @@ static void testTwoNodes() {
 
 int main() {
     testRoomDirectoryAndDiscoveryCache();
+    testGroupRoomPolicy();
     testIceStun();
     testIpv4Policy();
     testJson();
