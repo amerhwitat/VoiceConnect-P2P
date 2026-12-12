@@ -218,11 +218,28 @@ export async function persistDiscoveredPeers(cachePath, peers, now = Date.now())
     schemaVersion: 1,
     updatedAt: now,
     peers: [...byId.values()].slice(0, 8192),
-    rooms: Array.isArray(previous.rooms) ? previous.rooms : [],
-    networkObservations: Array.isArray(previous.networkObservations)
-      ? previous.networkObservations.filter(item => item.userOptIn === true && item.expiresAt > now) : [],
-    modelFeatures: previous.modelFeatures || {
-      sampleCount: 0, directSuccess: 0, relaySuccess: 0, discoveryLatencyBucket: "unknown"
+    rooms: (Array.isArray(previous.rooms) ? previous.rooms : [])
+      .filter(room => validId(room?.roomId) && Number.isSafeInteger(room.expiresAt) && room.expiresAt > now)
+      .slice(0, 4096)
+      .map(room => ({ roomId: room.roomId, source: "authenticated-rendezvous",
+        peerCount: Number.isInteger(room.peerCount) ? Math.max(0, Math.min(64, room.peerCount)) : 0,
+        updatedAt: Number.isSafeInteger(room.updatedAt) ? room.updatedAt : 0,
+        lastSeenAt: Number.isSafeInteger(room.lastSeenAt) ? room.lastSeenAt : now,
+        expiresAt: room.expiresAt })),
+    networkObservations: (Array.isArray(previous.networkObservations) ? previous.networkObservations : [])
+      .filter(item => item.userOptIn === true && Number.isSafeInteger(item.expiresAt) && item.expiresAt > now)
+      .slice(0, 128)
+      .map(item => ({ method: ["stun", "configured-diagnostic-endpoint"].includes(item.method) ? item.method : "stun",
+        address: typeof item.address === "string" ? item.address.slice(0, 64) : "",
+        addressFamily: item.addressFamily === "ipv6" ? "ipv6" : "ipv4",
+        observedAt: Number.isSafeInteger(item.observedAt) ? item.observedAt : now,
+        expiresAt: item.expiresAt, userOptIn: true })),
+    modelFeatures: {
+      sampleCount: Number.isInteger(previous.modelFeatures?.sampleCount) ? Math.max(0, previous.modelFeatures.sampleCount) : 0,
+      directSuccess: Number.isInteger(previous.modelFeatures?.directSuccess) ? Math.max(0, previous.modelFeatures.directSuccess) : 0,
+      relaySuccess: Number.isInteger(previous.modelFeatures?.relaySuccess) ? Math.max(0, previous.modelFeatures.relaySuccess) : 0,
+      discoveryLatencyBucket: ["under-100ms", "100-500ms", "500-2000ms", "over-2000ms", "unknown"]
+        .includes(previous.modelFeatures?.discoveryLatencyBucket) ? previous.modelFeatures.discoveryLatencyBucket : "unknown"
     }
   };
   const temporary = `${cachePath}.tmp-${randomUUID()}`;
