@@ -624,6 +624,7 @@ int main() {
     testGroupRoomPolicy();
     testIceStun();
     testIceChecklist();
+    testIceTransportAdapter();
     testIpv4Policy();
     testJson();
     testBase64();
