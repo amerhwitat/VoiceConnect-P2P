@@ -14,6 +14,7 @@ static std::unique_ptr<vc::Engine> gEngine;
 @property(nonatomic,strong) UITextView *peerTextView;
 @property(nonatomic,strong) UITextField *messageField;
 @property(nonatomic,strong) NSString *selectedGuid;
+@property(nonatomic,strong) UIButton *avatarButton;
 @property(nonatomic,strong) NSTimer *refreshTimer;
 @end
 
@@ -63,6 +64,8 @@ static std::unique_ptr<vc::Engine> gEngine;
     UIStackView *actions = [[UIStackView alloc] init];
     actions.axis = UILayoutConstraintAxisHorizontal;
     actions.spacing = 8;
+    self.avatarButton = [self button:@"🎙️" action:@selector(chooseAvatar)];
+    [actions addArrangedSubview:self.avatarButton];
     [actions addArrangedSubview:[self button:@"Discover" action:@selector(discoverPeers)]];
     [actions addArrangedSubview:[self button:@"Choose peer / Call" action:@selector(choosePeer)]];
     [actions addArrangedSubview:[self button:@"End call" action:@selector(endCall)]];
@@ -89,6 +92,14 @@ static std::unique_ptr<vc::Engine> gEngine;
     self.messageField.backgroundColor = UIColor.whiteColor;
     self.messageField.delegate = self;
     [stack addArrangedSubview:self.messageField];
+    UIStackView *emojiRow = [[UIStackView alloc] init];
+    emojiRow.axis = UILayoutConstraintAxisHorizontal;
+    emojiRow.spacing = 6;
+    for (NSString *emoji in @[@"😊", @"❤️", @"👍", @"🎉", @"✨", @"😂"]) {
+        UIButton *emojiButton = [self button:emoji action:@selector(insertEmoji:)];
+        [emojiRow addArrangedSubview:emojiButton];
+    }
+    [stack addArrangedSubview:emojiRow];
     [stack addArrangedSubview:[self button:@"Send message" action:@selector(sendMessage)]];
 
     AVAudioSession *session = AVAudioSession.sharedInstance;
@@ -112,6 +123,44 @@ static std::unique_ptr<vc::Engine> gEngine;
     self.statusLabel.text = @"Native C++ engine started";
     [self refreshPeers];
     self.refreshTimer = [NSTimer scheduledTimerWithTimeInterval:2.0 target:self selector:@selector(refreshPeers) userInfo:nil repeats:YES];
+}
+
+
+- (void)chooseAvatar {
+    NSArray<NSString *> *choices = @[@"🎙️", @"🌟", @"🦊", @"🐼", @"🦉", @"🐬", @"🌙", @"🔥", @"🌿", @"🚀", @"💎", @"🎧"];
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Choose your VoiceConnect avatar"
+        message:@"The selected avatar is stored in your local profile and shared through the existing peer-avatar exchange."
+        preferredStyle:UIAlertControllerStyleActionSheet];
+    __weak VCViewController *weakSelf = self;
+    for (NSString *emoji in choices) {
+        [alert addAction:[UIAlertAction actionWithTitle:emoji style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+            VCViewController *strongSelf = weakSelf;
+            if (!strongSelf || !gEngine) return;
+            UIGraphicsBeginImageContextWithOptions(CGSizeMake(128, 128), YES, 1.0);
+            [[UIColor colorWithRed:0.07 green:0.24 blue:0.47 alpha:1] setFill];
+            UIRectFill(CGRectMake(0, 0, 128, 128));
+            [emoji drawAtPoint:CGPointMake(24, 27) withAttributes:@{NSFontAttributeName:[UIFont systemFontOfSize:76]}];
+            UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
+            UIGraphicsEndImageContext();
+            NSData *png = UIImagePNGRepresentation(image);
+            vc::Account *account = gEngine->store().activeAccount();
+            if (account && png) {
+                account->avatar_b64 = [[png base64EncodedStringWithOptions:0] UTF8String];
+                gEngine->store().saveAccounts();
+                [strongSelf.avatarButton setTitle:emoji forState:UIControlStateNormal];
+                strongSelf.statusLabel.text = @"Profile avatar saved.";
+            }
+        }]];
+    }
+    [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    if (alert.popoverPresentationController) alert.popoverPresentationController.sourceView = self.view;
+    [self presentViewController:alert animated:YES completion:nil];
+}
+
+- (void)insertEmoji:(UIButton *)sender {
+    if (sender.currentTitle.length == 0) return;
+    self.messageField.text = [self.messageField.text stringByAppendingString:sender.currentTitle];
+    [self.messageField becomeFirstResponder];
 }
 
 - (void)discoverPeers {
