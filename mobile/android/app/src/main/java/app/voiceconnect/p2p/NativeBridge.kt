@@ -5,6 +5,8 @@ object NativeBridge {
     @JvmStatic external fun create(dataDir: String): Long
     @JvmStatic external fun destroy(handle: Long)
     @JvmStatic external fun snapshot(handle: Long): String
+    @JvmStatic external fun mergeRoomDirectory(handle: Long, responseJson: String): Boolean
+    @JvmStatic external fun mergePeerDirectory(handle: Long, responseJson: String): Boolean
     @JvmStatic external fun discover(handle: Long)
     @JvmStatic external fun sendText(handle: Long, guid: String, text: String)
     @JvmStatic external fun callPeer(handle: Long, guid: String): Boolean
