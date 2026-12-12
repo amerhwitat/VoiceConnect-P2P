@@ -19,6 +19,7 @@
 
 #include "audio.h"
 #include "engine.h"
+#include "discovery.h"
 #include "ice.h"
 #include "json.h"
 #include "net.h"
@@ -137,6 +138,43 @@ static void testIpv4Policy() {
     const auto round = Settings::fromJson(def.toJson());
     CHECK(round.ip_family == "ipv4");
     CHECK(round.stun_servers.size() == def.stun_servers.size());
+}
+
+
+static void testPeerTopologyAndUtf8() {
+    CHECK(isValidUtf8("VoiceConnect \xF0\x9F\x90\x88"));
+    CHECK(isValidUtf8("\xD9\x85\xD8\xB1\xD8\xAD\xD8\xA8\xD8\xA7"));
+    CHECK(!isValidUtf8(std::string("\xC0\xAF", 2)));
+    CHECK(!isValidUtf8(std::string("\xED\xA0\x80", 3)));
+    CHECK(isSupportedDiscoveryEndpoint("https://directory.example.net/v1/rooms"));
+    CHECK(isSupportedDiscoveryEndpoint("udp://192.168.1.20:47011"));
+    CHECK(isSupportedDiscoveryEndpoint("http://127.0.0.1:8080/rooms"));
+    CHECK(!isSupportedDiscoveryEndpoint("http://directory.example.net/rooms"));
+    CHECK(!isSupportedDiscoveryEndpoint("tcp://192.168.1.20:22"));
+
+    PeerTopology topology;
+    DiscoveryObservation o;
+    o.peer_id = "peer-ed25519:abc123";
+    o.display_name = "قطّو 🐈";
+    o.endpoint = "udp://192.168.1.20:47011";
+    o.room_id = "room-1";
+    o.room_name = "غرفة القطط 🐈";
+    o.transport = DiscoveryTransport::LanUdp;
+    o.observed_at = 100;
+    std::string error;
+    CHECK(topology.observe(o, &error));
+    auto first = topology.snapshot();
+    CHECK(first.peers.size() == 1 && first.rooms.size() == 1);
+    CHECK(first.pending_approvals == 1);
+    CHECK(first.peers[0].trust == PeerTrust::PendingApproval);
+    CHECK(first.peers[0].display_name == "قطّو 🐈");
+    CHECK(first.rooms[0].name == "غرفة القطط 🐈");
+    CHECK(topology.approve(o.peer_id));
+    CHECK(topology.snapshot().peers[0].trust == PeerTrust::Approved);
+    CHECK(topology.revoke(o.peer_id));
+    CHECK(!topology.observe(o, &error));
+    topology.expire(1000, 10); // revoked identity is retained for anti-resurrection
+    CHECK(topology.snapshot().peers.size() == 1);
 }
 
 static void testJson() {
@@ -347,6 +385,9 @@ static void testTwoNodes() {
 }
 
 int main() {
+    testPeerTopologyAndUtf8();
+    testIceStun();
+    testIpv4Policy();
     testJson();
     testBase64();
     testGuid();
