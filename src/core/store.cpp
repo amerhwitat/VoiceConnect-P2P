@@ -150,6 +150,11 @@ bool Store::mergeRoomDirectory(const std::string& responseJson, std::string* err
             it->expires_at = std::max(it->expires_at, room.expires_at);
         }
     }
+    if (discovery_cache_.rooms.size() > 4096) {
+        std::sort(discovery_cache_.rooms.begin(), discovery_cache_.rooms.end(),
+            [](const DiscoveredRoom& a, const DiscoveredRoom& b) { return a.last_seen_at > b.last_seen_at; });
+        discovery_cache_.rooms.resize(4096);
+    }
     discovery_cache_.pruneExpired(nowSec() * 1000);
     const bool saved = writeDiscoveryCacheLocked();
     if (!saved && error) *error = "failed to persist discovery cache";
