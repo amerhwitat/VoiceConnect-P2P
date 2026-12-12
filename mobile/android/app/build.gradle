@@ -12,8 +12,8 @@ android {
         applicationId "app.voiceconnect.p2p"
         minSdk 26
         targetSdk 35
-        versionCode 1
-        versionName "0.2.0"
+        versionCode 2
+        versionName "0.3.0"
         externalNativeBuild {
             cmake {
                 cppFlags "-std=c++17 -Wall -Wextra"
@@ -27,9 +27,28 @@ android {
         cmake { path file("../../../CMakeLists.txt"); version "3.30.5" }
     }
 
+    def releaseSigningConfigured = System.getenv("ANDROID_KEYSTORE_PATH") &&
+        System.getenv("ANDROID_KEYSTORE_PASSWORD") &&
+        System.getenv("ANDROID_KEY_ALIAS") &&
+        System.getenv("ANDROID_KEY_PASSWORD")
+
+    if (releaseSigningConfigured) {
+        signingConfigs {
+            release {
+                storeFile file(System.getenv("ANDROID_KEYSTORE_PATH"))
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         debug { applicationIdSuffix ".debug"; versionNameSuffix "-debug" }
-        release { minifyEnabled false; signingConfig signingConfigs.debug }
+        release {
+            minifyEnabled false
+            if (releaseSigningConfigured) signingConfig signingConfigs.release
+        }
     }
 
     compileOptions {
