@@ -179,6 +179,7 @@ private:
         std::vector<std::string> ips;
     };
     mutable std::mutex resolve_mutex_;
+    mutable std::mutex discovery_mutex_;
     std::vector<ResolvedPeer> resolved_;
 };
 
