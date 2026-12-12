@@ -1,6 +1,6 @@
 # Open-source ICE / STUN / TURN integration
 
-Status: **native transport adapter added; application call-path integration and external-network acceptance remain open**.
+Status: **native ICE adapter and fail-closed relay-only transport policy implemented; Engine/audio call-path integration, secure media, OS credentials and external-network acceptance remain open**.
 
 ## Reuse inventory and selection
 
@@ -24,7 +24,7 @@ For a complete native WebRTC media path, libdatachannel is the natural follow-on
 
 
 - Added `src/core/ice_transport.h/.cpp`, a C++ RAII adapter over libjuice's public C API.
-- Adapter supports configured STUN server, multiple authenticated TURN servers, local bind/port range, SDP offer/answer descriptions, trickled remote candidates, gathering completion, state/candidate/data callbacks and selected candidate reporting.
+- Adapter supports configured STUN server, multiple authenticated UDP TURN servers, local bind/port range, SDP offer/answer descriptions, trickled remote candidates, gathering completion, state/candidate/data callbacks and selected candidate reporting. `relay_only=true` filters non-relay SDP/candidates, rejects host/srflx remote candidates, and fails closed in `send()` until the selected local and remote candidate pair are both relay candidates.
 - Added pinned libjuice v1.7.6 CMake FetchContent integration for the shared native core. The dependency is built static and its embedded server and upstream tests are disabled in client builds.
 - Added a lifecycle/initial-state unit test.
 - Existing `IceAgent` remains the current STUN Binding discovery/NAT-observation layer. `IceChecklist` remains a tested pair-state scheduler. They are not a substitute for the libjuice connectivity engine.
