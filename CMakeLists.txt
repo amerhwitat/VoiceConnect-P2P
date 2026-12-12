@@ -8,6 +8,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
 endif()
 
 option(VOICECONNECT_BUILD_TESTS "Build VoiceConnect core integration tests" ON)
+option(VOICECONNECT_BUILD_IOS_APP "Build the native UIKit iOS application" OFF)
 option(VOICECONNECT_BUILD_APP "Build the desktop GUI" ON)
 
 find_package(Threads REQUIRED)
@@ -140,7 +141,7 @@ if(ANDROID)
     target_include_directories(voiceconnect_mobile PRIVATE src/core)
     target_link_libraries(voiceconnect_mobile PRIVATE voiceconnect_core android log)
     target_compile_features(voiceconnect_mobile PRIVATE cxx_std_17)
-elseif(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+elseif(CMAKE_SYSTEM_NAME STREQUAL "iOS" AND VOICECONNECT_BUILD_IOS_APP)
     add_executable(voiceconnect_ios MACOSX_BUNDLE mobile/ios/main.mm)
     target_include_directories(voiceconnect_ios PRIVATE src/core)
     target_link_libraries(voiceconnect_ios PRIVATE voiceconnect_core
