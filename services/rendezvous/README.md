@@ -64,3 +64,9 @@ Set `RENDEZVOUS_ALLOWED_ORIGINS` to a comma-separated allowlist of exact HTTPS o
 ## Room registration leases
 
 Authenticated clients may publish or withdraw a discoverable room with `POST /v1/discovery/rooms` and JSON `{room, clientId, discoverable}`. A positive publication creates a 120-second lease; clients must explicitly renew before expiry. Setting `discoverable:false` withdraws that client from the room. The directory returns room IDs and a bounded participant count only; it does not disclose client IDs or network addresses. Publication is opt-in and is not an invitation to connect automatically.
+
+## Client protocol compatibility boundary
+
+The HTTP room-directory and TURN-credential endpoints are usable by browser clients with the configured CORS allowlist. The WebSocket `/signal` endpoint in this service currently uses a bearer-authenticated `join/offer/answer/candidate` message envelope. It is **not** the Aurora shell's `chm-vc-signal-1` `hello/offer/answer/ice/chat/smart-model` protocol, and browser WebSocket APIs cannot attach the current custom Authorization header. Do not configure Aurora's `signaling.url` to this service until a compatible, short-lived WebSocket-ticket bridge is implemented. Keep the existing separately provisioned signaling endpoint for media calls.
+
+The REST room directory lists and publishes room metadata; it does not itself create a WebRTC peer connection, authorize a room join, or deliver media. Room discovery and TURN credential retrieval are therefore separate from peer signaling and media acceptance.
