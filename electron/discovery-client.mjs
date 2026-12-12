@@ -7,6 +7,68 @@ const MAX_BYTES = 1024 * 1024;
 const validId = value => typeof value === "string" &&
   value.length > 0 && value.length <= 64 && /^[A-Za-z0-9_.-]+$/.test(value);
 
+export async function discoverPeers({ url, bearerToken, fetchImpl = fetch }) {
+  const parsed = new URL(url);
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password)
+    throw new Error("Peer directory URL must be HTTPS without embedded credentials");
+  if (typeof bearerToken !== "string" || bearerToken.length < 32 ||
+      bearerToken.length > 4096 || /[\\r\\n]/.test(bearerToken))
+    throw new Error("Invalid bearer token");
+  parsed.pathname = "/v1/discovery/peers";
+  parsed.search = "";
+  parsed.hash = "";
+  const response = await fetchImpl(parsed.href, {
+    method: "GET", redirect: "error", cache: "no-store", signal: AbortSignal.timeout(8000),
+    headers: { Authorization: `Bearer ${bearerToken}`, Accept: "application/json", "Cache-Control": "no-store" }
+  });
+  if (!response.ok) throw new Error(`Peer directory returned HTTP ${response.status}`);
+  const text = await response.text();
+  if (Buffer.byteLength(text, "utf8") > MAX_BYTES) throw new Error("Peer directory response exceeds 1 MiB");
+  const document = JSON.parse(text);
+  if (document?.version !== 1 || !Array.isArray(document.peers) || document.peers.length > 10000)
+    throw new Error("Invalid peer directory response");
+  return document.peers.map(peer => {
+    if (!validId(peer?.peerId) || typeof peer.displayName !== "string" ||
+        peer.displayName.length > 128 || !Number.isSafeInteger(peer.expiresAt) ||
+        peer.expiresAt <= Date.now())
+      throw new Error("Invalid peer directory entry");
+    return {
+      peerId: peer.peerId, displayName: peer.displayName,
+      lastSeenAt: peer.lastSeenAt, expiresAt: peer.expiresAt,
+      trustState: "pending"
+    };
+  });
+}
+
+export async function publishPeer({ url, bearerToken, peerId, displayName = "", discoverable = true, fetchImpl = fetch }) {
+  const parsed = new URL(url);
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password)
+    throw new Error("Peer registration endpoint must be HTTPS without embedded credentials");
+  if (typeof bearerToken !== "string" || bearerToken.length < 32 ||
+      bearerToken.length > 4096 || /[\\r\\n]/.test(bearerToken))
+    throw new Error("Invalid bearer token");
+  if (!validId(peerId)) throw new Error("Invalid peer ID");
+  parsed.pathname = "/v1/discovery/peers";
+  parsed.search = "";
+  parsed.hash = "";
+  const response = await fetchImpl(parsed.href, {
+    method: "POST", redirect: "error", cache: "no-store", signal: AbortSignal.timeout(8000),
+    headers: {
+      Authorization: `Bearer ${bearerToken}`, Accept: "application/json",
+      "Content-Type": "application/json", "Cache-Control": "no-store"
+    },
+    body: JSON.stringify({
+      peerId, clientId: peerId, displayName: String(displayName).slice(0, 128),
+      discoverable: discoverable === true
+    })
+  });
+  if (!response.ok) throw new Error(`Peer publication returned HTTP ${response.status}`);
+  const result = await response.json();
+  if (result?.peerId !== peerId || !Number.isSafeInteger(result.expiresAt))
+    throw new Error("Invalid peer publication response");
+  return result;
+}
+
 export async function fetchRoomDirectory({ url, bearerToken, fetchImpl = fetch }) {
   const parsed = new URL(url);
   if (parsed.protocol !== "https:" || parsed.username || parsed.password)
