@@ -11,6 +11,8 @@
 
 namespace vc {
 
+// libjuice's client adapter currently configures UDP TURN host/port only; it does
+// not expose TURN-over-TLS/TCP selection through this wrapper.
 struct IceTurnServer {
     std::string host;
     uint16_t port = 3478;
