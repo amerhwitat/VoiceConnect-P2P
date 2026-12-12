@@ -56,10 +56,11 @@ test("authenticated peers join and exchange bounded signaling messages", async (
   alice.send(JSON.stringify({ type: "join", room: "test-room", peerId: "alice" }));
   assert.deepEqual((await nextMessage(alice)).peers, []);
 
+  const alicePeerJoined = nextMessage(alice);
   bob.send(JSON.stringify({ type: "join", room: "test-room", peerId: "bob" }));
   const bobJoined = await nextMessage(bob);
   assert.deepEqual(bobJoined.peers, ["alice"]);
-  assert.deepEqual(await nextMessage(alice), { type: "peer-joined", peerId: "bob" });
+  assert.deepEqual(await alicePeerJoined, { type: "peer-joined", peerId: "bob" });
 
   alice.send(JSON.stringify({ type: "offer", to: "bob", payload: { sdp: "test-offer" } }));
   assert.deepEqual(await nextMessage(bob), {
