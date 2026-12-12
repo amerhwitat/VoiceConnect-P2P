@@ -131,6 +131,35 @@ test("authenticated room directory lists only rooms opted into discovery", async
   assert.deepEqual(directory.rooms.map(room => room.room), ["public-room"]);
   assert.equal(directory.rooms[0].peerCount, 1);
   assert.equal(typeof directory.rooms[0].updatedAt, "number");
+
+  const publish = await fetch(`http://127.0.0.1:${address.port}/v1/discovery/rooms`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${TOKEN}`, "content-type": "application/json" },
+    body: JSON.stringify({ room: "shared-room", clientId: "client-a", discoverable: true })
+  });
+  assert.equal(publish.status, 200);
+  const published = await publish.json();
+  assert.equal(published.room, "shared-room");
+  assert.ok(published.expiresAt > Date.now());
+
+  const withPublished = await fetch(
+    `http://127.0.0.1:${address.port}/v1/discovery/rooms`,
+    { headers: { Authorization: `Bearer ${TOKEN}` } }
+  );
+  const listing = await withPublished.json();
+  assert.deepEqual(listing.rooms.map(room => room.room), ["public-room", "shared-room"]);
+
+  const unpublish = await fetch(`http://127.0.0.1:${address.port}/v1/discovery/rooms`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${TOKEN}`, "content-type": "application/json" },
+    body: JSON.stringify({ room: "shared-room", clientId: "client-a", discoverable: false })
+  });
+  assert.equal(unpublish.status, 200);
+  const afterUnpublish = await fetch(
+    `http://127.0.0.1:${address.port}/v1/discovery/rooms`,
+    { headers: { Authorization: `Bearer ${TOKEN}` } }
+  );
+  assert.deepEqual((await afterUnpublish.json()).rooms.map(room => room.room), ["public-room"]);
 });
 
 
