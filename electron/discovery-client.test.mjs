@@ -1,0 +1,52 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fetchRoomDirectory, persistDiscoveryCache } from "./discovery-client.mjs";
+
+test("fetches only HTTPS room directory and validates bounded response", async () => {
+  let seen;
+  const rooms = await fetchRoomDirectory({
+    url: "https://directory.example.test/v1/discovery/rooms",
+    bearerToken: "t".repeat(40),
+    fetchImpl: async (url, options) => {
+      seen = { url, options };
+      return new Response(JSON.stringify({
+        version: 1,
+        rooms: [{ room: "room-1", peerCount: 2, updatedAt: 1760000000000 }]
+      }), { status: 200, headers: { "content-type": "application/json" } });
+    }
+  });
+  assert.equal(seen.options.redirect, "error");
+  assert.equal(seen.options.cache, "no-store");
+  assert.equal(seen.options.headers.Authorization, `Bearer ${"t".repeat(40)}`);
+  assert.equal(rooms[0].roomId, "room-1");
+  await assert.rejects(() => fetchRoomDirectory({
+    url: "http://directory.example.test/rooms", bearerToken: "t".repeat(40)
+  }));
+  await assert.rejects(() => fetchRoomDirectory({
+    url: "https://directory.example.test/rooms", bearerToken: "short"
+  }));
+});
+
+test("persists cache atomically without credentials and expires stale rooms", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "vc-discovery-"));
+  try {
+    const path = join(dir, "discovery-cache.json");
+    const cache = await persistDiscoveryCache(path, [
+      { roomId: "room-a", peerCount: 2, updatedAt: 10, lastSeenAt: 10, expiresAt: 200 }
+    ], 100);
+    assert.equal(cache.schemaVersion, 1);
+    assert.equal(cache.rooms.length, 1);
+    const text = await readFile(path, "utf8");
+    assert.equal(text.includes("Authorization"), false);
+    assert.equal(text.includes("Bearer"), false);
+    const expired = await persistDiscoveryCache(path, [
+      { roomId: "room-b", peerCount: 1, updatedAt: 10, lastSeenAt: 10, expiresAt: 99 }
+    ], 100);
+    assert.equal(expired.rooms.length, 0);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
