@@ -193,7 +193,8 @@ class MainActivity : Activity() {
             val data = JSONObject(NativeBridge.snapshot(engine))
             val online = data.optInt("online", 0)
             val known = data.optInt("known", 0)
-            status.text = data.optString("state", "Unknown") + " · $online online / $known known · " + data.optString("ip", "")
+            val roomCount = data.optJSONArray("rooms")?.length() ?: 0
+            status.text = data.optString("state", "Unknown") + " · $online online / $known known · $roomCount rooms · " + data.optString("ip", "")
             peerList.removeAllViews()
             val peers = data.optJSONArray("peers") ?: return
             for (i in 0 until peers.length()) {
