@@ -9,6 +9,7 @@ find_package(Threads REQUIRED)
 add_library(voiceconnect_core
     src/core/audio.cpp
     src/core/engine.cpp
+    src/core/discovery.cpp
     src/core/ice.cpp
     src/core/json.cpp
     src/core/net.cpp
