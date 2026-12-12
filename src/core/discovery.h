@@ -75,22 +75,27 @@ struct DiscoveryCache {
 // The transport must enforce certificate/hostname validation, HTTPS-only
 // redirects, bounded response size and a short timeout. Bearer tokens are
 // supplied at call time and are never persisted by this module.
-using DiscoveryHttpsGet = std::function<bool(
-    const std::string& url, const std::string& bearer_token,
-    std::string& response_body, std::string* error)>;
+using DiscoveryHttpsRequest = std::function<bool(
+    const std::string& method, const std::string& url, const std::string& bearer_token,
+    const std::string& request_body, std::string& response_body, std::string* error)>;
 
 class RoomDirectoryClient {
 public:
-    explicit RoomDirectoryClient(DiscoveryHttpsGet transport);
+    explicit RoomDirectoryClient(DiscoveryHttpsRequest transport);
     bool fetch(const std::string& https_url, const std::string& bearer_token,
                std::vector<DiscoveredRoom>& rooms, std::string* error = nullptr) const;
+
+    bool publishRoom(const std::string& https_url, const std::string& bearer_token,
+                     const std::string& room_id, const std::string& client_id,
+                     bool discoverable, int64_t* expires_at = nullptr,
+                     std::string* error = nullptr) const;
 
     static bool parseDirectory(const std::string& body,
                                std::vector<DiscoveredRoom>& rooms,
                                std::string* error = nullptr);
 
 private:
-    DiscoveryHttpsGet transport_;
+    DiscoveryHttpsRequest transport_;
 };
 
 const char* discoveryTrustName(DiscoveryTrust trust);
