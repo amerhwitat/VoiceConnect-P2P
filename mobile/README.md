@@ -81,3 +81,25 @@ repository.
 See [artifacts/previous-builds.md](artifacts/previous-builds.md) for the
 previously verified APK and unsigned IPA candidate provenance, run IDs,
 artifact IDs and SHA-256 values.
+
+
+## Cryptography and network integration status
+
+The shared C++ core now contains a Monocypher-based Ed25519 identity and
+recipient-bound ephemeral X25519 handshake API, SHA-512 HKDF directional
+session keys and XChaCha20-Poly1305 authenticated encryption. It also contains
+a candidate-pair checklist state machine. These compile into the native
+Android/iOS shared library and are covered by core CI tests.
+
+The mobile frontends do not yet persist private identity keys using Android
+Keystore or iOS Keychain, and the existing chat/voice engine packet paths do
+not yet call the encryption API. The checklist is not a live STUN check
+transport. Therefore the current mobile app is not yet a production E2EE/ICE
+calling client. See
+[Cryptographic identity and sessions](../docs/CRYPTOGRAPHIC_IDENTITY_AND_SESSIONS.md)
+and [ICE/NAT traversal](../docs/ICE_NAT_TRAVERSAL.md).
+
+The TURN REST credential endpoint and coturn deployment template are present
+under `services/rendezvous` and `services/turn`; no relay host is deployed by
+the build workflow. Production TURN tests require an operator-owned server,
+TLS certificate, DNS, firewall rules and protected shared secret.
