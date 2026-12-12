@@ -19,6 +19,7 @@
 
 #include "audio.h"
 #include "engine.h"
+#include "discovery.h"
 #include "ice.h"
 #include "json.h"
 #include "net.h"
@@ -149,6 +150,116 @@ static void testIpv4Policy() {
     const auto round = Settings::fromJson(def.toJson());
     CHECK(round.ip_family == "ipv4");
     CHECK(round.stun_servers.size() == def.stun_servers.size());
+}
+
+static void testRoomDirectoryAndDiscoveryCache() {
+    const std::string body =
+        R"({"version":1,"rooms":[{"room":"team-room_1","peerCount":3,"updatedAt":1800000000000}]})";
+    std::vector<DiscoveredRoom> rooms;
+    std::string error;
+    CHECK(RoomDirectoryClient::parseDirectory(body, rooms, &error));
+    CHECK(rooms.size() == 1);
+    CHECK(rooms[0].room_id == "team-room_1");
+    CHECK(rooms[0].peer_count == 3);
+    CHECK(rooms[0].expires_at > rooms[0].updated_at);
+    CHECK(!RoomDirectoryClient::parseDirectory(
+        R"({"version":1,"rooms":[{"room":"bad room","peerCount":1,"updatedAt":1800000000000}]})",
+        rooms, &error));
+
+    std::vector<DiscoveredPeer> internetPeers;
+    const std::string peerBody =
+        R"({"version":1,"peers":[{"peerId":"internet-peer-1","displayName":"Remote Peer","lastSeenAt":1800000000000,"expiresAt":1800000120000}]})";
+    CHECK(RoomDirectoryClient::parsePeerDirectory(peerBody, internetPeers, &error));
+    CHECK(internetPeers.size() == 1);
+    CHECK(internetPeers[0].trust == DiscoveryTrust::Pending);
+    CHECK(!RoomDirectoryClient::parsePeerDirectory(
+        R"({"version":1,"peers":[{"peerId":"bad peer","displayName":"Bad","lastSeenAt":1800000000000,"expiresAt":1800000120000}]})",
+        internetPeers, &error));
+
+    bool transport_called = false;
+    RoomDirectoryClient client([&](const std::string& method, const std::string& url,
+                                   const std::string& token, const std::string& requestBody,
+                                   std::string& response, std::string* transport_error) {
+        transport_called = true;
+        CHECK(url == "https://directory.example.test/v1/discovery/rooms");
+        CHECK(token == std::string(40, 't'));
+        if (method == "GET") {
+            CHECK(requestBody.empty());
+            response = body;
+        } else {
+            CHECK(method == "POST");
+            Json request = Json::parse(requestBody, transport_error);
+            CHECK(request.getString("room") == "team-room_1");
+            CHECK(request.getString("clientId") == "native-client");
+            response = R"({"ok":true,"room":"team-room_1","expiresAt":1800000120000})";
+        }
+        if (transport_error) transport_error->clear();
+        return true;
+    });
+    CHECK(client.fetch("https://directory.example.test/v1/discovery/rooms",
+                       std::string(40, 't'), rooms, &error));
+    CHECK(transport_called);
+    int64_t publishExpiry = 0;
+    CHECK(client.publishRoom("https://directory.example.test/v1/discovery/rooms",
+        std::string(40, 't'), "team-room_1", "native-client", true, &publishExpiry, &error));
+    CHECK(publishExpiry == 1800000120000LL);
+    CHECK(!client.fetch("http://directory.example.test/v1/discovery/rooms",
+                        std::string(40, 't'), rooms, &error));
+    CHECK(!client.fetch("https://user:pass@directory.example.test/rooms",
+                        std::string(40, 't'), rooms, &error));
+
+    DiscoveryCache cache;
+    cache.updated_at = 1800000000000LL;
+    cache.rooms = rooms;
+    DiscoveredPeer peer;
+    peer.peer_id = "peer_123";
+    peer.display_name = "Test peer";
+    peer.source = "authenticated-rendezvous";
+    peer.trust = DiscoveryTrust::Pending;
+    peer.last_seen_at = 1800000000000LL;
+    peer.expires_at = 1800000300000LL;
+    cache.peers.push_back(peer);
+    NetworkObservation observation;
+    observation.method = "stun";
+    observation.address = "203.0.113.10";
+    observation.address_family = "ipv4";
+    observation.observed_at = 1800000000000LL;
+    observation.expires_at = 1800000300000LL;
+    observation.user_opt_in = true;
+    cache.network_observations.push_back(observation);
+    cache.model_features.sample_count = 5;
+    cache.model_features.direct_success = 4;
+    cache.model_features.relay_success = 1;
+    cache.model_features.discovery_latency_bucket = "100-500ms";
+
+    Json encoded = cache.toJson();
+    DiscoveryCache decoded = DiscoveryCache::fromJson(
+        Json::parse(encoded.dump(), &error), &error);
+    CHECK(error.empty());
+    CHECK(decoded.peers.size() == 1);
+    CHECK(decoded.peers[0].trust == DiscoveryTrust::Pending);
+    CHECK(decoded.rooms.size() == 1);
+    CHECK(decoded.network_observations.size() == 1);
+    CHECK(decoded.model_features.sample_count == 5);
+    decoded.pruneExpired(1800000400000LL);
+    CHECK(decoded.peers.empty() && decoded.rooms.empty());
+    CHECK(decoded.network_observations.empty());
+
+    const std::string dir = "/tmp/vc-test-discovery-store";
+    setDataDir(dir);
+    std::system(("rm -rf " + dir).c_str());
+    Store store;
+    CHECK(store.load(&error));
+    CHECK(store.mergeRoomDirectory(body, &error));
+    CHECK(store.mergePeerDirectory(peerBody, &error));
+    CHECK(store.saveDiscoveryCache());
+    Store restored;
+    CHECK(restored.load(&error));
+    const auto restoredCache = restored.discoveryCacheSnapshot();
+    CHECK(restoredCache.rooms.size() == 1);
+    CHECK(restoredCache.rooms[0].room_id == "team-room_1");
+    CHECK(restoredCache.peers.size() == 1);
+    CHECK(restoredCache.peers[0].trust == DiscoveryTrust::Pending);
 }
 
 static void testJson() {
@@ -359,6 +470,7 @@ static void testTwoNodes() {
 }
 
 int main() {
+    testRoomDirectoryAndDiscoveryCache();
     testIceStun();
     testIpv4Policy();
     testJson();
