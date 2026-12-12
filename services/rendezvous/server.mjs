@@ -36,6 +36,7 @@ export function createRendezvousServer({ token, host = "0.0.0.0", port = 8080,
   }
 
   const rooms = new Map();
+  const directoryRooms = new Map();
   const sockets = new Set();
   const safeTurnUrls = Array.isArray(turnUrls) ? turnUrls.filter(url =>
     typeof url === "string" && /^(turn|turns):[^\s]+$/i.test(url)) : [];
@@ -74,16 +75,75 @@ export function createRendezvousServer({ token, host = "0.0.0.0", port = 8080,
         res.end(JSON.stringify({ error: "unauthorized" }));
         return;
       }
-      const directory = [...rooms.entries()]
-        .filter(([, room]) => room.discoverable === true && room.size > 0)
-        .map(([name, room]) => ({
+      const now = Date.now();
+      const directoryById = new Map();
+      for (const [name, room] of rooms.entries()) {
+        if (room.discoverable === true && room.size > 0) {
+          directoryById.set(name, { room: name, peerCount: room.size, updatedAt: room.updatedAt ?? now });
+        }
+      }
+      for (const [name, members] of directoryRooms.entries()) {
+        for (const [clientId, expiresAt] of members.entries()) {
+          if (expiresAt <= now) members.delete(clientId);
+        }
+        if (members.size === 0) { directoryRooms.delete(name); continue; }
+        const current = directoryById.get(name);
+        directoryById.set(name, {
           room: name,
-          peerCount: room.size,
-          updatedAt: room.updatedAt ?? Date.now()
-        }))
-        .sort((a, b) => a.room.localeCompare(b.room));
+          peerCount: Math.min(MAX_ROOM_PEERS, (current?.peerCount ?? 0) + members.size),
+          updatedAt: now
+        });
+      }
+      const directory = [...directoryById.values()].sort((a, b) => a.room.localeCompare(b.room));
       res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
       res.end(JSON.stringify({ version: 1, rooms: directory }));
+      return;
+    }
+
+    if (req.method === "POST" && req.url === "/v1/discovery/rooms") {
+      const authorization = req.headers.authorization ?? "";
+      const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+      if (!equalSecret(supplied, token)) {
+        res.writeHead(401, { "content-type": "application/json", "cache-control": "no-store" });
+        res.end(JSON.stringify({ error: "unauthorized" }));
+        return;
+      }
+      let body;
+      try { body = await readJsonBody(req); }
+      catch (error) {
+        res.writeHead(error.message === "request_too_large" ? 413 : 400,
+          { "content-type": "application/json", "cache-control": "no-store" });
+        res.end(JSON.stringify({ error: error.message === "request_too_large" ? "request_too_large" : "invalid_json" }));
+        return;
+      }
+      if (!body || !ID.test(body.room ?? "") || !ID.test(body.clientId ?? "") ||
+          typeof body.discoverable !== "boolean") {
+        res.writeHead(400, { "content-type": "application/json", "cache-control": "no-store" });
+        res.end(JSON.stringify({ error: "invalid_room_registration" }));
+        return;
+      }
+      const now = Date.now();
+      let expiresAt = 0;
+      if (body.discoverable) {
+        let members = directoryRooms.get(body.room);
+        if (!members) { members = new Map(); directoryRooms.set(body.room, members); }
+        for (const [clientId, expiry] of members.entries()) if (expiry <= now) members.delete(clientId);
+        if (!members.has(body.clientId) && members.size >= MAX_ROOM_PEERS) {
+          res.writeHead(409, { "content-type": "application/json", "cache-control": "no-store" });
+          res.end(JSON.stringify({ error: "room_full" }));
+          return;
+        }
+        expiresAt = now + 120000;
+        members.set(body.clientId, expiresAt);
+      } else {
+        const members = directoryRooms.get(body.room);
+        if (members) {
+          members.delete(body.clientId);
+          if (members.size === 0) directoryRooms.delete(body.room);
+        }
+      }
+      res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+      res.end(JSON.stringify({ ok: true, room: body.room, expiresAt }));
       return;
     }
 
