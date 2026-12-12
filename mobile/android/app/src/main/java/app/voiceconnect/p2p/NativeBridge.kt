@@ -10,5 +10,6 @@ object NativeBridge {
     @JvmStatic external fun callPeer(handle: Long, guid: String): Boolean
     @JvmStatic external fun endCall(handle: Long)
     @JvmStatic external fun setAvatar(handle: Long, base64Png: String): Boolean
+    @JvmStatic external fun threadMessages(handle: Long, guid: String): String
     @JvmStatic external fun lastError(): String
 }
