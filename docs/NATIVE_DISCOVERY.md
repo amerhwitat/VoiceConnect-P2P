@@ -10,8 +10,8 @@ The module ships disabled-by-consent HTTPS endpoint definitions for `https://api
 Configure an HTTPS directory endpoint whose response is a JSON object:
 ```json
 {
-  "peers": [{"id":"stable-peer-id","nickname":"Peer","address":"198.51.100.10","port":43100,"room_id":"optional-room-id","expires_at":1790000000}],
-  "rooms": [{"id":"room-id","name":"Public room","host_id":"stable-peer-id","host_address":"198.51.100.10","port":43110,"members":2,"max_members":16,"expires_at":1790000000}]
+  "peers": [{"id":"stable-peer-id","nickname":"Peer","address":"1.1.1.1","port":43100,"room_id":"optional-room-id","expires_at":1790000000}],
+  "rooms": [{"id":"room-id","name":"Public room","host_id":"stable-peer-id","host_address":"1.1.1.1","port":43110,"members":2,"max_members":16,"expires_at":1790000000}]
 }
 ```
 The module validates identifiers, address syntax, global-routability, port ranges, room capacity, payload size and record expiry. Directory responses are capped at 1 MiB; record TTL is capped at seven days. Directory servers must independently authenticate publishers, rate-limit updates and prevent impersonation. Client-side parsing is not a substitute for signed directory records or server-side authorization.

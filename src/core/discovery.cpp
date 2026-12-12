@@ -355,8 +355,10 @@ Json DiscoveryModule::modelContext() const {
         j.set("members",r.members); j.set("capacity",r.max_members); rooms.push(j);
     }
     ctx.set("rooms",rooms);
-    if (config_.include_public_ip_in_model_context && !public_ips_.empty())
+    if (config_.consent_public_ip && config_.include_public_ip_in_model_context && !public_ips_.empty()) {
+        ctx.set("public_ip",public_ips_.back().address);
         ctx.set("public_ip_family",public_ips_.back().family);
+    }
     return ctx;
 }
 
