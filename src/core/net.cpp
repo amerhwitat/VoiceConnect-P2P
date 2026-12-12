@@ -468,6 +468,9 @@ bool isIpv6Literal(const std::string& s) {
 }
 
 std::vector<std::string> resolveHost(const std::string& host, uint16_t port, bool preferIpv4) {
+    // getaddrinfo on Windows requires Winsock initialization even when callers
+    // only perform DNS resolution and have not created a socket yet.
+    netInit();
     std::vector<std::string> v4, v6;
     if (host.empty()) return v4;
     if (isIpv4Literal(host)) {
