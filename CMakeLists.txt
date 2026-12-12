@@ -37,7 +37,6 @@ add_library(voiceconnect_core
     src/core/crypto.cpp
     third_party/monocypher/monocypher.c
     third_party/monocypher/monocypher-ed25519.c
-    src/core/ice_transport.cpp
     src/core/json.cpp
     src/core/net.cpp
     src/core/protocol.cpp
@@ -54,6 +53,7 @@ target_compile_features(voiceconnect_core PUBLIC cxx_std_17)
 set_target_properties(voiceconnect_core PROPERTIES CXX_EXTENSIONS OFF)
 target_link_libraries(voiceconnect_core PUBLIC Threads::Threads)
 if(VOICECONNECT_USE_LIBJUICE)
+    target_sources(voiceconnect_core PRIVATE src/core/ice_transport.cpp)
     target_link_libraries(voiceconnect_core PUBLIC LibJuice::LibJuiceStatic)
     target_compile_definitions(voiceconnect_core PUBLIC VOICECONNECT_HAS_LIBJUICE=1)
 endif()
