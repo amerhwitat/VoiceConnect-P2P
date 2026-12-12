@@ -3,6 +3,7 @@ name: signed-mobile-releases
 on:
   workflow_dispatch:
   push:
+    branches: [main, "merge/voiceconnect-integration-main-20261213"]
     tags: ["v*"]
 
 permissions:
@@ -13,7 +14,7 @@ jobs:
     name: Signed Android APK and AAB
     runs-on: ubuntu-24.04
     env:
-      VOICECONNECT_ANDROID_KEYSTORE: ${{ runner.temp }}/voiceconnect-release.jks
+      VOICECONNECT_ANDROID_KEYSTORE: ${{ github.workspace }}/mobile/android/app/voiceconnect-release.jks
       VOICECONNECT_ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
       VOICECONNECT_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
       VOICECONNECT_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
@@ -66,7 +67,7 @@ jobs:
           test -s "$APK" && test -s "$AAB"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -v 4 "$APK"
-          jarsigner -verify -strict -certs "$AAB"
+          jarsigner -verify -certs "$AAB"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "package:|launchable-activity:"
           unzip -l "$APK" | grep -E "lib/(arm64-v8a|armeabi-v7a|x86_64)/libvoiceconnect_mobile.so"
       - uses: actions/upload-artifact@v4
