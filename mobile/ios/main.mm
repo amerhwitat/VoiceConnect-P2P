@@ -307,7 +307,8 @@ static std::unique_ptr<vc::Engine> gEngine;
     if (!gEngine) return;
     const auto stats = gEngine->stats();
     const auto peers = gEngine->peers();
-    const auto& rooms = gEngine->store().discoveryCache().rooms;
+    const auto discoveryCache = gEngine->store().discoveryCacheSnapshot();
+    const auto& rooms = discoveryCache.rooms;
     self.statusLabel.text = [NSString stringWithFormat:@"%s · %d online / %d known · %zu rooms · %s",
         stats.conn_state.c_str(), stats.peers_online, stats.peers_known, rooms.size(), stats.local_ip.c_str()];
     std::ostringstream text;
@@ -320,7 +321,7 @@ static std::unique_ptr<vc::Engine> gEngine;
     for (const auto& room : rooms) text << room.room_id << " · " << room.peer_count << " peers\\n";
     if (rooms.empty()) text << "No directory rooms cached.\\n";
     text << "\\nINTERNET PEERS (PENDING APPROVAL)\\n";
-    for (const auto& peer : gEngine->store().discoveryCache().peers) {
+    for (const auto& peer : discoveryCache.peers) {
         if (peer.source != "authenticated-rendezvous") continue;
         text << peer.display_name << " · " << peer.peer_id << " · Pending; identity not verified\\n";
     }
