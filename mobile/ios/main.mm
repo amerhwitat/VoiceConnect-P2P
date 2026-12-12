@@ -69,6 +69,7 @@ static std::unique_ptr<vc::Engine> gEngine;
     self.avatarButton = [self button:@"🎙️" action:@selector(chooseAvatar)];
     [actions addArrangedSubview:self.avatarButton];
     [actions addArrangedSubview:[self button:@"Discover" action:@selector(discoverPeers)]];
+    [actions addArrangedSubview:[self button:@"Group chat" action:@selector(showGroupChat)]];
     [actions addArrangedSubview:[self button:@"Choose peer / Call" action:@selector(choosePeer)]];
     [actions addArrangedSubview:[self button:@"Group call" action:@selector(groupCall)]];
     [actions addArrangedSubview:[self button:@"End call" action:@selector(endCall)]];
@@ -223,6 +224,12 @@ static std::unique_ptr<vc::Engine> gEngine;
     [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
     if (alert.popoverPresentationController) alert.popoverPresentationController.sourceView = self.view;
     [self presentViewController:alert animated:YES completion:nil];
+}
+
+- (void)showGroupChat {
+    self.selectedGuid = @"";
+    self.selectedAvatarView.image = nil;
+    [self refreshPeers];
 }
 
 - (void)groupCall {
