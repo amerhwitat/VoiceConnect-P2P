@@ -14,10 +14,10 @@ jobs:
       fail-fast: false
       matrix:
         target:
-          - name: ios-device-arm64
+          - name: ios-core-device-arm64
             sysroot: iphoneos
             arch: arm64
-          - name: ios-simulator-arm64
+          - name: ios-core-simulator-arm64
             sysroot: iphonesimulator
             arch: arm64
     name: ${{ matrix.target.name }}

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+<title id="title">VoiceConnect P2P</title><desc id="desc">A connected voice waveform inside a rounded blue communication shield.</desc>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#123d78"/><stop offset="1" stop-color="#071a38"/></linearGradient><linearGradient id="wave" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#71e3ff"/><stop offset="1" stop-color="#a8a2ff"/></linearGradient></defs>
+<rect x="18" y="18" width="476" height="476" rx="112" fill="url(#bg)"/><path d="M256 68 405 126v112c0 104-62 164-149 207-87-43-149-103-149-207V126z" fill="none" stroke="#8bdcff" stroke-width="13" opacity=".8"/>
+<path d="M125 259h49l25-68 42 132 42-172 42 172 27-94 20 30h36" fill="none" stroke="url(#wave)" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="126" cy="259" r="10" fill="#fff"/><circle cx="386" cy="259" r="10" fill="#fff"/></svg>

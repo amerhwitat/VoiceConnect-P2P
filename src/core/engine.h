@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "audio.h"
+#include "discovery.h"
 #include "ice.h"
 #include "model.h"
 #include "net.h"
@@ -43,6 +44,13 @@ public:
     void shutdown();
 
     Store& store() { return store_; }
+    DiscoveryModule& discovery() { return discovery_; }
+    const DiscoveryModule& discovery() const { return discovery_; }
+    // Privacy-minimized observation payload for the smart-model inference adapter.
+    Json smartDiscoveryContext() const { return discovery_.modelContext(); }
+    bool saveDiscoverySnapshot(const std::string& path, std::string* error = nullptr) const {
+        return discovery_.save(path, error);
+    }
     Settings settings() const;
     void applySettings(const Settings& s);  // persists and rebinds sockets/audio
 
@@ -72,6 +80,7 @@ public:
     bool joinLobbyByHost(const std::string& guid);
     void leaveLobby();
     bool callPeer(const std::string& guid);
+    bool callGroup();
     void endCall();
     void setMuted(bool m);
     void setDeafened(bool d) { deafened_.store(d); }
@@ -130,6 +139,7 @@ private:
     void pushOutgoing(const std::string& text, const std::string& thread);
 
     Store store_;
+    DiscoveryModule discovery_;
     AudioEngine audio_;
     IceAgent ice_;
     mutable std::mutex settings_mutex_;
