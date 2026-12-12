@@ -79,6 +79,7 @@ DiscoveredPeer DiscoveredPeer::fromJson(const Json& j) {
 Json DiscoveredRoom::toJson() const {
     Json j = Json::object();
     j.set("roomId", room_id);
+    j.set("source", "authenticated-rendezvous");
     j.set("peerCount", peer_count);
     j.set("updatedAt", updated_at);
     j.set("lastSeenAt", last_seen_at);
