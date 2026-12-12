@@ -413,6 +413,7 @@ static void testTwoNodes() {
         if (item.peer_id == discoveredGuid) {
             cachedPeer = true;
             CHECK(item.trust == DiscoveryTrust::Pending);
+            CHECK(item.source == "configured-peer");
             CHECK(item.expires_at > static_cast<int64_t>(nowMs()));
         }
     }
