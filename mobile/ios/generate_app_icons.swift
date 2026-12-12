@@ -27,7 +27,7 @@ let entries: [(String, Int, String, String, String)] = [
 
 func render(_ size: Int) -> Data {
     let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: size, pixelsHigh: size,
-        bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+        bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: false, isPlanar: false,
         colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
     NSGraphicsContext.saveGraphicsState()
     let context = NSGraphicsContext(bitmapImageRep: rep)!
@@ -35,8 +35,7 @@ func render(_ size: Int) -> Data {
     let scale = CGFloat(size)
     let rect = NSRect(x: 0, y: 0, width: scale, height: scale)
     NSColor(calibratedRed: 0.043, green: 0.137, blue: 0.282, alpha: 1).setFill()
-    NSBezierPath(roundedRect: rect.insetBy(dx: scale * 0.035, dy: scale * 0.035),
-        xRadius: scale * 0.22, yRadius: scale * 0.22).fill()
+    NSBezierPath(rect: rect).fill()
 
     let shield = NSBezierPath()
     shield.move(to: NSPoint(x: scale*0.5, y: scale*0.88))
