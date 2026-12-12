@@ -39,6 +39,7 @@ export function createRendezvousServer({ token, host = "0.0.0.0", port = 8080,
 
   const rooms = new Map();
   const directoryRooms = new Map();
+  const directoryPeers = new Map();
   const sockets = new Set();
   const signalingTickets = new Map();
   const signalPeers = new Map();
@@ -73,6 +74,28 @@ export function createRendezvousServer({ token, host = "0.0.0.0", port = 8080,
       res.end(JSON.stringify({ status: "ok", rooms: rooms.size, connectedPeers: sockets.size }));
       return;
     }
+
+    if (req.method === "GET" && req.url === "/v1/discovery/peers") {
+      const authorization = req.headers.authorization ?? "";
+      const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+      if (!equalSecret(supplied, token)) {
+        res.writeHead(401, { "content-type": "application/json", "cache-control": "no-store" });
+        res.end(JSON.stringify({ error: "unauthorized" }));
+        return;
+      }
+      const now = Date.now();
+      for (const [peerId, peer] of directoryPeers.entries()) {
+        if (peer.expiresAt <= now) directoryPeers.delete(peerId);
+      }
+      const peers = [...directoryPeers.values()]
+        .map(peer => ({ peerId: peer.peerId, displayName: peer.displayName,
+          lastSeenAt: peer.lastSeenAt, expiresAt: peer.expiresAt }))
+        .sort((a, b) => a.peerId.localeCompare(b.peerId));
+      res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+      res.end(JSON.stringify({ version: 1, peers }));
+      return;
+    }
+
     if (req.method === "GET" && req.url === "/v1/discovery/rooms") {
       const authorization = req.headers.authorization ?? "";
       const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
@@ -103,6 +126,56 @@ export function createRendezvousServer({ token, host = "0.0.0.0", port = 8080,
       const directory = [...directoryById.values()].sort((a, b) => a.room.localeCompare(b.room));
       res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
       res.end(JSON.stringify({ version: 1, rooms: directory }));
+      return;
+    }
+
+
+    if (req.method === "POST" && req.url === "/v1/discovery/peers") {
+      const authorization = req.headers.authorization ?? "";
+      const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+      if (!equalSecret(supplied, token)) {
+        res.writeHead(401, { "content-type": "application/json", "cache-control": "no-store" });
+        res.end(JSON.stringify({ error: "unauthorized" }));
+        return;
+      }
+      let body;
+      try { body = await readJsonBody(req); }
+      catch (error) {
+        res.writeHead(error.message === "request_too_large" ? 413 : 400,
+          { "content-type": "application/json", "cache-control": "no-store" });
+        res.end(JSON.stringify({ error: error.message === "request_too_large" ? "request_too_large" : "invalid_json" }));
+        return;
+      }
+      if (!body || !ID.test(body.peerId ?? "") || body.peerId !== body.clientId ||
+          typeof body.discoverable !== "boolean" ||
+          (body.displayName !== undefined && (typeof body.displayName !== "string" || body.displayName.length > 128))) {
+        res.writeHead(400, { "content-type": "application/json", "cache-control": "no-store" });
+        res.end(JSON.stringify({ error: "invalid_peer_registration" }));
+        return;
+      }
+      const now = Date.now();
+      let expiresAt = 0;
+      if (body.discoverable) {
+        if (!directoryPeers.has(body.peerId) && directoryPeers.size >= 10000) {
+          for (const [peerId, peer] of directoryPeers.entries()) if (peer.expiresAt <= now) directoryPeers.delete(peerId);
+        }
+        if (!directoryPeers.has(body.peerId) && directoryPeers.size >= 10000) {
+          res.writeHead(429, { "content-type": "application/json", "cache-control": "no-store" });
+          res.end(JSON.stringify({ error: "peer_directory_capacity" }));
+          return;
+        }
+        expiresAt = now + 120000;
+        directoryPeers.set(body.peerId, {
+          peerId: body.peerId,
+          displayName: (body.displayName || body.peerId).trim().slice(0, 128),
+          lastSeenAt: now,
+          expiresAt
+        });
+      } else {
+        directoryPeers.delete(body.peerId);
+      }
+      res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+      res.end(JSON.stringify({ ok: true, peerId: body.peerId, expiresAt }));
       return;
     }
 
