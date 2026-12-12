@@ -225,8 +225,9 @@ export function createRendezvousServer({ token, host = "0.0.0.0", port = 8080,
 
   const wss = new WebSocketServer({
     noServer: true,
-    maxPayload: 16 * 1024,
-    perMessageDeflate: false
+    maxPayload: 128 * 1024,
+    perMessageDeflate: false,
+    handleProtocols: protocols => protocols.has("chm-vc-signal-1") ? "chm-vc-signal-1" : false
   });
 
   function leave(ws, announce = true) {
@@ -268,7 +269,7 @@ export function createRendezvousServer({ token, host = "0.0.0.0", port = 8080,
       signalingTickets.delete(ticket);
       if (!ticketRecord || ticketRecord.expiresAt <= Date.now() ||
           !offeredProtocols.includes("chm-vc-signal-1")) {
-        socket.write("HTTP/1.1 401 Unauthorized\\r\\nConnection: close\\r\\n\\r\\n");
+        socket.write("HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n");
         socket.destroy();
         return;
       }
