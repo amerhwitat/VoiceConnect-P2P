@@ -14,18 +14,29 @@ function equalSecret(actual, expected) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+async function readJsonBody(req, limit = 4096) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > limit) throw new Error("request_too_large");
+    chunks.push(chunk);
+  }
+  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+}
+
 function send(ws, value) {
   if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(value));
 }
 
-export function createRendezvousServer({ token, host = "0.0.0.0", port = 8080 } = {}) {
+export function createRendezvousServer({ token, host = "0.0.0.0", port = 8080,\n  turnSharedSecret = "", turnUrls = [], turnCredentialTtlSeconds = 600 } = {}) {
   if (!token || Buffer.byteLength(token) < 32) {
     throw new Error("RENDEZVOUS_TOKEN must contain at least 32 bytes");
   }
 
   const rooms = new Map();
   const sockets = new Set();
-  const server = http.createServer((req, res) => {
+  const safeTurnUrls = Array.isArray(turnUrls) ? turnUrls.filter(url =>\n    typeof url === "string" && /^(turn|turns):[^\\s]+$/i.test(url)) : [];\n  const turnTtl = Math.max(60, Math.min(3600, Number(turnCredentialTtlSeconds) || 600));\n  const server = http.createServer(async (req, res) => {
     if (req.method === "GET" && req.url === "/healthz") {
       res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
       res.end(JSON.stringify({ status: "ok", rooms: rooms.size, connectedPeers: sockets.size }));
@@ -49,6 +60,43 @@ export function createRendezvousServer({ token, host = "0.0.0.0", port = 8080 } 
         .sort((a, b) => a.room.localeCompare(b.room));
       res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
       res.end(JSON.stringify({ version: 1, rooms: directory }));
+      return;
+    }
+
+    if (req.method === "POST" && req.url === "/v1/turn-credentials") {
+      const authorization = req.headers.authorization ?? "";
+      const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+      if (!equalSecret(supplied, token)) {
+        res.writeHead(401, { "content-type": "application/json", "cache-control": "no-store" });
+        res.end(JSON.stringify({ error: "unauthorized" }));
+        return;
+      }
+      if (Buffer.byteLength(turnSharedSecret) < 32 || safeTurnUrls.length === 0) {
+        res.writeHead(503, { "content-type": "application/json", "cache-control": "no-store" });
+        res.end(JSON.stringify({ error: "turn_unavailable" }));
+        return;
+      }
+      let body;
+      try { body = await readJsonBody(req); }
+      catch (error) {
+        res.writeHead(error.message === "request_too_large" ? 413 : 400,
+          { "content-type": "application/json", "cache-control": "no-store" });
+        res.end(JSON.stringify({ error: error.message === "request_too_large" ? "request_too_large" : "invalid_json" }));
+        return;
+      }
+      if (!body || !ID.test(body.clientId ?? "")) {
+        res.writeHead(400, { "content-type": "application/json", "cache-control": "no-store" });
+        res.end(JSON.stringify({ error: "invalid_client_id" }));
+        return;
+      }
+      const expiresAt = Math.floor(Date.now() / 1000) + turnTtl;
+      const username = expiresAt + ":" + body.clientId;
+      const credential = crypto.createHmac("sha1", turnSharedSecret).update(username).digest("base64");
+      res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+      res.end(JSON.stringify({
+        expiresAt,
+        iceServers: [{ urls: safeTurnUrls, username, credential }]
+      }));
       return;
     }
     res.writeHead(404, { "content-type": "application/json", "cache-control": "no-store" });
@@ -197,7 +245,7 @@ export function createRendezvousServer({ token, host = "0.0.0.0", port = 8080 } 
 if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
   const token = process.env.RENDEZVOUS_TOKEN;
   const port = Number(process.env.PORT ?? 8080);
-  const app = createRendezvousServer({ token, port });
+  const turnUrls = (process.env.TURN_URLS ?? "").split(",").map(value => value.trim()).filter(Boolean);\n  const app = createRendezvousServer({ token, port,\n    turnSharedSecret: process.env.TURN_SHARED_SECRET ?? "", turnUrls });
   await app.listen();
   process.stdout.write("VoiceConnect rendezvous listening on " + port + "\n");
   const stop = async () => { await app.close(); process.exit(0); };
