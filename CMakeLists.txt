@@ -34,6 +34,9 @@ add_library(voiceconnect_core
     src/core/discovery.cpp
     src/core/ice.cpp
     src/core/ice_checklist.cpp
+    src/core/crypto.cpp
+    third_party/monocypher/monocypher.c
+    third_party/monocypher/monocypher-ed25519.c
     src/core/ice_transport.cpp
     src/core/json.cpp
     src/core/net.cpp
@@ -46,7 +49,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
     set_source_files_properties(src/core/audio.cpp PROPERTIES LANGUAGE OBJCXX)
 endif()
 
-target_include_directories(voiceconnect_core PUBLIC src/core PRIVATE third_party)
+target_include_directories(voiceconnect_core PUBLIC src/core PRIVATE third_party third_party/monocypher)
 target_compile_features(voiceconnect_core PUBLIC cxx_std_17)
 set_target_properties(voiceconnect_core PROPERTIES CXX_EXTENSIONS OFF)
 target_link_libraries(voiceconnect_core PUBLIC Threads::Threads)
@@ -59,7 +62,7 @@ set_target_properties(voiceconnect_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 if(ANDROID)
     target_link_libraries(voiceconnect_core PUBLIC android log OpenSLES aaudio ${CMAKE_DL_LIBS} m)
 elseif(WIN32)
-    target_link_libraries(voiceconnect_core PUBLIC ws2_32 iphlpapi ole32)
+    target_link_libraries(voiceconnect_core PUBLIC ws2_32 iphlpapi ole32 bcrypt)
 elseif(APPLE)
     if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
         target_link_libraries(voiceconnect_core PUBLIC
