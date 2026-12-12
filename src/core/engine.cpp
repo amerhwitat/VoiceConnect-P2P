@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cctype>
 #include <cstring>
 #include <random>
 
@@ -937,25 +938,66 @@ void Engine::requestAvatarIfNeeded(const std::string& guid, const Peer& peer) {
 }
 
 void Engine::mergePeer(const Peer& p) {
-    std::lock_guard<std::mutex> lock(mutex_);
-    auto it = peers_.find(p.guid);
-    if (it == peers_.end()) {
-        if (peers_.size() >= 512) return;
-        Peer fresh = p;
-        if (fresh.nickname.empty()) fresh.nickname = "Peer";
-        peers_[p.guid] = fresh;
-        return;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        auto it = peers_.find(p.guid);
+        if (it == peers_.end()) {
+            if (peers_.size() >= 512) return;
+            Peer fresh = p;
+            if (fresh.nickname.empty()) fresh.nickname = "Peer";
+            peers_[p.guid] = fresh;
+        } else {
+            Peer& e = it->second;
+            e.ip = p.ip;
+            if (!p.nickname.empty()) e.nickname = p.nickname;
+            if (p.voice_port) e.voice_port = p.voice_port;
+            if (p.presence_port) e.presence_port = p.presence_port;
+            e.lobby_id = p.lobby_id;
+            e.online = true;
+            e.last_seen_ms = nowMs();
+            e.contact = p.contact || store_.findContact(e.guid) != nullptr;
+            if (!p.avatar_b64.empty()) e.avatar_b64 = p.avatar_b64;
+        }
     }
-    Peer& e = it->second;
-    e.ip = p.ip;
-    if (!p.nickname.empty()) e.nickname = p.nickname;
-    if (p.voice_port) e.voice_port = p.voice_port;
-    if (p.presence_port) e.presence_port = p.presence_port;
-    e.lobby_id = p.lobby_id;
-    e.online = true;
-    e.last_seen_ms = nowMs();
-    e.contact = p.contact || store_.findContact(e.guid) != nullptr;
-    if (!p.avatar_b64.empty()) e.avatar_b64 = p.avatar_b64;
+
+    // Persist a bounded, expiring peer hint alongside the existing contacts store.
+    // A discovered GUID is not an authenticated identity; every new record remains Pending.
+    if (p.guid.empty() || p.guid.size() > 64) return;
+    for (unsigned char ch : p.guid) {
+        if (!(std::isalnum(ch) || ch == '-' || ch == '_' || ch == '.')) return;
+    }
+    const int64_t now = static_cast<int64_t>(nowMs());
+    std::lock_guard<std::mutex> cacheLock(discovery_mutex_);
+    auto& cache = store_.discoveryCache();
+    auto it = std::find_if(cache.peers.begin(), cache.peers.end(),
+        [&](const DiscoveredPeer& item) { return item.peer_id == p.guid; });
+    bool changed = false;
+    if (it == cache.peers.end()) {
+        if (cache.peers.size() >= 8192) {
+            auto oldest = std::min_element(cache.peers.begin(), cache.peers.end(),
+                [](const DiscoveredPeer& a, const DiscoveredPeer& b) { return a.last_seen_at < b.last_seen_at; });
+            if (oldest != cache.peers.end()) cache.peers.erase(oldest);
+        }
+        DiscoveredPeer item;
+        item.peer_id = p.guid;
+        item.display_name = p.nickname;
+        item.endpoint = p.ip + ":" + std::to_string(p.presence_port);
+        item.source = p.contact ? "configured-peer" : "lan";
+        item.trust = DiscoveryTrust::Pending;
+        item.last_seen_at = now;
+        item.expires_at = now + 7LL * 24 * 60 * 60 * 1000;
+        cache.peers.push_back(std::move(item));
+        changed = true;
+    } else if (now - it->last_seen_at >= 60000 || it->endpoint != p.ip + ":" + std::to_string(p.presence_port)) {
+        it->display_name = p.nickname.empty() ? it->display_name : p.nickname;
+        it->endpoint = p.ip + ":" + std::to_string(p.presence_port);
+        it->source = p.contact ? "configured-peer" : "lan";
+        it->last_seen_at = now;
+        it->expires_at = now + 7LL * 24 * 60 * 60 * 1000;
+        changed = true;
+    }
+    if (changed && !store_.saveDiscoveryCache())
+        addLog("warn", "Could not persist peer discovery cache");
 }
 
 void Engine::sendText(const std::string& text, const std::string& targetGuid) {
