@@ -65,8 +65,12 @@ Set `RENDEZVOUS_ALLOWED_ORIGINS` to a comma-separated allowlist of exact HTTPS o
 
 Authenticated clients may publish or withdraw a discoverable room with `POST /v1/discovery/rooms` and JSON `{room, clientId, discoverable}`. A positive publication creates a 120-second lease; clients must explicitly renew before expiry. Setting `discoverable:false` withdraws that client from the room. The directory returns room IDs and a bounded participant count only; it does not disclose client IDs or network addresses. Publication is opt-in and is not an invitation to connect automatically.
 
-## Client protocol compatibility boundary
+## Browser signaling and protocol compatibility
 
-The HTTP room-directory and TURN-credential endpoints are usable by browser clients with the configured CORS allowlist. The WebSocket `/signal` endpoint in this service currently uses a bearer-authenticated `join/offer/answer/candidate` message envelope. It is **not** the Aurora shell's `chm-vc-signal-1` `hello/offer/answer/ice/chat/smart-model` protocol, and browser WebSocket APIs cannot attach the current custom Authorization header. Do not configure Aurora's `signaling.url` to this service until a compatible, short-lived WebSocket-ticket bridge is implemented. Keep the existing separately provisioned signaling endpoint for media calls.
+The HTTP room-directory, TURN-credential and signaling-ticket endpoints are usable by browser clients with the configured exact-origin CORS allowlist. Browser clients first call `POST /v1/signaling-ticket` over HTTPS with the bearer token and their client ID. The service returns a single-use ticket with a short expiry (default 30 seconds). The browser then opens `wss://<host>/signal` with subprotocols `chm-vc-signal-1` and `vc-ticket.<ticket>`. The server consumes the ticket during upgrade and echoes only the base subprotocol, not the ticket.
 
-The REST room directory lists and publishes room metadata; it does not itself create a WebRTC peer connection, authorize a room join, or deliver media. Room discovery and TURN credential retrieval are therefore separate from peer signaling and media acceptance.
+The ticket is bound to the client ID supplied over the authenticated HTTPS request. The first WebSocket message must be a matching `hello`; the service relays bounded `offer`, `answer`, `ice`, `chat`, `smart-model` and `bye` messages to the declared target peer. Messages are not accepted from a different claimed sender ID. Browser WebSocket upgrades are origin-allowlisted. Native clients can continue using the bearer-authenticated `join/offer/answer/candidate` envelope.
+
+This provides server-authenticated client sessions and peer-ID binding, but it is **not** cryptographic proof of a peer's long-term identity. Keep the application's separate trusted-peer approval and identity-verification policy; never auto-approve a peer merely because its client ID was accepted.
+
+The REST room directory lists and publishes metadata leases. It does not itself create group membership or deliver media. The WebSocket relay is for direct peer signaling; media remains end-to-end WebRTC.
