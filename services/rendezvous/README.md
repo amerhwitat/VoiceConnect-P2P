@@ -49,3 +49,10 @@ revocation and abuse monitoring before public multi-tenant use.
   this protocol. This server is a deployable integration target, not a claim of
   internet-wide discovery until clients are updated and an instance is deployed.
 - Health endpoint exposes only aggregate room/connection counts.
+
+
+## TURN REST credentials
+
+When a coturn deployment is configured, set `TURN_SHARED_SECRET` and comma-separated `TURN_URLS` in the rendezvous service environment. The authenticated `POST /v1/turn-credentials` endpoint accepts a bounded JSON `clientId` and returns a short-lived ICE server credential object. Credentials are generated using coturn REST HMAC-SHA1 and are not cached or logged. If TURN is not configured, the endpoint returns `503 turn_unavailable`.
+
+The shared secret must match the coturn `--static-auth-secret` value and must never be sent to clients. See `services/turn/README.md` for the deployment template. This server endpoint does not itself prove ICE checks, nomination or relay media.
