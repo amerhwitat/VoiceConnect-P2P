@@ -1170,13 +1170,14 @@ bool Engine::callGroup() {
             targets.push_back(entry.first);
         }
     }
-    bool started = false;
-    for (const auto& guid : targets) started = callPeer(guid) || started;
+    size_t startedCount = 0;
+    for (const auto& guid : targets) if (callPeer(guid)) ++startedCount;
+    const bool started = startedCount != 0;
     if (!started) {
         std::lock_guard<std::mutex> lock(mutex_);
         last_error_ = "no reachable peers available for group call";
     } else {
-        addLog("call", "Group call started with " + std::to_string(targets.size()) + " peer(s)");
+        addLog("call", "Group call started with " + std::to_string(startedCount) + " peer(s)");
     }
     return started;
 }
