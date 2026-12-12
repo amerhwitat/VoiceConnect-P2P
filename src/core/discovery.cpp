@@ -324,4 +324,40 @@ bool RoomDirectoryClient::parseDirectory(const std::string& body,
     return true;
 }
 
+
+bool RoomDirectoryClient::parsePeerDirectory(const std::string& body,
+                                             std::vector<DiscoveredPeer>& peers,
+                                             std::string* error) {
+    if (body.size() > kMaxDirectoryBytes) {
+        if (error) *error = "peer directory response exceeds size limit";
+        return false;
+    }
+    std::string parseError;
+    Json root = Json::parse(body, &parseError);
+    if (!parseError.empty() || !root.isObject() || root.getInt("version", 0) != 1 ||
+        !root.has("peers") || !root["peers"].isArray() || root["peers"].size() > 10000) {
+        if (error) *error = "invalid peer directory response";
+        return false;
+    }
+    std::vector<DiscoveredPeer> parsed;
+    for (const auto& item : root["peers"].elements()) {
+        DiscoveredPeer peer;
+        peer.peer_id = item.getString("peerId");
+        peer.display_name = item.getString("displayName");
+        peer.source = "authenticated-rendezvous";
+        peer.trust = DiscoveryTrust::Pending;
+        peer.last_seen_at = positiveInt(item, "lastSeenAt");
+        peer.expires_at = positiveInt(item, "expiresAt");
+        if (!validId(peer.peer_id) || peer.display_name.size() > 128 ||
+            peer.last_seen_at <= 0 || peer.expires_at <= peer.last_seen_at) {
+            if (error) *error = "invalid peer directory entry";
+            return false;
+        }
+        parsed.push_back(std::move(peer));
+    }
+    peers.swap(parsed);
+    if (error) error->clear();
+    return true;
+}
+
 } // namespace vc
