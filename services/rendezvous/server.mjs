@@ -38,7 +38,7 @@ export function createRendezvousServer({ token, host = "0.0.0.0", port = 8080,
   const rooms = new Map();
   const sockets = new Set();
   const safeTurnUrls = Array.isArray(turnUrls) ? turnUrls.filter(url =>
-    typeof url === "string" && /^(turn|turns):[^\\s]+$/i.test(url)) : [];
+    typeof url === "string" && /^(turn|turns):[^\s]+$/i.test(url)) : [];
   const turnTtl = Math.max(60, Math.min(3600, Number(turnCredentialTtlSeconds) || 600));
   const corsOrigins = new Set(Array.isArray(allowedOrigins) ? allowedOrigins.filter(origin =>
     typeof origin === "string" && /^https:\/\/[^\s/]+$/.test(origin)) : []);
