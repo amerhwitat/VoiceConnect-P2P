@@ -5,6 +5,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.os.Bundle
@@ -14,6 +15,7 @@ import android.util.Base64
 import android.view.Gravity
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -147,7 +149,7 @@ class MainActivity : Activity() {
                 for (m in 0 until messages.length()) {
                     val item = messages.getJSONObject(m)
                     lines.append(if (item.optBoolean("outgoing")) "You: " else "Peer: ")
-                        .append(item.optString("text")).append("\\n")
+                        .append(item.optString("text")).append("\n")
                 }
                 chatHistory.text = if (lines.isEmpty()) "No messages in this conversation yet." else lines.toString()
             }
@@ -157,17 +159,34 @@ class MainActivity : Activity() {
                 val guid = peer.optString("guid")
                 val name = peer.optString("name", "Unknown peer")
                 val online = peer.optBoolean("online")
-                peerList.addView(TextView(this).apply {
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(8, 8, 8, 8)
+                }
+                val avatar = peer.optString("avatar")
+                val avatarView = ImageView(this)
+                val bitmap = if (avatar.isNotEmpty() && avatar.length < 2_000_000) {
+                    try {
+                        val bytes = Base64.decode(avatar, Base64.DEFAULT)
+                        BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                    } catch (_: Exception) { null }
+                } else null
+                if (bitmap != null) avatarView.setImageBitmap(bitmap)
+                else avatarView.setImageResource(android.R.drawable.sym_def_app_icon)
+                row.addView(avatarView, LinearLayout.LayoutParams(48, 48))
+                row.addView(TextView(this).apply {
                     text = (if (online) "●  " else "○  ") + name + if (guid == selectedGuid) "  ✓" else ""
                     textSize = 15f
                     setTextColor(if (guid == selectedGuid) 0xFF70C6FF.toInt() else 0xFFE5EDFA.toInt())
                     setPadding(12, 14, 12, 14)
-                    setOnClickListener {
-                        selectedGuid = guid
-                        status.text = if (online && NativeBridge.callPeer(engine, guid)) "Calling $name…" else "Selected $name"
-                        refresh()
-                    }
-                })
+                }, LinearLayout.LayoutParams(0, -2, 1f))
+                row.setOnClickListener {
+                    selectedGuid = guid
+                    status.text = if (online && NativeBridge.callPeer(engine, guid)) "Calling $name…" else "Selected $name"
+                    refresh()
+                }
+                peerList.addView(row)
             }
         } catch (e: Exception) { status.text = "Status refresh failed: " + e.message }
     }
