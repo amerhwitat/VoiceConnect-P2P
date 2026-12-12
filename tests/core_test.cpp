@@ -63,6 +63,14 @@ static void testIceTransportAdapter() {
     std::string local;
     std::string remote;
     CHECK(!transport.selectedCandidates(local, remote));
+
+    IceTransportConfig relayConfig;
+    relayConfig.stun_host = "stun.example.test";
+    relayConfig.turn_servers.push_back(
+        {"turn.example.test", 3478, "short-lived-user", "short-lived-password"});
+    IceTransport relayTransport(relayConfig);
+    CHECK(relayTransport.valid());
+    CHECK(relayTransport.state() == IceTransportState::Disconnected);
 }
 
 
