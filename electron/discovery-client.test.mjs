@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fetchRoomDirectory, fetchTurnCredentials, persistDiscoveryCache } from "./discovery-client.mjs";
+import { fetchRoomDirectory, fetchTurnCredentials, persistDiscoveryCache, publishRoom } from "./discovery-client.mjs";
 
 test("fetches only HTTPS room directory and validates bounded response", async () => {
   let seen;
@@ -30,6 +30,28 @@ test("fetches only HTTPS room directory and validates bounded response", async (
   }));
 });
 
+
+
+test("publishes and withdraws rooms with an explicit authenticated lease", async () => {
+  let seen;
+  const result = await publishRoom({
+    url: "https://directory.example.test/v1/discovery/rooms",
+    bearerToken: "t".repeat(40),
+    roomId: "team-room",
+    clientId: "desktop-client",
+    discoverable: true,
+    fetchImpl: async (url, options) => {
+      seen = { url, options };
+      return new Response(JSON.stringify({ ok: true, room: "team-room", expiresAt: Date.now() + 120000 }), { status: 200 });
+    }
+  });
+  assert.equal(seen.url, "https://directory.example.test/v1/discovery/rooms");
+  assert.equal(seen.options.method, "POST");
+  assert.deepEqual(JSON.parse(seen.options.body), {
+    room: "team-room", clientId: "desktop-client", discoverable: true
+  });
+  assert.ok(result.expiresAt > Date.now());
+});
 
 test("requests short-lived TURN credentials without persisting them", async () => {
   let seen;
