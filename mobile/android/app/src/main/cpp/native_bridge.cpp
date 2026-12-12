@@ -103,6 +103,32 @@ Java_app_voiceconnect_p2p_NativeBridge_endCall(JNIEnv*, jclass, jlong handle) {
     if (auto* e = engine(handle)) e->endCall();
 }
 
+extern "C" JNIEXPORT jboolean JNICALL
+Java_app_voiceconnect_p2p_NativeBridge_mergeRoomDirectory(JNIEnv* env, jclass, jlong handle, jstring responseJson) {
+    auto* e = engine(handle);
+    if (!e) {
+        g_last_error = "native engine is unavailable";
+        return JNI_FALSE;
+    }
+    std::string error;
+    const bool ok = e->store().mergeRoomDirectory(fromJString(env, responseJson), &error);
+    g_last_error = ok ? std::string() : error;
+    return ok ? JNI_TRUE : JNI_FALSE;
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_app_voiceconnect_p2p_NativeBridge_mergePeerDirectory(JNIEnv* env, jclass, jlong handle, jstring responseJson) {
+    auto* e = engine(handle);
+    if (!e) {
+        g_last_error = "native engine is unavailable";
+        return JNI_FALSE;
+    }
+    std::string error;
+    const bool ok = e->store().mergePeerDirectory(fromJString(env, responseJson), &error);
+    g_last_error = ok ? std::string() : error;
+    return ok ? JNI_TRUE : JNI_FALSE;
+}
+
 extern "C" JNIEXPORT jstring JNICALL
 Java_app_voiceconnect_p2p_NativeBridge_lastError(JNIEnv* env, jclass) {
     return env->NewStringUTF(g_last_error.c_str());
