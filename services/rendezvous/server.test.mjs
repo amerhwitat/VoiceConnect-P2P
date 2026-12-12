@@ -10,7 +10,10 @@ let address;
 const clients = [];
 
 test.before(async () => {
-  app = createRendezvousServer({ token: TOKEN, host: "127.0.0.1", port: 0,\n    turnSharedSecret: "turn-shared-secret-with-at-least-32-bytes",\n    turnUrls: ["turn:relay.example.test:3478?transport=udp", "turns:relay.example.test:5349?transport=tcp"],\n    allowedOrigins: ["https://aurora.example.test"] });
+  app = createRendezvousServer({ token: TOKEN, host: "127.0.0.1", port: 0,
+    turnSharedSecret: "turn-shared-secret-with-at-least-32-bytes",
+    turnUrls: ["turn:relay.example.test:3478?transport=udp", "turns:relay.example.test:5349?transport=tcp"],
+    allowedOrigins: ["https://aurora.example.test"] });
   address = await app.listen();
 });
 
