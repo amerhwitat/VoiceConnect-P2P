@@ -317,7 +317,7 @@ class MainActivity : Activity() {
                 for (i in 0 until internetPeers.length()) {
                     val peer = internetPeers.getJSONObject(i)
                     peerList.addView(TextView(this).apply {
-                        text = peer.optString("displayName") + "\\n" +
+                        text = peer.optString("displayName") + "\n" +
                             peer.optString("peerId") + " · Pending; identity not verified"
                         textSize = 13f
                         setTextColor(0xFFE5EDFA.toInt())
