@@ -10,7 +10,7 @@ let address;
 const clients = [];
 
 test.before(async () => {
-  app = createRendezvousServer({ token: TOKEN, host: "127.0.0.1", port: 0,\n    turnSharedSecret: "turn-shared-secret-with-at-least-32-bytes",\n    turnUrls: ["turn:relay.example.test:3478?transport=udp", "turns:relay.example.test:5349?transport=tcp"] });
+  app = createRendezvousServer({ token: TOKEN, host: "127.0.0.1", port: 0,\n    turnSharedSecret: "turn-shared-secret-with-at-least-32-bytes",\n    turnUrls: ["turn:relay.example.test:3478?transport=udp", "turns:relay.example.test:5349?transport=tcp"],\n    allowedOrigins: ["https://aurora.example.test"] });
   address = await app.listen();
 });
 
@@ -42,6 +42,26 @@ function nextMessage(ws) {
 
 test("requires a long authentication token", () => {
   assert.throws(() => createRendezvousServer({ token: "short" }), /at least 32 bytes/);
+});
+
+
+test("browser CORS preflight accepts only configured HTTPS origins", async () => {
+  const allowed = await fetch(`http://127.0.0.1:${address.port}/v1/discovery/rooms`, {
+    method: "OPTIONS",
+    headers: {
+      Origin: "https://aurora.example.test",
+      "Access-Control-Request-Method": "GET",
+      "Access-Control-Request-Headers": "authorization"
+    }
+  });
+  assert.equal(allowed.status, 204);
+  assert.equal(allowed.headers.get("access-control-allow-origin"), "https://aurora.example.test");
+
+  const denied = await fetch(`http://127.0.0.1:${address.port}/v1/discovery/rooms`, {
+    method: "OPTIONS",
+    headers: { Origin: "https://untrusted.example.test" }
+  });
+  assert.equal(denied.status, 403);
 });
 
 test("health endpoint reports service readiness", async () => {
