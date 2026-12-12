@@ -12,6 +12,7 @@ static std::unique_ptr<vc::Engine> gEngine;
 @interface VCViewController : UIViewController <UITextFieldDelegate>
 @property(nonatomic,strong) UILabel *statusLabel;
 @property(nonatomic,strong) UITextView *peerTextView;
+@property(nonatomic,strong) UITextView *chatTextView;
 @property(nonatomic,strong) UITextField *messageField;
 @property(nonatomic,strong) NSString *selectedGuid;
 @property(nonatomic,strong) UIButton *avatarButton;
@@ -85,6 +86,20 @@ static std::unique_ptr<vc::Engine> gEngine;
     self.peerTextView.layer.cornerRadius = 10;
     [self.peerTextView.heightAnchor constraintGreaterThanOrEqualToConstant:180].active = YES;
     [stack addArrangedSubview:self.peerTextView];
+
+    UILabel *chatHeading = [[UILabel alloc] init];
+    chatHeading.text = @"CONVERSATION";
+    chatHeading.textColor = [UIColor colorWithRed:0.40 green:0.76 blue:1 alpha:1];
+    chatHeading.font = [UIFont systemFontOfSize:12 weight:UIFontWeightBold];
+    [stack addArrangedSubview:chatHeading];
+    self.chatTextView = [[UITextView alloc] init];
+    self.chatTextView.editable = NO;
+    self.chatTextView.backgroundColor = [UIColor colorWithWhite:1 alpha:0.04];
+    self.chatTextView.textColor = UIColor.whiteColor;
+    self.chatTextView.font = [UIFont systemFontOfSize:13];
+    self.chatTextView.layer.cornerRadius = 10;
+    [self.chatTextView.heightAnchor constraintEqualToConstant:110].active = YES;
+    [stack addArrangedSubview:self.chatTextView];
 
     self.messageField = [[UITextField alloc] init];
     self.messageField.placeholder = @"Message selected peer";
@@ -185,6 +200,7 @@ static std::unique_ptr<vc::Engine> gEngine;
             } else {
                 weakSelf.statusLabel.text = [NSString stringWithFormat:@"Selected offline peer %@", name];
             }
+            [weakSelf refreshPeers];
         }]];
     }
     [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
@@ -218,6 +234,18 @@ static std::unique_ptr<vc::Engine> gEngine;
     }
     if (peers.empty()) text << "No peers discovered yet. Tap Discover to search your LAN/bootstrap peers.";
     self.peerTextView.text = [NSString stringWithUTF8String:text.str().c_str()];
+    if (self.selectedGuid.length > 0) {
+        std::ostringstream conversation;
+        const std::string thread = "dm:" + std::string(self.selectedGuid.UTF8String);
+        for (const auto& message : gEngine->threadMessages(thread)) {
+            conversation << (message.outgoing ? "You: " : "Peer: ") << message.text << "\\n";
+        }
+        self.chatTextView.text = conversation.str().empty()
+            ? @"No messages in this conversation yet."
+            : [NSString stringWithUTF8String:conversation.str().c_str()];
+    } else {
+        self.chatTextView.text = @"Choose a peer to view your conversation.";
+    }
 }
 
 - (BOOL)textFieldShouldReturn:(UITextField *)textField {
