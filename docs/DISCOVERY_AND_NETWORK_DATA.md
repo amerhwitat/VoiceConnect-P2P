@@ -8,6 +8,13 @@
 4. **Public address:** use configured STUN servers and the ICE server-reflexive candidate. Do not scrape arbitrary "what is my IP" websites. The public address is a transient connectivity observation, not a stable identity. Persist it only after a separate user opt-in and give it a short expiry.
 5. **Relays and proxies:** use only operator-configured, authenticated TURN services and user-configured HTTP CONNECT/SOCKS proxies. Do not crawl, harvest, test, or automatically route through unauthenticated open proxies or free VPN endpoints. They can observe or alter traffic, are frequently compromised, and are not a reliable media relay. HTTP(S) is for HTTPS/WSS signaling and diagnostics; arbitrary UDP voice media is not automatically tunnelled by HTTP.
 
+## Peer directory contract
+
+- `GET /v1/discovery/peers` lists only clients that explicitly published a 120-second lease.
+- `POST /v1/discovery/peers` publishes or withdraws the caller's peer ID; `peerId` must equal `clientId`.
+- Responses contain peer ID, display name and lease timestamps only. No public IP, local endpoint, ICE candidate, credentials or chat content is returned.
+- A discovered peer remains Pending. A peer ID is not cryptographic identity proof or consent to connect.
+
 ## Room directory contract
 
 `GET /v1/discovery/rooms` requires the same bearer authentication as the signaling service. A room appears only when at least one joining peer sets `discoverable: true` in its join message. A room created without that opt-in remains private. Responses are `Cache-Control: no-store` and contain only:
@@ -27,6 +34,13 @@ The companion schema is `discovery-cache.schema.json`. Store the cache separatel
 - Network observations are stored only after opt-in and expire quickly. Default IPv4; IPv6 remains opt-in.
 - Never write bearer tokens, TURN passwords, proxy credentials, private keys, SDP, ICE passwords, chat text, or raw peer identity/address data into model training inputs.
 - `modelFeatures` contains aggregate connection-success and latency buckets only. It is suitable as bounded RNN feature input; it is not an LLM and must not autonomously choose untrusted endpoints or initiate calls.
+
+## Signaling and TURN boundary
+
+- `POST /v1/signaling-ticket` returns a one-use ticket bound to a client ID; the Aurora browser WebSocket relay accepts it only for the matching `hello.from` value.
+- This is server-session binding, not long-term cryptographic identity proof. Keep explicit trusted-peer approval.
+- `POST /v1/turn-credentials` issues short-lived coturn REST credentials only when a server-side shared secret and TURN URLs are configured.
+- The repository includes a coturn deployment template, not a deployed relay.
 
 ## Implementation boundary
 
