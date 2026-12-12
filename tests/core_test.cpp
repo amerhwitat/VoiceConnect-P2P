@@ -23,7 +23,9 @@
 #include "crypto.h"
 #include "ice.h"
 #include "ice_checklist.h"
+#if defined(VOICECONNECT_HAS_LIBJUICE)
 #include "ice_transport.h"
+#endif
 #include "json.h"
 #include "net.h"
 #include "protocol.h"
@@ -54,6 +56,7 @@ void closeSocket(int fd) {
     } while (0)
 
 
+#if defined(VOICECONNECT_HAS_LIBJUICE)
 static void testIceTransportAdapter() {
     IceTransportConfig config;
     config.stun_host.clear(); // host-only construction must not require a network
@@ -72,6 +75,8 @@ static void testIceTransportAdapter() {
     CHECK(relayTransport.valid());
     CHECK(relayTransport.state() == IceTransportState::Disconnected);
 }
+
+#endif
 
 
 static void testAuthenticatedCrypto() {
@@ -693,7 +698,9 @@ int main() {
     testIceStun();
     testIceChecklist();
     testAuthenticatedCrypto();
+#if defined(VOICECONNECT_HAS_LIBJUICE)
     testIceTransportAdapter();
+#endif
     testIpv4Policy();
     testJson();
     testBase64();
