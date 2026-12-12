@@ -11,6 +11,7 @@ static std::unique_ptr<vc::Engine> gEngine;
 
 @interface VCViewController : UIViewController <UITextFieldDelegate, NSURLSessionTaskDelegate>
 @property(nonatomic,strong) UILabel *statusLabel;
+@property(nonatomic,strong) UILabel *titleLabel;
 @property(nonatomic,strong) UITextView *peerTextView;
 @property(nonatomic,strong) UITextField *messageField;
 @property(nonatomic,strong) NSString *selectedGuid;
@@ -62,6 +63,7 @@ static std::unique_ptr<vc::Engine> gEngine;
 
     UILabel *title = [[UILabel alloc] init];
     title.text = @"🪐 VoiceConnect P2P";
+    self.titleLabel = title;
     title.textColor = UIColor.whiteColor;
     title.font = [UIFont systemFontOfSize:27 weight:UIFontWeightBold];
     [stack addArrangedSubview:title];
@@ -119,9 +121,7 @@ static std::unique_ptr<vc::Engine> gEngine;
     __weak VCViewController *weakSelf = self;
     for (NSString *avatar in avatars) {
         [picker addAction:[UIAlertAction actionWithTitle:avatar style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
-            UILabel *heading = (UILabel *)weakSelf.view.subviews.firstObject;
-            (void)heading;
-            weakSelf.title = avatar;
+            weakSelf.titleLabel.text = [NSString stringWithFormat:@"%@ VoiceConnect P2P", [avatar componentsSeparatedByString:@" "].firstObject];
             weakSelf.statusLabel.text = [NSString stringWithFormat:@"Avatar selected: %@", avatar];
         }]];
     }
