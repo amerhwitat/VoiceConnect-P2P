@@ -77,6 +77,15 @@ Java_app_voiceconnect_p2p_NativeBridge_snapshot(JNIEnv* env, jclass, jlong handl
             << "\"ip\":\"" << escapeJson(peer.ip) << "\","
             << "\"online\":" << (peer.online ? "true" : "false") << '}';
     }
+    out << "],\\"rooms\\":[";
+    bool firstRoom = true;
+    for (const auto& room : e->store().discoveryCache().rooms) {
+        if (!firstRoom) out << ',';
+        firstRoom = false;
+        out << "{\\"id\\":\\"" << escapeJson(room.room_id) << "\\","
+            << "\\"peerCount\\":" << room.peer_count << ','
+            << "\\"updatedAt\\":" << room.updated_at << '}';
+    }
     out << "]}";
     const std::string json = out.str();
     return env->NewStringUTF(json.c_str());
