@@ -8,6 +8,7 @@ Status: **native transport adapter added; application call-path integration and 
 |---|---|---|---|
 | [libjuice](https://github.com/paullouisageneau/libjuice) | Portable C ICE agent, STUN, TURN client, SDP, candidate exchange, UDP data transport | MPL-2.0; no required third-party dependency; Linux, Windows, macOS, Android, iOS | **Selected native client engine.** Pinned to v1.7.6 via CMake FetchContent. |
 | [coturn](https://github.com/coturn/coturn) | Production STUN/TURN server, relay allocations, TLS, REST shared-secret auth, optional SQL/Redis backends | BSD-style open-source project; standalone service | **Selected relay server.** Existing `services/turn` deployment template remains operator-managed. |
+| [libdatachannel](https://github.com/paullouisageneau/libdatachannel) | Full native WebRTC peer connection, media transport, DTLS/SRTP and data channels; can use libjuice or libnice as ICE backend | MPL-2.0 since 0.18; needs TLS backend, usrsctp, and libsrtp for media | **Recommended next native media layer** once the signaling/session coordinator is ready; not yet integrated into this branch. |
 | [libnice](https://gitlab.freedesktop.org/libnice/libnice) / [GitHub mirror](https://github.com/libnice/libnice) | Mature GLib ICE agent, STUN and TURN client, ICE-TCP and trickle ICE | LGPL-2.1-or-later OR MPL-1.1; GLib and TLS dependency surface | Alternative for GLib/GStreamer stacks; not bundled alongside libjuice to avoid two competing ICE agents. |
 | [STUNTMAN](https://www.stunprotocol.org/) | STUN server/client and RFC 5780 NAT behavior tests | Apache-2.0; not a TURN relay | Optional STUN lab and interoperability test server only. |
 | [PJNATH](https://github.com/pjsip/pjproject) | ICE/STUN/TURN networking in PJSIP | Verify the exact upstream license and build options before any reuse | Candidate for a PJSIP-specific integration, not copied into the core. |
@@ -17,6 +18,9 @@ Status: **native transport adapter added; application call-path integration and 
 This is a curated implementation inventory, not a claim that every implementation on the internet has been exhaustively copied. Reusing a complete maintained protocol implementation is safer than combining unrelated snippets or creating a second partial RFC implementation.
 
 ## What changed in this branch
+
+For a complete native WebRTC media path, libdatachannel is the natural follow-on because it provides browser-compatible peer connections and DTLS/SRTP media transport while reusing libjuice or libnice for ICE. It is not included in this build yet: its TLS, SCTP and SRTP dependency graph and the native signaling/session integration need a separate reviewed implementation and platform matrix.
+
 
 - Added `src/core/ice_transport.h/.cpp`, a C++ RAII adapter over libjuice's public C API.
 - Adapter supports configured STUN server, multiple authenticated TURN servers, local bind/port range, SDP offer/answer descriptions, trickled remote candidates, gathering completion, state/candidate/data callbacks and selected candidate reporting.
