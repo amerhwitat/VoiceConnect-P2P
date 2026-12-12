@@ -18,6 +18,7 @@ add_library(voiceconnect_core
     src/core/engine.cpp
     src/core/discovery.cpp
     src/core/ice.cpp
+    src/core/ice_checklist.cpp
     src/core/json.cpp
     src/core/net.cpp
     src/core/protocol.cpp
