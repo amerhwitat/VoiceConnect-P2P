@@ -103,6 +103,29 @@ bool Store::saveContacts() {
     return writeJson(contactsPath(), root);
 }
 
+
+bool Store::mergeRoomDirectory(const std::string& responseJson, std::string* error) {
+    std::vector<DiscoveredRoom> incoming;
+    if (!RoomDirectoryClient::parseDirectory(responseJson, incoming, error)) return false;
+    for (const auto& room : incoming) {
+        auto it = std::find_if(discovery_cache_.rooms.begin(), discovery_cache_.rooms.end(),
+            [&](const DiscoveredRoom& existing) { return existing.room_id == room.room_id; });
+        if (it == discovery_cache_.rooms.end()) {
+            discovery_cache_.rooms.push_back(room);
+        } else {
+            it->peer_count = room.peer_count;
+            it->updated_at = std::max(it->updated_at, room.updated_at);
+            it->last_seen_at = std::max(it->last_seen_at, room.last_seen_at);
+            it->expires_at = std::max(it->expires_at, room.expires_at);
+        }
+    }
+    discovery_cache_.pruneExpired(nowSec() * 1000);
+    const bool saved = saveDiscoveryCache();
+    if (!saved && error) *error = "failed to persist discovery cache";
+    else if (error) error->clear();
+    return saved;
+}
+
 bool Store::saveDiscoveryCache() {
     discovery_cache_.updated_at = nowSec() * 1000;
     return writeJson(discoveryCachePath(), discovery_cache_.toJson());
