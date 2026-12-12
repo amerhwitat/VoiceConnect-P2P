@@ -45,6 +45,7 @@ export async function fetchRoomDirectory({ url, bearerToken, fetchImpl = fetch }
       throw new Error("Invalid room directory entry");
     return {
       roomId: room.room,
+      source: "authenticated-rendezvous",
       peerCount: Math.min(64, room.peerCount),
       updatedAt: room.updatedAt,
       lastSeenAt: now,
@@ -114,6 +115,7 @@ export async function persistDiscoveryCache(cachePath, rooms, now = Date.now()) 
         room.expiresAt <= now) continue;
     const clean = {
       roomId: room.roomId,
+      source: "authenticated-rendezvous",
       peerCount: Number.isInteger(room.peerCount) ? Math.max(0, Math.min(64, room.peerCount)) : 0,
       updatedAt: Number.isSafeInteger(room.updatedAt) ? room.updatedAt : 0,
       lastSeenAt: Number.isSafeInteger(room.lastSeenAt) ? room.lastSeenAt : now,
