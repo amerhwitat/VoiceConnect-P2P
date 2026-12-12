@@ -9,6 +9,28 @@
 
 namespace vc {
 namespace {
+bool isRelayCandidate(const std::string& candidate) {
+    return candidate.find(" typ relay") != std::string::npos ||
+           candidate.find(" typ RELAY") != std::string::npos;
+}
+
+std::string relayOnlySdp(const std::string& sdp) {
+    std::string output;
+    size_t offset = 0;
+    while (offset < sdp.size()) {
+        const size_t end = sdp.find('\n', offset);
+        const size_t length = (end == std::string::npos ? sdp.size() : end) - offset;
+        std::string line = sdp.substr(offset, length);
+        if (line.rfind("a=candidate:", 0) != 0 || isRelayCandidate(line)) {
+            output += line;
+            if (end != std::string::npos) output += '\n';
+        }
+        if (end == std::string::npos) break;
+        offset = end + 1;
+    }
+    return output;
+}
+
 IceTransportState fromJuiceState(juice_state_t state) {
     switch (state) {
         case JUICE_STATE_GATHERING: return IceTransportState::Gathering;
@@ -30,7 +52,7 @@ struct IceTransport::Impl {
         uint16_t port = 3478;
     };
 
-    explicit Impl(const IceTransportConfig& input) {
+    explicit Impl(const IceTransportConfig& input) : relay_only(input.relay_only) {
         turns.reserve(input.turn_servers.size());
         for (const auto& server : input.turn_servers) {
             if (server.host.empty() || server.port == 0 ||
@@ -86,8 +108,9 @@ struct IceTransport::Impl {
     static void onCandidate(juice_agent_t*, const char* candidate, void* user) {
         auto* self = static_cast<Impl*>(user);
         if (!self || !candidate) return;
-        CandidateCallback callback;
         std::string copy(candidate);
+        if (self->relay_only && !isRelayCandidate(copy)) return;
+        CandidateCallback callback;
         {
             std::lock_guard<std::mutex> lock(self->mutex);
             self->candidates.push_back(copy);
@@ -110,6 +133,7 @@ struct IceTransport::Impl {
     }
 
     juice_agent_t* agent = nullptr;
+    bool relay_only = false;
     std::vector<TurnStorage> turns;
     std::vector<juice_turn_server_t> turn_api;
     mutable std::mutex mutex;
@@ -136,18 +160,20 @@ bool IceTransport::getLocalDescription(std::string& sdp) const {
     std::array<char, JUICE_MAX_SDP_STRING_LEN> buffer{};
     const int result = juice_get_local_description(impl_->agent, buffer.data(), buffer.size());
     if (result < JUICE_ERR_SUCCESS) return false;
-    sdp.assign(buffer.data());
+    sdp = impl_->relay_only ? relayOnlySdp(buffer.data()) : std::string(buffer.data());
     return !sdp.empty();
 }
 
 bool IceTransport::setRemoteDescription(const std::string& sdp) {
-    return valid() && !sdp.empty() &&
-           juice_set_remote_description(impl_->agent, sdp.c_str()) == JUICE_ERR_SUCCESS;
+    if (!valid() || sdp.empty()) return false;
+    const std::string filtered = impl_->relay_only ? relayOnlySdp(sdp) : sdp;
+    return juice_set_remote_description(impl_->agent, filtered.c_str()) == JUICE_ERR_SUCCESS;
 }
 
 bool IceTransport::addRemoteCandidate(const std::string& candidate) {
-    return valid() && !candidate.empty() &&
-           juice_add_remote_candidate(impl_->agent, candidate.c_str()) == JUICE_ERR_SUCCESS;
+    if (!valid() || candidate.empty()) return false;
+    if (impl_->relay_only && !isRelayCandidate(candidate)) return false;
+    return juice_add_remote_candidate(impl_->agent, candidate.c_str()) == JUICE_ERR_SUCCESS;
 }
 
 bool IceTransport::setRemoteGatheringDone() {
@@ -155,8 +181,9 @@ bool IceTransport::setRemoteGatheringDone() {
 }
 
 bool IceTransport::send(const void* data, size_t size) {
-    return valid() && data && size > 0 &&
-           juice_send(impl_->agent, static_cast<const char*>(data), size) == JUICE_ERR_SUCCESS;
+    if (!valid() || !data || size == 0) return false;
+    if (impl_->relay_only && !relayReady()) return false;
+    return juice_send(impl_->agent, static_cast<const char*>(data), size) == JUICE_ERR_SUCCESS;
 }
 
 IceTransportState IceTransport::state() const {
@@ -178,6 +205,17 @@ bool IceTransport::selectedCandidates(std::string& local, std::string& remote) c
     local.assign(local_buffer.data());
     remote.assign(remote_buffer.data());
     return !local.empty() && !remote.empty();
+}
+
+bool IceTransport::relayReady() const {
+    if (!valid() || !impl_->relay_only ||
+        (state() != IceTransportState::Connected && state() != IceTransportState::Completed)) {
+        return false;
+    }
+    std::string local;
+    std::string remote;
+    return selectedCandidates(local, remote) &&
+           isRelayCandidate(local) && isRelayCandidate(remote);
 }
 
 void IceTransport::setStateCallback(StateCallback callback) {
