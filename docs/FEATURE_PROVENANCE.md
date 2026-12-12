@@ -27,7 +27,7 @@ The repository has the following distinct feature/fix branches. Their changes mu
 |---|---|---|
 | `feat/authenticated-rendezvous-service-2026-12` | authenticated rendezvous/signaling service | port protocol, authentication and reconnect contracts into C++ signaling module |
 | `feat/ice-connectivity-diagnostics-2026-12-05` | ICE diagnostics | preserve diagnostics model; implement native candidate-pair/phase reporting |
-| `feat/native-gui-renderers-packaging-20261204` | native GUI/renderers and packaging | reconcile with current C++/ImGui baseline; implement only verified renderer backends |
+| `feat/native-gui-renderers-packaging-20261204` | native GUI/renderers and packaging | contains a Windows `voiceconnect-desktop-dx11` CMake target and a documented successful CI compile/package run (run 47426518039); port/reconcile target with current mainline and retain physical GPU/runtime acceptance as open |
 | `feat/native-mobile-app-android-ios-2026-12` | Android/iOS client | treat as mobile companion reference; converge shared C++ core and native platform shell |
 | `feat/native-mobile-app-clean-2026-12` | cleaned mobile app | compare against preceding mobile branch; prefer one maintained mobile path |
 | `feat/opt-in-local-smart-profile-2026-12` | opt-in smart profile | port privacy/consent/data lifecycle to native settings and storage |
