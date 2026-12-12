@@ -1158,6 +1158,29 @@ bool Engine::callPeer(const std::string& guid) {
     return true;
 }
 
+bool Engine::callGroup() {
+    std::vector<std::string> targets;
+    const uint32_t room = my_lobby_id_.load();
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        for (const auto& entry : peers_) {
+            const Peer& peer = entry.second;
+            if (!peer.online) continue;
+            if (room != 0 && peer.lobby_id != room) continue;
+            targets.push_back(entry.first);
+        }
+    }
+    bool started = false;
+    for (const auto& guid : targets) started = callPeer(guid) || started;
+    if (!started) {
+        std::lock_guard<std::mutex> lock(mutex_);
+        last_error_ = "no reachable peers available for group call";
+    } else {
+        addLog("call", "Group call started with " + std::to_string(targets.size()) + " peer(s)");
+    }
+    return started;
+}
+
 void Engine::endCall() {
     {
         std::lock_guard<std::mutex> lock(mutex_);
