@@ -53,6 +53,49 @@ export async function fetchRoomDirectory({ url, bearerToken, fetchImpl = fetch }
   });
 }
 
+
+export async function fetchTurnCredentials({ url, bearerToken, clientId, fetchImpl = fetch }) {
+  const parsed = new URL(url);
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password)
+    throw new Error("TURN credential endpoint must be HTTPS without embedded credentials");
+  if (typeof bearerToken !== "string" || bearerToken.length < 32 ||
+      bearerToken.length > 4096 || /[\\r\\n]/.test(bearerToken))
+    throw new Error("Invalid bearer token");
+  if (!validId(clientId)) throw new Error("Invalid TURN client ID");
+  parsed.pathname = "/v1/turn-credentials";
+  parsed.search = "";
+  parsed.hash = "";
+  const response = await fetchImpl(parsed.href, {
+    method: "POST",
+    redirect: "error",
+    cache: "no-store",
+    signal: AbortSignal.timeout(8000),
+    headers: {
+      Authorization: `Bearer ${bearerToken}`,
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      "Cache-Control": "no-store"
+    },
+    body: JSON.stringify({ clientId })
+  });
+  if (!response.ok) throw new Error(`TURN credential service returned HTTP ${response.status}`);
+  const declared = Number(response.headers.get("content-length") || 0);
+  if (declared > 65536) throw new Error("TURN credential response is too large");
+  const document = await response.json();
+  const now = Math.floor(Date.now() / 1000);
+  if (!Number.isSafeInteger(document?.expiresAt) || document.expiresAt <= now ||
+      document.expiresAt > now + 3600 || !Array.isArray(document.iceServers) ||
+      document.iceServers.length === 0)
+    throw new Error("Invalid or expired TURN credentials");
+  const iceServers = document.iceServers.filter(server => {
+    const urls = typeof server?.urls === "string" ? [server.urls] : server?.urls;
+    return Array.isArray(urls) && urls.some(url => /^turns?:/i.test(url)) &&
+      typeof server.username === "string" && typeof server.credential === "string";
+  });
+  if (!iceServers.length) throw new Error("No valid TURN relay was returned");
+  return { expiresAt: document.expiresAt, iceServers };
+}
+
 export async function persistDiscoveryCache(cachePath, rooms, now = Date.now()) {
   if (!Array.isArray(rooms) || rooms.length > 4096)
     throw new Error("Invalid room cache");
