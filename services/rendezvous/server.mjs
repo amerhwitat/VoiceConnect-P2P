@@ -4,6 +4,7 @@ import { WebSocketServer, WebSocket } from "ws";
 
 const ID = /^[A-Za-z0-9._-]{1,64}$/;
 const SIGNAL_TYPES = new Set(["offer", "answer", "candidate", "renegotiate"]);
+const CHM_SIGNAL_TYPES = new Set(["offer", "answer", "ice", "chat", "smart-model", "bye"]);
 const MAX_ROOM_PEERS = 64;
 const MAX_MESSAGES_PER_MINUTE = 60;
 
@@ -30,7 +31,8 @@ function send(ws, value) {
 }
 
 export function createRendezvousServer({ token, host = "0.0.0.0", port = 8080,
-  turnSharedSecret = "", turnUrls = [], turnCredentialTtlSeconds = 600, allowedOrigins = [] } = {}) {
+  turnSharedSecret = "", turnUrls = [], turnCredentialTtlSeconds = 600, allowedOrigins = [],
+  signalingTicketTtlSeconds = 30 } = {}) {
   if (!token || Buffer.byteLength(token) < 32) {
     throw new Error("RENDEZVOUS_TOKEN must contain at least 32 bytes");
   }
@@ -38,9 +40,13 @@ export function createRendezvousServer({ token, host = "0.0.0.0", port = 8080,
   const rooms = new Map();
   const directoryRooms = new Map();
   const sockets = new Set();
+  const signalingTickets = new Map();
+  const signalPeers = new Map();
+  const pendingSignals = new Map();
   const safeTurnUrls = Array.isArray(turnUrls) ? turnUrls.filter(url =>
     typeof url === "string" && /^(turn|turns):[^\s]+$/i.test(url)) : [];
   const turnTtl = Math.max(60, Math.min(3600, Number(turnCredentialTtlSeconds) || 600));
+  const ticketTtl = Math.max(10, Math.min(60, Number(signalingTicketTtlSeconds) || 30));
   const corsOrigins = new Set(Array.isArray(allowedOrigins) ? allowedOrigins.filter(origin =>
     typeof origin === "string" && /^https:\/\/[^\s/]+$/.test(origin)) : []);
   const server = http.createServer(async (req, res) => {
@@ -147,6 +153,36 @@ export function createRendezvousServer({ token, host = "0.0.0.0", port = 8080,
       return;
     }
 
+
+    if (req.method === "POST" && req.url === "/v1/signaling-ticket") {
+      const authorization = req.headers.authorization ?? "";
+      const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+      if (!equalSecret(supplied, token)) {
+        res.writeHead(401, { "content-type": "application/json", "cache-control": "no-store" });
+        res.end(JSON.stringify({ error: "unauthorized" }));
+        return;
+      }
+      let body;
+      try { body = await readJsonBody(req); }
+      catch (error) {
+        res.writeHead(error.message === "request_too_large" ? 413 : 400,
+          { "content-type": "application/json", "cache-control": "no-store" });
+        res.end(JSON.stringify({ error: error.message === "request_too_large" ? "request_too_large" : "invalid_json" }));
+        return;
+      }
+      if (!body || !ID.test(body.clientId ?? "")) {
+        res.writeHead(400, { "content-type": "application/json", "cache-control": "no-store" });
+        res.end(JSON.stringify({ error: "invalid_client_id" }));
+        return;
+      }
+      const ticket = crypto.randomBytes(24).toString("base64url");
+      const expiresAt = Date.now() + ticketTtl * 1000;
+      signalingTickets.set(ticket, { clientId: body.clientId, expiresAt });
+      res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+      res.end(JSON.stringify({ ticket, expiresAt }));
+      return;
+    }
+
     if (req.method === "POST" && req.url === "/v1/turn-credentials") {
       const authorization = req.headers.authorization ?? "";
       const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
@@ -223,16 +259,34 @@ export function createRendezvousServer({ token, host = "0.0.0.0", port = 8080,
     }
     const authorization = req.headers.authorization ?? "";
     const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
-    if (!equalSecret(supplied, token)) {
-      socket.write("HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n");
+    const offeredProtocols = (req.headers["sec-websocket-protocol"] ?? "").split(",").map(value => value.trim()).filter(Boolean);
+    const ticketProtocol = offeredProtocols.find(value => value.startsWith("vc-ticket."));
+    let ticketRecord = null;
+    if (ticketProtocol) {
+      const ticket = ticketProtocol.slice("vc-ticket.".length);
+      ticketRecord = signalingTickets.get(ticket) ?? null;
+      signalingTickets.delete(ticket);
+      if (!ticketRecord || ticketRecord.expiresAt <= Date.now() ||
+          !offeredProtocols.includes("chm-vc-signal-1")) {
+        socket.write("HTTP/1.1 401 Unauthorized\\r\\nConnection: close\\r\\n\\r\\n");
+        socket.destroy();
+        return;
+      }
+    } else if (!equalSecret(supplied, token)) {
+      socket.write("HTTP/1.1 401 Unauthorized\\r\\nConnection: close\\r\\n\\r\\n");
       socket.destroy();
       return;
     }
-    wss.handleUpgrade(req, socket, head, ws => wss.emit("connection", ws, req));
+    req.vcTicket = ticketRecord;
+    wss.handleUpgrade(req, socket, head, ws => {
+      ws.vcTicket = ticketRecord;
+      wss.emit("connection", ws, req);
+    });
   });
 
-  wss.on("connection", ws => {
+  wss.on("connection", (ws, req) => {
     sockets.add(ws);
+    ws.vcTicket = req.vcTicket ?? null;
     ws.messageWindow = Date.now();
     ws.messageCount = 0;
     ws.isAlive = true;
@@ -253,6 +307,53 @@ export function createRendezvousServer({ token, host = "0.0.0.0", port = 8080,
       let msg;
       try { msg = JSON.parse(raw.toString("utf8")); }
       catch { send(ws, { type: "error", code: "invalid_json" }); return; }
+
+
+      if (ws.vcTicket) {
+        if (!ws.peerId) {
+          if (msg?.type !== "hello" || msg.v !== 1 || msg.schema !== "chm-vc-signal-1" ||
+              msg.from !== ws.vcTicket.clientId || !ID.test(msg.target ?? "") ||
+              msg.target === msg.from || signalPeers.has(msg.from)) {
+            send(ws, { v: 1, type: "error", code: "invalid_hello" });
+            ws.close(1008, "invalid hello");
+            return;
+          }
+          ws.peerId = msg.from;
+          ws.targetId = msg.target;
+          ws.signalMode = "chm-vc-signal-1";
+          signalPeers.set(ws.peerId, ws);
+          const queued = pendingSignals.get(ws.peerId) ?? [];
+          pendingSignals.delete(ws.peerId);
+          for (const item of queued) if (item.expiresAt > Date.now()) send(ws, item.message);
+          return;
+        }
+        if (ws.signalMode === "chm-vc-signal-1") {
+          if (!CHM_SIGNAL_TYPES.has(msg?.type)) {
+            send(ws, { v: 1, type: "error", code: "unsupported_message" });
+            return;
+          }
+          const encoded = JSON.stringify(msg);
+          if (Buffer.byteLength(encoded) > 96 * 1024) {
+            send(ws, { v: 1, type: "error", code: "signal_too_large" });
+            return;
+          }
+          const forwarded = { ...msg, from: ws.peerId };
+          const target = signalPeers.get(ws.targetId);
+          if (target && target.readyState === WebSocket.OPEN) {
+            send(target, forwarded);
+          } else {
+            const queue = pendingSignals.get(ws.targetId) ?? [];
+            if (queue.length >= 16) {
+              send(ws, { v: 1, type: "error", code: "peer_unavailable" });
+              return;
+            }
+            queue.push({ message: forwarded, expiresAt: Date.now() + 15000 });
+            pendingSignals.set(ws.targetId, queue);
+          }
+          if (msg.type === "bye") ws.close(1000, "peer ended call");
+          return;
+        }
+      }
 
       if (msg?.type === "join") {
         if (ws.roomName) { send(ws, { type: "error", code: "already_joined" }); return; }
@@ -304,8 +405,13 @@ export function createRendezvousServer({ token, host = "0.0.0.0", port = 8080,
       send(ws, { type: "error", code: "unsupported_message" });
     });
 
-    ws.on("close", () => { leave(ws); sockets.delete(ws); });
-    ws.on("error", () => { leave(ws); sockets.delete(ws); });
+    const cleanupSocket = () => {
+      leave(ws);
+      if (ws.peerId && signalPeers.get(ws.peerId) === ws) signalPeers.delete(ws.peerId);
+      sockets.delete(ws);
+    };
+    ws.on("close", cleanupSocket);
+    ws.on("error", cleanupSocket);
   });
 
   const heartbeat = setInterval(() => {
