@@ -283,6 +283,10 @@ static void testTwoNodes() {
     a.applySettings(sa);
     a.startServices();
 
+    // Configured loopback peers must be resolved on the first resolver pass,
+    // not after the 60-second refresh interval.
+    std::this_thread::sleep_for(std::chrono::milliseconds(700));
+
     Engine b;
     setDataDir("/tmp/vc-node-b");
     CHECK(b.init(&err));
