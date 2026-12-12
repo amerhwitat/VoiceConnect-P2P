@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "last_reviewed": "2026-12-13",
+  "providers": [
+    {
+      "provider_id": "google-stun",
+      "display_name": "Google STUN",
+      "service_kind": ["stun"],
+      "endpoints": [{"url": "stun:stun.l.google.com:19302", "transport": "udp"}],
+      "credential_mode": "none",
+      "free_quota": "Public endpoint; no relay capacity",
+      "documentation_url": "https://webrtc.org/getting-started/turn-server",
+      "privacy_notice": "STUN reveals the public-facing network address to the STUN operator.",
+      "default_enabled": false
+    },
+    {
+      "provider_id": "cloudflare-realtime",
+      "display_name": "Cloudflare Realtime",
+      "service_kind": ["stun", "turn"],
+      "endpoints": [
+        {"url": "stun:stun.cloudflare.com:3478", "transport": "udp"},
+        {"url": "turn:turn.cloudflare.com:3478?transport=udp", "transport": "udp"},
+        {"url": "turn:turn.cloudflare.com:3478?transport=tcp", "transport": "tcp"},
+        {"url": "turns:turn.cloudflare.com:5349?transport=tcp", "transport": "tls"}
+      ],
+      "credential_mode": "backend_issued_ephemeral",
+      "free_quota": "Provider currently documents 1,000 GB monthly shared Realtime free tier; confirm account billing and current terms.",
+      "documentation_url": "https://developers.cloudflare.com/realtime/turn/",
+      "pricing_url": "https://developers.cloudflare.com/realtime/turn/faq/",
+      "privacy_notice": "STUN/TURN provider observes connection metadata; relayed payloads should remain end-to-end encrypted.",
+      "default_enabled": false
+    },
+    {
+      "provider_id": "metered-openrelay",
+      "display_name": "Metered / Open Relay",
+      "service_kind": ["turn", "signaling"],
+      "endpoints": [],
+      "credential_mode": "oauth",
+      "free_quota": "Pricing page currently advertises a 500 MB free TURN trial; confirm account dashboard and terms.",
+      "documentation_url": "https://www.metered.ca/docs/turn-server-service/quickstart/",
+      "pricing_url": "https://www.metered.ca/pricing",
+      "privacy_notice": "Managed relay and signaling provider processes connection metadata; keep media and application payloads end-to-end encrypted.",
+      "default_enabled": false
+    },
+    {
+      "provider_id": "self-hosted-coturn",
+      "display_name": "Operator-managed coturn",
+      "service_kind": ["stun", "turn"],
+      "endpoints": [],
+      "credential_mode": "backend_issued_ephemeral",
+      "free_quota": "Software is open source; hosting and bandwidth costs are operator-dependent.",
+      "documentation_url": "https://github.com/coturn/coturn",
+      "default_enabled": false
+    }
+  ]
+}
