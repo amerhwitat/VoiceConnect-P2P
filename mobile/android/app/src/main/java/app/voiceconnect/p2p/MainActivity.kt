@@ -297,6 +297,43 @@ class MainActivity : Activity() {
                 }
                 peerList.addView(row)
             }
+            val internetPeers = data.optJSONArray("discoveredPeers")
+            if (internetPeers != null && internetPeers.length() > 0) {
+                peerList.addView(TextView(this).apply {
+                    text = "INTERNET PEERS · PENDING APPROVAL"
+                    textSize = 12f
+                    setTextColor(0xFF70C6FF.toInt())
+                    setPadding(12, 18, 12, 6)
+                })
+                for (i in 0 until internetPeers.length()) {
+                    val peer = internetPeers.getJSONObject(i)
+                    peerList.addView(TextView(this).apply {
+                        text = peer.optString("displayName") + "\\n" +
+                            peer.optString("peerId") + " · Pending; identity not verified"
+                        textSize = 13f
+                        setTextColor(0xFFE5EDFA.toInt())
+                        setPadding(12, 10, 12, 10)
+                    })
+                }
+            }
+            val rooms = data.optJSONArray("rooms")
+            if (rooms != null && rooms.length() > 0) {
+                peerList.addView(TextView(this).apply {
+                    text = "DISCOVERABLE ROOMS"
+                    textSize = 12f
+                    setTextColor(0xFF70C6FF.toInt())
+                    setPadding(12, 18, 12, 6)
+                })
+                for (i in 0 until rooms.length()) {
+                    val room = rooms.getJSONObject(i)
+                    peerList.addView(TextView(this).apply {
+                        text = room.optString("id") + " · " + room.optInt("peerCount") + " participants"
+                        textSize = 13f
+                        setTextColor(0xFFE5EDFA.toInt())
+                        setPadding(12, 10, 12, 10)
+                    })
+                }
+            }
         } catch (e: Exception) {
             status.text = "Status refresh failed: " + e.message
         }
