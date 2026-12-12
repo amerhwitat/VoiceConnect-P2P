@@ -14,6 +14,7 @@ find_package(Threads REQUIRED)
 add_library(voiceconnect_core
     src/core/audio.cpp
     src/core/engine.cpp
+    src/core/discovery.cpp
     src/core/ice.cpp
     src/core/json.cpp
     src/core/net.cpp
@@ -47,6 +48,11 @@ if(VOICECONNECT_BUILD_TESTS)
     add_executable(voiceconnect_core_test tests/core_test.cpp)
     target_link_libraries(voiceconnect_core_test PRIVATE voiceconnect_core)
     add_test(NAME voiceconnect_core COMMAND voiceconnect_core_test)
+    add_executable(voiceconnect_discovery_test tests/discovery_test.cpp src/core/discovery.cpp src/core/json.cpp src/core/util.cpp)
+    target_include_directories(voiceconnect_discovery_test PRIVATE src/core)
+    target_compile_features(voiceconnect_discovery_test PRIVATE cxx_std_17)
+    target_link_libraries(voiceconnect_discovery_test PRIVATE Threads::Threads)
+    add_test(NAME voiceconnect_discovery COMMAND voiceconnect_discovery_test)
 endif()
 
 if(VOICECONNECT_BUILD_APP AND NOT ANDROID AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
