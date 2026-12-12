@@ -65,7 +65,14 @@ struct DiscoveryCache {
     std::vector<DiscoveredPeer> peers;
     std::vector<DiscoveredRoom> rooms;
     std::vector<NetworkObservation> network_observations;
+    // Revocation tombstones are durable and are never cleared by a fresh observation.
+    std::vector<std::string> revoked_peer_ids;
     DiscoveryModelFeatures model_features;
+
+    bool observePeer(const DiscoveredPeer& peer);
+    bool approvePeer(const std::string& peer_id, const std::string& verified_fingerprint);
+    bool revokePeer(const std::string& peer_id);
+    bool blockPeer(const std::string& peer_id);
 
     Json toJson() const;
     static DiscoveryCache fromJson(const Json& value, std::string* error = nullptr);
