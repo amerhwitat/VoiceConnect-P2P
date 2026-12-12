@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import crypto from "node:crypto";
 import WebSocket from "ws";
 import { createRendezvousServer } from "./server.mjs";
 
@@ -9,7 +10,7 @@ let address;
 const clients = [];
 
 test.before(async () => {
-  app = createRendezvousServer({ token: TOKEN, host: "127.0.0.1", port: 0 });
+  app = createRendezvousServer({ token: TOKEN, host: "127.0.0.1", port: 0,\n    turnSharedSecret: "turn-shared-secret-with-at-least-32-bytes",\n    turnUrls: ["turn:relay.example.test:3478?transport=udp", "turns:relay.example.test:5349?transport=tcp"] });
   address = await app.listen();
 });
 
@@ -107,6 +108,42 @@ test("authenticated room directory lists only rooms opted into discovery", async
   assert.deepEqual(directory.rooms.map(room => room.room), ["public-room"]);
   assert.equal(directory.rooms[0].peerCount, 1);
   assert.equal(typeof directory.rooms[0].updatedAt, "number");
+});
+
+
+test("issues short-lived TURN REST credentials only to authenticated clients", async () => {
+  const url = `http://127.0.0.1:${address.port}/v1/turn-credentials`;
+  const denied = await fetch(url, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ clientId: "client-1" })
+  });
+  assert.equal(denied.status, 401);
+
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${TOKEN}`,
+      "content-type": "application/json"
+    },
+    body: JSON.stringify({ clientId: "client-1" })
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  const data = await response.json();
+  assert.equal(data.iceServers.length, 1);
+  assert.deepEqual(data.iceServers[0].urls, [
+    "turn:relay.example.test:3478?transport=udp",
+    "turns:relay.example.test:5349?transport=tcp"
+  ]);
+  const [expiry] = data.iceServers[0].username.split(":");
+  assert.equal(Number(expiry), data.expiresAt);
+  assert.ok(data.expiresAt > Math.floor(Date.now() / 1000));
+  assert.ok(data.expiresAt <= Math.floor(Date.now() / 1000) + 601);
+  const expected = crypto.createHmac("sha1", "turn-shared-secret-with-at-least-32-bytes")
+    .update(data.iceServers[0].username).digest("base64");
+  assert.equal(data.iceServers[0].credential, expected);
+  assert.equal(JSON.stringify(data).includes("turn-shared-secret"), false);
 });
 
 test("rejects malformed or oversized signaling payloads", async () => {
