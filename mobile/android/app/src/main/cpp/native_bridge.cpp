@@ -149,6 +149,26 @@ Java_app_voiceconnect_p2p_NativeBridge_snapshot(JNIEnv* env, jclass, jlong handl
             << "\"ip\":\"" << escapeJson(peer.ip) << "\","
             << "\"online\":" << (peer.online ? "true" : "false") << '}';
     }
+    const auto discoveryCache = e->store().discoveryCacheSnapshot();
+    out << R"(],"rooms":[)";
+    bool firstRoom = true;
+    for (const auto& room : discoveryCache.rooms) {
+        if (!firstRoom) out << ',';
+        firstRoom = false;
+        out << R"({"id":")" << escapeJson(room.room_id) << R"(","peerCount":)"
+            << room.peer_count << R"(,"updatedAt":)" << room.updated_at << '}';
+    }
+    out << R"(],"discoveredPeers":[)";
+    bool firstDiscoveredPeer = true;
+    for (const auto& peer : discoveryCache.peers) {
+        if (peer.source != "authenticated-rendezvous") continue;
+        if (!firstDiscoveredPeer) out << ',';
+        firstDiscoveredPeer = false;
+        out << R"({"peerId":")" << escapeJson(peer.peer_id)
+            << R"(","displayName":")" << escapeJson(peer.display_name)
+            << R"(","trustState":")" << discoveryTrustName(peer.trust)
+            << R"(","expiresAt":)" << peer.expires_at << '}';
+    }
     out << "]}";
     const std::string json = out.str();
     return toJString(env, json);
@@ -192,12 +212,12 @@ extern "C" JNIEXPORT jboolean JNICALL
 Java_app_voiceconnect_p2p_NativeBridge_mergePeerDirectory(JNIEnv* env, jclass, jlong handle, jstring responseJson) {
     auto* e = engine(handle);
     if (!e) {
-        g_last_error = "native engine is unavailable";
+        setLastError("native engine is unavailable");
         return JNI_FALSE;
     }
     std::string error;
     const bool ok = e->store().mergePeerDirectory(fromJString(env, responseJson), &error);
-    g_last_error = ok ? std::string() : error;
+    setLastError(ok ? std::string() : error);
     return ok ? JNI_TRUE : JNI_FALSE;
 }
 
