@@ -1,28 +1,51 @@
-# VoiceConnect native mobile builds
+# VoiceConnect native mobile applications
 
-The mobile clients call the existing C++17 `voiceconnect_core` directly. They
-are native app shells, not a WebView and not the desktop GLFW window.
+This directory contains native Android (Kotlin/JNI) and iOS (UIKit/Objective-C++)
+frontends linked directly to the shared C++17 core. They are native applications,
+not WebViews and not the desktop GLFW UI.
 
-## Android APK
+## Included mobile GUI
 
-Requirements: JDK 17, Android SDK platform 35, NDK 27.2.12479018, CMake 3.30.5,
-and Gradle 8.9.
+- Peer list with online/offline state and peer selection.
+- LAN discovery and call/end-call controls.
+- Direct chat with the selected peer.
+- HTTPS room-directory and Internet-peer lookup panels.
+- Bounded JSON ingestion into the persistent discovery cache.
+- Internet-discovered peers are explicitly shown as **Pending approval**;
+  directory discovery does not authenticate or approve an identity.
+- Dark high-contrast interface carried forward from the earlier mobile UI.
+- Android launcher artwork, private app data storage and foreground multicast
+  lock management while the app is active.
+
+The directory clients require an HTTPS endpoint and a bearer token entered at
+request time. Tokens are not persisted. Redirects are rejected and response
+bodies are capped at 1 MiB. TLS certificate and hostname validation use the
+platform HTTPS stacks.
+
+## Android debug APK
+
+Requirements: JDK 17, Android SDK platform 35, NDK 27.2.12479018,
+CMake 3.30.5 and Gradle 8.9.
 
 ```sh
-gradle -p mobile/android assembleDebug
+gradle -p mobile/android --no-daemon :app:assembleDebug
 ```
 
-APK output:
+Output:
 `mobile/android/app/build/outputs/apk/debug/app-debug.apk`
 
-The debug APK is signed with the local Android debug key. For Play Store
-distribution, configure a private release keystore and a production signing
-workflow. The app asks for microphone permission and uses the app-private
-files directory for the existing C++ peer/contact/chat store.
+The debug variant is locally debug-signed and uses the application ID suffix
+`.debug`. Release builds are not signed with the debug key. Configure the
+following protected CI environment values to sign a release variant:
+`ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
+and `ANDROID_KEY_PASSWORD`.
 
-## iOS app / IPA
+The APK workflow verifies the launcher package and the native libraries for
+`arm64-v8a`, `armeabi-v7a`, and `x86_64`.
 
-Requirements: macOS, Xcode, CMake, and an iOS SDK.
+## iOS device build / unsigned IPA candidate
+
+Requirements: macOS, Xcode, CMake and an iOS SDK.
 
 ```sh
 cmake -S . -B build-ios -G Xcode \
@@ -33,24 +56,28 @@ cmake -S . -B build-ios -G Xcode \
 cmake --build build-ios --config Release --target voiceconnect_ios
 ```
 
-An unsigned device build can be packaged as an IPA-shaped ZIP for inspection
-and CI artifact handoff. It cannot be installed on a physical iPhone until
-signed with an Apple Distribution/Development certificate and a matching
-provisioning profile. CI does not invent or embed signing credentials.
+CI packages the built app as `VoiceConnect-P2P-iOS-unsigned.ipa`. It is an
+unsigned build candidate, not an installable production IPA. Device
+installation and distribution require Apple signing certificates and a
+matching provisioning profile. No signing credentials are stored in this
+repository.
 
-## Current mobile feature scope
+## Data and security boundaries
 
-- Native peer list, discovery trigger, call/end-call controls, and direct chat.
-- Existing C++ UDP discovery, voice/audio engine, contacts and local store are
-  reused rather than reimplemented in a second protocol stack.
-- App data is stored in each platform's private application container.
-- Background execution, push notifications, CallKit/Android Telecom integration,
-  Bluetooth route selection, audio interruption recovery, and mobile-specific
-  NAT/relay signaling still need dedicated acceptance work.
-- iOS local-network and microphone permission prompts are declared. Android
-  microphone permission is requested at runtime.
+- App data uses the platform-private application container.
+- Android asks for microphone and (on supported Android versions) nearby-Wi-Fi
+  permission. Denying microphone permission leaves network/chat UI available.
+- iOS declares microphone and local-network usage descriptions.
+- Directory responses populate a durable cache; discovered identities remain
+  pending and are not trusted solely because they appear in a directory.
+- The current core still does not provide production ICE connectivity checks,
+  TURN relay allocation/traffic, or cryptographic identity verification.
+- Background calling, push notifications, CallKit/Android Telecom, Bluetooth
+  route management and audio interruption recovery require additional native
+  lifecycle work and physical-device acceptance.
 
-The app does not bypass network policy, OEM controls, or platform permission
-prompts. The existing UDP engine still requires a network path that permits
-its traffic; a hosted authenticated signaling/TURN relay is a separate
-deployment requirement.
+## Previous build artifacts
+
+See [artifacts/previous-builds.md](artifacts/previous-builds.md) for the
+previously verified APK and unsigned IPA candidate provenance, run IDs,
+artifact IDs and SHA-256 values.
