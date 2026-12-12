@@ -221,7 +221,7 @@ void DiscoveryCache::pruneExpired(int64_t now) {
     updated_at = now;
 }
 
-RoomDirectoryClient::RoomDirectoryClient(DiscoveryHttpsGet transport)
+RoomDirectoryClient::RoomDirectoryClient(DiscoveryHttpsRequest transport)
     : transport_(std::move(transport)) {}
 
 bool RoomDirectoryClient::fetch(const std::string& url, const std::string& token,
@@ -239,12 +239,56 @@ bool RoomDirectoryClient::fetch(const std::string& url, const std::string& token
         return false;
     }
     std::string body;
-    if (!transport_(url, token, body, error)) return false;
+    if (!transport_("GET", url, token, "", body, error)) return false;
     if (body.size() > kMaxDirectoryBytes) {
         if (error) *error = "room directory response exceeds size limit";
         return false;
     }
     return parseDirectory(body, rooms, error);
+}
+
+
+bool RoomDirectoryClient::publishRoom(const std::string& url, const std::string& token,
+                                      const std::string& roomId, const std::string& clientId,
+                                      bool discoverable, int64_t* expiresAt,
+                                      std::string* error) const {
+    if (!httpsUrl(url)) {
+        if (error) *error = "room registration URL must use HTTPS without embedded credentials";
+        return false;
+    }
+    if (token.size() < 32 || token.size() > 4096 || token.find_first_of("\\r\\n") != std::string::npos) {
+        if (error) *error = "invalid bearer token";
+        return false;
+    }
+    if (!validId(roomId) || !validId(clientId)) {
+        if (error) *error = "invalid room or client ID";
+        return false;
+    }
+    if (!transport_) {
+        if (error) *error = "no platform HTTPS transport configured";
+        return false;
+    }
+    Json request = Json::object();
+    request.set("room", roomId);
+    request.set("clientId", clientId);
+    request.set("discoverable", discoverable);
+    std::string body;
+    if (!transport_("POST", url, token, request.dump(), body, error)) return false;
+    if (body.size() > 65536) {
+        if (error) *error = "room registration response exceeds size limit";
+        return false;
+    }
+    std::string parseError;
+    Json result = Json::parse(body, &parseError);
+    const int64_t expiry = result.getInt("expiresAt", 0);
+    if (!parseError.empty() || !result.isObject() || !result.getBool("ok", false) ||
+        result.getString("room") != roomId || (discoverable && expiry <= 0)) {
+        if (error) *error = "invalid room registration response";
+        return false;
+    }
+    if (expiresAt) *expiresAt = expiry;
+    if (error) error->clear();
+    return true;
 }
 
 bool RoomDirectoryClient::parseDirectory(const std::string& body,
