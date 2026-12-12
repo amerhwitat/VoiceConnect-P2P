@@ -31,6 +31,26 @@ export function createRendezvousServer({ token, host = "0.0.0.0", port = 8080 } 
       res.end(JSON.stringify({ status: "ok", rooms: rooms.size, connectedPeers: sockets.size }));
       return;
     }
+    if (req.method === "GET" && req.url === "/v1/discovery/rooms") {
+      const authorization = req.headers.authorization ?? "";
+      const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+      if (!equalSecret(supplied, token)) {
+        res.writeHead(401, { "content-type": "application/json", "cache-control": "no-store" });
+        res.end(JSON.stringify({ error: "unauthorized" }));
+        return;
+      }
+      const directory = [...rooms.entries()]
+        .filter(([, room]) => room.discoverable === true && room.size > 0)
+        .map(([name, room]) => ({
+          room: name,
+          peerCount: room.size,
+          updatedAt: room.updatedAt ?? Date.now()
+        }))
+        .sort((a, b) => a.room.localeCompare(b.room));
+      res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+      res.end(JSON.stringify({ version: 1, rooms: directory }));
+      return;
+    }
     res.writeHead(404, { "content-type": "application/json", "cache-control": "no-store" });
     res.end(JSON.stringify({ error: "not_found" }));
   });
@@ -50,6 +70,7 @@ export function createRendezvousServer({ token, host = "0.0.0.0", port = 8080 } 
       room.delete(peerId);
       if (announce) for (const peer of room.values()) send(peer, { type: "peer-left", peerId });
       if (room.size === 0) rooms.delete(roomName);
+      else room.updatedAt = Date.now();
     }
     ws.roomName = undefined;
     ws.peerId = undefined;
@@ -101,14 +122,22 @@ export function createRendezvousServer({ token, host = "0.0.0.0", port = 8080 } 
           send(ws, { type: "error", code: "invalid_identity" }); return;
         }
         let room = rooms.get(msg.room);
-        if (!room) { room = new Map(); rooms.set(msg.room, room); }
+        if (!room) {
+          room = new Map();
+          room.discoverable = false;
+          room.updatedAt = Date.now();
+          rooms.set(msg.room, room);
+        }
         if (room.size >= MAX_ROOM_PEERS) { send(ws, { type: "error", code: "room_full" }); return; }
         if (room.has(msg.peerId)) { send(ws, { type: "error", code: "peer_id_in_use" }); return; }
         ws.roomName = msg.room;
         ws.peerId = msg.peerId;
+        if (msg.discoverable === true) room.discoverable = true;
+        room.updatedAt = Date.now();
         const existing = [...room.keys()];
         room.set(msg.peerId, ws);
-        send(ws, { type: "joined", room: msg.room, peerId: msg.peerId, peers: existing });
+        send(ws, { type: "joined", room: msg.room, peerId: msg.peerId, peers: existing,
+          discoverable: room.discoverable });
         for (const peer of room.values()) {
           if (peer !== ws) send(peer, { type: "peer-joined", peerId: msg.peerId });
         }

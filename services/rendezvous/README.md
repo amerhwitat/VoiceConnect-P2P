@@ -23,14 +23,14 @@ logs and client-visible diagnostics. Use a secret manager for production.
 Connect to `wss://your-host/signal` with
 `Authorization: Bearer <RENDEZVOUS_TOKEN>`.
 
-- Join: `{"type":"join","room":"room-id","peerId":"client-id"}`
+- Join: `{"type":"join","room":"room-id","peerId":"client-id","discoverable":true}` (omit or set `false` to keep the room out of the directory).
 - Server response: `{"type":"joined","room":"room-id","peerId":"client-id","peers":[]}`
 - Presence: `peer-joined` and `peer-left` events.
 - Relay signaling: `{"type":"offer|answer|candidate|renegotiate","to":"peer-id","payload":{...}}`
 - Leave: `{"type":"leave"}`
 
 Room and peer IDs are limited to 64 ASCII letters, digits, dot, underscore and
-hyphen. Rooms are memory-only and disappear when empty. Messages are limited to
+hyphen. Rooms are memory-only and disappear when empty. Authenticated clients can list only explicitly opted-in rooms with `GET /v1/discovery/rooms`; the response includes room ID, peer count and update timestamp, never peer IPs or peer IDs. Responses are not cached. Messages are limited to
 16 KiB, signal payloads to 12 KiB, rooms to 64 peers, and each connection to 60
 messages per minute. A single shared bearer token is a deployment bootstrap
 credential; production deployments should add per-user short-lived tokens,
@@ -39,7 +39,9 @@ revocation and abuse monitoring before public multi-tenant use.
 ## Security and integration status
 
 - TLS termination is required at the reverse proxy.
-- No peer IP scan or public-address harvesting is performed.
+- No peer IP scan, public-address website scraping, or open-proxy harvesting is performed.
+- Room-directory listing is opt-in per room and authenticated; private rooms are excluded.
+- Public address discovery belongs to the client ICE/STUN layer and is not treated as a stable identity.
 - No SDP/media contents are persisted.
 - No TURN allocation, ICE connectivity checks/nomination, DTLS-SRTP or media
   relay is implemented here.
