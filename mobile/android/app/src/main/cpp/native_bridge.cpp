@@ -1,5 +1,6 @@
 #include <jni.h>
 #include <memory>
+#include <mutex>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -9,6 +10,17 @@
 
 namespace {
 std::string g_last_error;
+std::mutex g_error_mutex;
+
+void setLastError(std::string value) {
+    std::lock_guard<std::mutex> lock(g_error_mutex);
+    g_last_error = std::move(value);
+}
+
+std::string getLastError() {
+    std::lock_guard<std::mutex> lock(g_error_mutex);
+    return g_last_error;
+}
 
 void appendUtf8(std::string& out, uint32_t cp) {
     if (cp <= 0x7F) out.push_back(static_cast<char>(cp));
@@ -102,12 +114,12 @@ Java_app_voiceconnect_p2p_NativeBridge_create(JNIEnv* env, jclass, jstring dataD
     auto* instance = new vc::Engine();
     std::string error;
     if (!instance->init(&error)) {
-        g_last_error = error;
+        setLastError(error);
         delete instance;
         return 0;
     }
     instance->startServices();
-    g_last_error = instance->lastError();
+    setLastError(instance->lastError());
     return static_cast<jlong>(reinterpret_cast<intptr_t>(instance));
 }
 
@@ -165,12 +177,12 @@ extern "C" JNIEXPORT jboolean JNICALL
 Java_app_voiceconnect_p2p_NativeBridge_mergeRoomDirectory(JNIEnv* env, jclass, jlong handle, jstring responseJson) {
     auto* e = engine(handle);
     if (!e) {
-        g_last_error = "native engine is unavailable";
+        setLastError("native engine is unavailable");
         return JNI_FALSE;
     }
     std::string error;
     const bool ok = e->store().mergeRoomDirectory(fromJString(env, responseJson), &error);
-    g_last_error = ok ? std::string() : error;
+    setLastError(ok ? std::string() : error);
     return ok ? JNI_TRUE : JNI_FALSE;
 }
 
@@ -189,5 +201,5 @@ Java_app_voiceconnect_p2p_NativeBridge_mergePeerDirectory(JNIEnv* env, jclass, j
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_app_voiceconnect_p2p_NativeBridge_lastError(JNIEnv* env, jclass) {
-    return toJString(env, g_last_error);
+    return toJString(env, getLastError());
 }
