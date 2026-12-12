@@ -37,10 +37,14 @@ jobs:
           test -s "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "package:|launchable-activity:"
           unzip -l "$APK" | grep -E "lib/(arm64-v8a|armeabi-v7a|x86_64)/libvoiceconnect_mobile.so"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          sha256sum "$APK" > "$APK.sha256"
       - uses: actions/upload-artifact@v4
         with:
           name: voiceconnect-android-debug-apk
-          path: mobile/android/app/build/outputs/apk/debug/*.apk
+          path: |
+            mobile/android/app/build/outputs/apk/debug/*.apk
+            mobile/android/app/build/outputs/apk/debug/*.sha256
           if-no-files-found: error
 
   ios-unsigned-ipa:
@@ -68,5 +72,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: voiceconnect-ios-unsigned-ipa-candidate
-          path: VoiceConnect-P2P-iOS-unsigned.ipa
+          path: |
+            VoiceConnect-P2P-iOS-unsigned.ipa
+            VoiceConnect-P2P-iOS-unsigned.ipa.sha256
           if-no-files-found: error
