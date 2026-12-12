@@ -328,7 +328,9 @@ void Engine::resolverLoop() {
     uint64_t last = 0;
     while (running_.load()) {
         const uint64_t now = nowMs();
-        if (now - last > 60000) {
+        // Resolve configured peers immediately on service startup. A zero
+        // timestamp must not be treated as a recent successful resolution.
+        if (last == 0 || now - last > 60000) {
             last = now;
             Settings cfg = settings();
             std::vector<ResolvedPeer> out;
