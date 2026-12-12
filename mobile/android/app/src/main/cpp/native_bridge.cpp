@@ -77,9 +77,10 @@ Java_app_voiceconnect_p2p_NativeBridge_snapshot(JNIEnv* env, jclass, jlong handl
             << "\"ip\":\"" << escapeJson(peer.ip) << "\","
             << "\"online\":" << (peer.online ? "true" : "false") << '}';
     }
+    const auto discoveryCache = e->store().discoveryCacheSnapshot();
     out << R"(],"rooms":[)";
     bool firstRoom = true;
-    for (const auto& room : e->store().discoveryCache().rooms) {
+    for (const auto& room : discoveryCache.rooms) {
         if (!firstRoom) out << ',';
         firstRoom = false;
         out << R"({"id":")" << escapeJson(room.room_id) << R"(","peerCount":)"
@@ -87,7 +88,7 @@ Java_app_voiceconnect_p2p_NativeBridge_snapshot(JNIEnv* env, jclass, jlong handl
     }
     out << R"(],"discoveredPeers":[)";
     bool firstDiscoveredPeer = true;
-    for (const auto& peer : e->store().discoveryCache().peers) {
+    for (const auto& peer : discoveryCache.peers) {
         if (peer.source != "authenticated-rendezvous") continue;
         if (!firstDiscoveredPeer) out << ',';
         firstDiscoveredPeer = false;
