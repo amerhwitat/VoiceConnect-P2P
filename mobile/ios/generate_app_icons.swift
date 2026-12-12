@@ -56,7 +56,7 @@ func render(_ size: Int) -> Data {
     shield.stroke()
 
     let wave = NSBezierPath()
-    let points = [(0.25,0.51),(0.36,0.51),(0.41,0.39),(0.49,0.67),
+    let points: [(CGFloat, CGFloat)] = [(0.25,0.51),(0.36,0.51),(0.41,0.39),(0.49,0.67),
                   (0.57,0.31),(0.65,0.67),(0.71,0.46),(0.77,0.51)]
     wave.move(to: NSPoint(x: scale*points[0].0, y: scale*(1-points[0].1)))
     for p in points.dropFirst() { wave.line(to: NSPoint(x: scale*p.0, y: scale*(1-p.1))) }
