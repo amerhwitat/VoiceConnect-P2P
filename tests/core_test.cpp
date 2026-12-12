@@ -162,6 +162,16 @@ static void testRoomDirectoryAndDiscoveryCache() {
         R"({"version":1,"rooms":[{"room":"bad room","peerCount":1,"updatedAt":1760000000000}]})",
         rooms, &error));
 
+    std::vector<DiscoveredPeer> internetPeers;
+    const std::string peerBody =
+        R"({"version":1,"peers":[{"peerId":"internet-peer-1","displayName":"Remote Peer","lastSeenAt":1760000000000,"expiresAt":1760000120000}]})";
+    CHECK(RoomDirectoryClient::parsePeerDirectory(peerBody, internetPeers, &error));
+    CHECK(internetPeers.size() == 1);
+    CHECK(internetPeers[0].trust == DiscoveryTrust::Pending);
+    CHECK(!RoomDirectoryClient::parsePeerDirectory(
+        R"({"version":1,"peers":[{"peerId":"bad peer","displayName":"Bad","lastSeenAt":1760000000000,"expiresAt":1760000120000}]})",
+        internetPeers, &error));
+
     bool transport_called = false;
     RoomDirectoryClient client([&](const std::string& method, const std::string& url,
                                    const std::string& token, const std::string& requestBody,
@@ -237,11 +247,14 @@ static void testRoomDirectoryAndDiscoveryCache() {
     Store store;
     CHECK(store.load(&error));
     store.discoveryCache().rooms = rooms;
+    CHECK(store.mergePeerDirectory(peerBody, &error));
     CHECK(store.saveDiscoveryCache());
     Store restored;
     CHECK(restored.load(&error));
     CHECK(restored.discoveryCache().rooms.size() == 1);
     CHECK(restored.discoveryCache().rooms[0].room_id == "team-room_1");
+    CHECK(restored.discoveryCache().peers.size() == 1);
+    CHECK(restored.discoveryCache().peers[0].trust == DiscoveryTrust::Pending);
 }
 
 static void testJson() {
