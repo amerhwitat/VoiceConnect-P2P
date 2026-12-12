@@ -33,6 +33,37 @@ function connect() {
   });
 }
 
+
+async function connectAurora(clientId, targetId) {
+  const ticketResponse = await fetch(`http://127.0.0.1:${address.port}/v1/signaling-ticket`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${TOKEN}`,
+      Origin: "https://aurora.example.test",
+      "content-type": "application/json"
+    },
+    body: JSON.stringify({ clientId })
+  });
+  assert.equal(ticketResponse.status, 200);
+  const { ticket } = await ticketResponse.json();
+  const ws = new WebSocket(`ws://127.0.0.1:${address.port}/signal`,
+    ["chm-vc-signal-1", `vc-ticket.${ticket}`],
+    { headers: { Origin: "https://aurora.example.test" } });
+  clients.push(ws);
+  await new Promise((resolve, reject) => {
+    ws.once("open", resolve);
+    ws.once("error", reject);
+  });
+  const ack = nextMessage(ws);
+  ws.send(JSON.stringify({
+    v: 1, type: "hello", schema: "chm-vc-signal-1",
+    from: clientId, target: targetId,
+    display_name: clientId, capabilities: ["audio", "chat"]
+  }));
+  assert.equal((await ack).type, "hello-ack");
+  return ws;
+}
+
 function nextMessage(ws) {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error("message timeout")), 5000);
@@ -100,6 +131,37 @@ test("authenticated peers join and exchange bounded signaling messages", async (
   assert.deepEqual(await alicePeerLeft, { type: "peer-left", peerId: "bob" });
 });
 
+
+
+test("one-time tickets authenticate and relay Aurora chm-vc-signal-1 messages", async () => {
+  const denied = await fetch(`http://127.0.0.1:${address.port}/v1/signaling-ticket`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ clientId: "client-a" })
+  });
+  assert.equal(denied.status, 401);
+
+  const alice = await connectAurora("client-a", "client-b");
+  const bob = await connectAurora("client-b", "client-a");
+
+  const offerReceived = nextMessage(bob);
+  alice.send(JSON.stringify({ v: 1, type: "offer", sdp: "offer-sdp" }));
+  assert.deepEqual(await offerReceived, {
+    v: 1, type: "offer", sdp: "offer-sdp", from: "client-a"
+  });
+
+  const answerReceived = nextMessage(alice);
+  bob.send(JSON.stringify({ v: 1, type: "answer", sdp: "answer-sdp" }));
+  assert.deepEqual(await answerReceived, {
+    v: 1, type: "answer", sdp: "answer-sdp", from: "client-b"
+  });
+
+  const iceReceived = nextMessage(bob);
+  alice.send(JSON.stringify({ v: 1, type: "ice", candidate: { candidate: "candidate:1" } }));
+  assert.deepEqual(await iceReceived, {
+    v: 1, type: "ice", candidate: { candidate: "candidate:1" }, from: "client-a"
+  });
+});
 
 test("authenticated room directory lists only rooms opted into discovery", async () => {
   const publicPeer = await connect();
