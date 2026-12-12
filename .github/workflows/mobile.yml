@@ -19,6 +19,10 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: android-actions/setup-android@v3
+        with:
+          # The legacy SDK "tools" package is retired; install platform-tools
+          # here and let the following sdkmanager command install pinned SDK/NDK.
+          packages: "platform-tools"
       - name: Install Android NDK and CMake
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.30.5"
       - uses: gradle/actions/setup-gradle@v4
