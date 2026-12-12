@@ -8,8 +8,8 @@
   <key>CFBundleName</key><string>VoiceConnect P2P</string>
   <key>CFBundleDisplayName</key><string>VoiceConnect P2P</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>0.2.0</string>
-  <key>CFBundleVersion</key><string>1</string>
+  <key>CFBundleShortVersionString</key><string>0.3.0</string>
+  <key>CFBundleVersion</key><string>2</string>
   <key>MinimumOSVersion</key><string>15.0</string>
   <key>LSRequiresIPhoneOS</key><true/>
   <key>NSMicrophoneUsageDescription</key><string>VoiceConnect uses the microphone for peer-to-peer voice calls.</string>
