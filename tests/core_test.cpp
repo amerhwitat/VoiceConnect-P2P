@@ -330,6 +330,11 @@ static void testTwoNodes() {
         CHECK(peersA[0].voice_port == 47002);
     }
 
+    // Group-call fan-out must include every reachable online peer.
+    CHECK(a.callGroup());
+    CHECK(!a.callTargets().empty());
+    a.endCall();
+
     // Chat broadcast.
     const size_t before = a.threadMessages("global").size();
     b.sendText("ping from B", "");
