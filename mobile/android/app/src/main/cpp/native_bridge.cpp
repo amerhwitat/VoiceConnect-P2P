@@ -63,22 +63,23 @@ Java_app_voiceconnect_p2p_NativeBridge_snapshot(JNIEnv* env, jclass, jlong handl
     auto* e = engine(handle);
     if (!e) return env->NewStringUTF("{}");
     const auto stats = e->stats();
-    const auto peers = e->peers();
-    std::ostringstream out;
-    out << "{\"state\":\"" << escapeJson(stats.conn_state) << "\","
-        << "\"ip\":\"" << escapeJson(stats.local_ip) << "\","
-        << "\"online\":" << stats.peers_online << ",\"known\":" << stats.peers_known << ",\"peers\":[";
-    bool first = true;
-    for (const auto& peer : peers) {
-        if (!first) out << ',';
-        first = false;
-        out << "{\"guid\":\"" << escapeJson(peer.guid) << "\","
-            << "\"name\":\"" << escapeJson(peer.nickname) << "\","
-            << "\"ip\":\"" << escapeJson(peer.ip) << "\","
-            << "\"online\":" << (peer.online ? "true" : "false") << '}';
+    vc::Json root = vc::Json::object();
+    root.set("state", stats.conn_state);
+    root.set("ip", stats.local_ip);
+    root.set("online", stats.peers_online);
+    root.set("known", stats.peers_known);
+    vc::Json peers = vc::Json::array();
+    for (const auto& peer : e->peers()) {
+        vc::Json item = vc::Json::object();
+        item.set("guid", peer.guid);
+        item.set("name", peer.nickname);
+        item.set("ip", peer.ip);
+        item.set("online", peer.online);
+        item.set("avatar", peer.avatar_b64);
+        peers.push(item);
     }
-    out << "]}";
-    const std::string json = out.str();
+    root.set("peers", peers);
+    const std::string json = root.dump();
     return env->NewStringUTF(json.c_str());
 }
 
