@@ -323,6 +323,7 @@ export function createRendezvousServer({ token, host = "0.0.0.0", port = 8080,
           ws.targetId = msg.target;
           ws.signalMode = "chm-vc-signal-1";
           signalPeers.set(ws.peerId, ws);
+          send(ws, { v: 1, type: "hello-ack", peerId: ws.peerId });
           const queued = pendingSignals.get(ws.peerId) ?? [];
           pendingSignals.delete(ws.peerId);
           for (const item of queued) if (item.expiresAt > Date.now()) send(ws, item.message);
