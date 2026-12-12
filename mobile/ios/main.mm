@@ -13,6 +13,7 @@ static std::unique_ptr<vc::Engine> gEngine;
 @property(nonatomic,strong) UILabel *statusLabel;
 @property(nonatomic,strong) UITextView *peerTextView;
 @property(nonatomic,strong) UITextView *chatTextView;
+@property(nonatomic,strong) UIImageView *selectedAvatarView;
 @property(nonatomic,strong) UITextField *messageField;
 @property(nonatomic,strong) NSString *selectedGuid;
 @property(nonatomic,strong) UIButton *avatarButton;
@@ -86,6 +87,13 @@ static std::unique_ptr<vc::Engine> gEngine;
     self.peerTextView.layer.cornerRadius = 10;
     [self.peerTextView.heightAnchor constraintGreaterThanOrEqualToConstant:180].active = YES;
     [stack addArrangedSubview:self.peerTextView];
+    self.selectedAvatarView = [[UIImageView alloc] init];
+    self.selectedAvatarView.contentMode = UIViewContentModeScaleAspectFit;
+    self.selectedAvatarView.layer.cornerRadius = 24;
+    self.selectedAvatarView.clipsToBounds = YES;
+    [self.selectedAvatarView.widthAnchor constraintEqualToConstant:52].active = YES;
+    [self.selectedAvatarView.heightAnchor constraintEqualToConstant:52].active = YES;
+    [stack addArrangedSubview:self.selectedAvatarView];
 
     UILabel *chatHeading = [[UILabel alloc] init];
     chatHeading.text = @"CONVERSATION";
@@ -194,6 +202,13 @@ static std::unique_ptr<vc::Engine> gEngine;
         NSString *label = [NSString stringWithFormat:@"%@%@", peer.online ? @"● " : @"○ ", name.length ? name : guid];
         [alert addAction:[UIAlertAction actionWithTitle:label style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
             weakSelf.selectedGuid = guid;
+            if (!peer.avatar_b64.empty()) {
+                NSString *encoded = [NSString stringWithUTF8String:peer.avatar_b64.c_str()];
+                NSData *avatarData = [[NSData alloc] initWithBase64EncodedString:encoded options:NSDataBase64DecodingIgnoreUnknownCharacters];
+                weakSelf.selectedAvatarView.image = avatarData ? [UIImage imageWithData:avatarData] : nil;
+            } else {
+                weakSelf.selectedAvatarView.image = nil;
+            }
             if (peer.online) {
                 const bool ok = gEngine->callPeer(peer.guid);
                 weakSelf.statusLabel.text = ok ? [NSString stringWithFormat:@"Calling %@", name] : @"Call could not be started";
