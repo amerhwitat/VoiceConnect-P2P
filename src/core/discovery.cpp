@@ -104,7 +104,9 @@ DiscoveryModule::DiscoveryModule() {
 
 void DiscoveryModule::configure(const DiscoveryConfig& config) {
     std::lock_guard<std::mutex> lock(mutex_);
+    const auto endpoints = config.endpoints.empty() ? config_.endpoints : config.endpoints;
     config_ = config;
+    config_.endpoints = endpoints;
     if (config_.max_records == 0) config_.max_records = 1;
     config_.max_records = std::min<uint32_t>(config_.max_records, 5000);
     config_.endpoints.erase(std::remove_if(config_.endpoints.begin(), config_.endpoints.end(),
@@ -234,6 +236,8 @@ size_t DiscoveryModule::ingestDirectory(const std::string& sourceUrl, const std:
         }
     }
     std::lock_guard<std::mutex> lock(mutex_);
+    peers_.erase(std::remove_if(peers_.begin(),peers_.end(),[&](const auto& p){return p.expires_at<=now;}),peers_.end());
+    rooms_.erase(std::remove_if(rooms_.begin(),rooms_.end(),[&](const auto& r){return r.expires_at<=now;}),rooms_.end());
     for (auto& p:peers) {
         auto it=std::find_if(peers_.begin(),peers_.end(),[&](const auto& old){return old.id==p.id;});
         if (it==peers_.end()) peers_.push_back(std::move(p)); else *it=std::move(p);
