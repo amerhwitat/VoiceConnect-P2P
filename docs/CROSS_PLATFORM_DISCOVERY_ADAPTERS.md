@@ -28,6 +28,10 @@ This work does **not** implement cryptographic peer identity proof, incoming-cal
 
 A physical two-device test, independent-network test, TURN-only test, signed iOS IPA, and production ISO boot acceptance must be recorded separately. CI compilation or parser tests cannot substitute for those tests.
 
-## Separate signaling endpoint
+## Browser signaling integration
 
-The REST directory and TURN-credential API are separate from the media signaling socket. The rendezvous service's current WebSocket protocol is not the Aurora `chm-vc-signal-1` protocol and does not accept browser Authorization headers. Keep the existing operator-provisioned `signaling.url` for Aurora calls; do not point it at the directory service. A browser-safe short-lived WebSocket ticket bridge and protocol adapter are still required before consolidating signaling.
+The companion rendezvous service now provides a short-lived HTTPS signaling-ticket endpoint. The browser client obtains a one-use ticket with the same request-time bearer token, then opens WSS with the `chm-vc-signal-1` subprotocol plus the ticket subprotocol. The service binds the first `hello.from` to the ticket's client ID and relays offer/answer/ICE/chat/smart-model/bye messages to the declared target. The service's exact-origin allowlist applies to HTTP preflight and WebSocket upgrades.
+
+This authenticates the client session to the rendezvous service and binds a peer ID to that session; it does not prove long-term cryptographic identity. Existing Trusted Node Fabric approval remains required. The directory is for room metadata leases; it does not implement group-room membership. Media remains end-to-end WebRTC.
+
+The native C++ ICE implementation still does not implement TURN Allocate/Refresh/CreatePermission/ChannelBind or candidate-pair checks/nomination. Aggregate RNN fields remain schema-only and are not wired to a production RNN/LLM inference pipeline.
