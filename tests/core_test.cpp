@@ -22,6 +22,7 @@
 #include "discovery.h"
 #include "ice.h"
 #include "ice_checklist.h"
+#include "ice_transport.h"
 #include "json.h"
 #include "net.h"
 #include "protocol.h"
@@ -51,6 +52,17 @@ void closeSocket(int fd) {
         }                                                                    \
     } while (0)
 
+
+static void testIceTransportAdapter() {
+    IceTransportConfig config;
+    config.stun_host.clear(); // host-only construction must not require a network
+    IceTransport transport(config);
+    CHECK(transport.valid());
+    CHECK(transport.state() == IceTransportState::Disconnected);
+    std::string local;
+    std::string remote;
+    CHECK(!transport.selectedCandidates(local, remote));
+}
 
 static void testIceChecklist() {
     IceCandidate localA;
