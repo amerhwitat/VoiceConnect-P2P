@@ -328,7 +328,9 @@ void Engine::resolverLoop() {
     uint64_t last = 0;
     while (running_.load()) {
         const uint64_t now = nowMs();
-        if (now - last > 60000) {
+        // Resolve configured peers immediately on service startup. A zero
+        // timestamp must not be treated as a recent successful resolution.
+        if (last == 0 || now - last > 60000) {
             last = now;
             Settings cfg = settings();
             std::vector<ResolvedPeer> out;
@@ -1154,6 +1156,30 @@ bool Engine::callPeer(const std::string& guid) {
     if (me) sendToPeer(guid, buildPing(*me, seq_.fetch_add(1), PKT_PING));
     addLog("call", "Calling " + ellipsize(guid, 8));
     return true;
+}
+
+bool Engine::callGroup() {
+    std::vector<std::string> targets;
+    const uint32_t room = my_lobby_id_.load();
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        for (const auto& entry : peers_) {
+            const Peer& peer = entry.second;
+            if (!peer.online) continue;
+            if (room != 0 && peer.lobby_id != room) continue;
+            targets.push_back(entry.first);
+        }
+    }
+    size_t startedCount = 0;
+    for (const auto& guid : targets) if (callPeer(guid)) ++startedCount;
+    const bool started = startedCount != 0;
+    if (!started) {
+        std::lock_guard<std::mutex> lock(mutex_);
+        last_error_ = "no reachable peers available for group call";
+    } else {
+        addLog("call", "Group call started with " + std::to_string(startedCount) + " peer(s)");
+    }
+    return started;
 }
 
 void Engine::endCall() {
