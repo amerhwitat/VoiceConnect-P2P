@@ -231,6 +231,7 @@ export async function persistDiscoveredPeers(cachePath, peers, now = Date.now())
   catch (error) { if (error.code !== "ENOENT") throw error; }
   const byId = new Map();
   for (const peer of [...(Array.isArray(previous.peers) ? previous.peers : []), ...peers]) {
+    if (!peer || typeof peer !== "object") continue;
     const id = peer.peerId || peer.peer_id;
     const expiry = peer.expiresAt || peer.expires_at;
     if (!validId(id) || !Number.isSafeInteger(expiry) || expiry <= now) continue;
@@ -259,7 +260,7 @@ export async function persistDiscoveredPeers(cachePath, peers, now = Date.now())
         lastSeenAt: Number.isSafeInteger(room.lastSeenAt) ? room.lastSeenAt : now,
         expiresAt: room.expiresAt })),
     networkObservations: (Array.isArray(previous.networkObservations) ? previous.networkObservations : [])
-      .filter(item => item.userOptIn === true && Number.isSafeInteger(item.expiresAt) && item.expiresAt > now)
+      .filter(item => item && item.userOptIn === true && Number.isSafeInteger(item.expiresAt) && item.expiresAt > now)
       .slice(0, 128)
       .map(item => ({ method: ["stun", "configured-diagnostic-endpoint"].includes(item.method) ? item.method : "stun",
         address: typeof item.address === "string" ? item.address.slice(0, 64) : "",
