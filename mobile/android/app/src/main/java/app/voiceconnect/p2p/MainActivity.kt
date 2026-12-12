@@ -63,12 +63,16 @@ class MainActivity : Activity() {
         }
         root.addView(title)
         root.addView(status)
-        val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        actions.addView(button("Discover") { if (engine != 0L) NativeBridge.discover(engine) })
-        actions.addView(button("Refresh") { refresh() })
-        actions.addView(button("Room directory") { promptRoomDirectory() })
-        actions.addView(button("Internet peers") { promptPeerDirectory() })
-        actions.addView(button("End call") { if (engine != 0L) NativeBridge.endCall(engine) })
+        val actions = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val primaryActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        primaryActions.addView(button("Discover") { if (engine != 0L) NativeBridge.discover(engine) })
+        primaryActions.addView(button("Refresh") { refresh() })
+        primaryActions.addView(button("End call") { if (engine != 0L) NativeBridge.endCall(engine) })
+        val directoryActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        directoryActions.addView(button("Room directory") { promptRoomDirectory() })
+        directoryActions.addView(button("Internet peers") { promptPeerDirectory() })
+        actions.addView(primaryActions)
+        actions.addView(directoryActions)
         root.addView(actions)
         val heading = TextView(this).apply {
             text = "PEERS · tap a peer to select"
