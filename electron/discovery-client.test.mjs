@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fetchRoomDirectory, discoverPeers, fetchTurnCredentials, persistDiscoveredPeers, persistDiscoveryCache, publishPeer, publishRoom } from "./discovery-client.mjs";
+import { fetchRoomDirectory, discoverPeers, fetchSignalingTicket, fetchTurnCredentials, persistDiscoveredPeers, persistDiscoveryCache, publishPeer, publishRoom } from "./discovery-client.mjs";
 
 
 test("discovers and publishes internet peers with pending trust and no endpoint exposure", async () => {
@@ -104,6 +104,28 @@ test("publishes and withdraws rooms with an explicit authenticated lease", async
     room: "team-room", clientId: "desktop-client", discoverable: true
   });
   assert.ok(result.expiresAt > Date.now());
+});
+
+
+test("fetches a one-time signaling ticket bound to the client ID", async () => {
+  let seen;
+  const result = await fetchSignalingTicket({
+    url: "https://directory.example.test/v1/discovery/peers",
+    bearerToken: "t".repeat(40),
+    clientId: "electron-client",
+    fetchImpl: async (url, options) => {
+      seen = { url, options };
+      return new Response(JSON.stringify({
+        ticket: "AbCdEf0123456789_-AbCdEf0123456789",
+        expiresAt: Date.now() + 30000
+      }), { status: 200 });
+    }
+  });
+  assert.equal(seen.url, "https://directory.example.test/v1/signaling-ticket");
+  assert.deepEqual(JSON.parse(seen.options.body), { clientId: "electron-client" });
+  assert.deepEqual(result.subprotocols, [
+    "chm-vc-signal-1", "vc-ticket.ABCD"
+  ].map((value, i) => i === 0 ? value : "vc-ticket." + result.ticket));
 });
 
 test("requests short-lived TURN credentials without persisting them", async () => {
