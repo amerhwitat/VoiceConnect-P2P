@@ -24,6 +24,8 @@ import javax.net.ssl.HttpsURLConnection
 
 class MainActivity : Activity() {
     private var engine = 0L
+    private var selectedAvatar = "🪐"
+    private lateinit var titleLabel: TextView
     private var selectedGuid = ""
     private var multicastLock: WifiManager.MulticastLock? = null
     private lateinit var status: TextView
@@ -52,8 +54,8 @@ class MainActivity : Activity() {
             setPadding(20, 24, 20, 16)
             setBackgroundColor(0xFF0B1424.toInt())
         }
-        val title = TextView(this).apply {
-            text = "VoiceConnect P2P"
+        titleLabel = TextView(this).apply {
+            text = "$selectedAvatar VoiceConnect P2P"
             textSize = 25f
             setTextColor(0xFFF2F6FF.toInt())
         }
@@ -63,7 +65,8 @@ class MainActivity : Activity() {
             setTextColor(0xFF9FB5D5.toInt())
             setPadding(0, 8, 0, 14)
         }
-        root.addView(title)
+        root.addView(titleLabel)
+        root.addView(button("Choose avatar") { chooseAvatar() })
         root.addView(status)
         val actions = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val primaryActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -105,6 +108,14 @@ class MainActivity : Activity() {
         }
         root.addView(send)
         setContentView(root)
+    }
+
+    private fun chooseAvatar() {
+        val avatars = arrayOf("🪐 Orbit", "☄️ Comet", "🌊 Wave", "✨ Spark", "🦊 Fox", "🦉 Owl", "🐈 Cat", "🐕 Dog", "🍃 Leaf", "🌸 Flower", "🏔️ Mountain", "🤖 Robot", "🛰️ Satellite", "🌙 Moon", "☀️ Sun", "💜 Heart")
+        AlertDialog.Builder(this).setTitle("Choose your avatar").setItems(avatars) { _, which ->
+            selectedAvatar = avatars[which].substringBefore(" ")
+            titleLabel.text = "$selectedAvatar VoiceConnect P2P"
+        }.setNegativeButton("Cancel", null).show()
     }
 
     private fun button(label: String, action: () -> Unit) = Button(this).apply {
