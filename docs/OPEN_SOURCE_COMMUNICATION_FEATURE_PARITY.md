@@ -54,3 +54,25 @@ This document defines a feature-complete direction for VoiceConnect P2P using co
 ## Acceptance evidence
 
 Every feature must have: implementation commit, unit/integration tests, platform build, runtime test, security/privacy review where applicable, and device/OS matrix evidence. Track each result as `implemented`, `build-verified`, `runtime-verified`, or `production-accepted`; never collapse these states.
+
+
+## 2026-12-13 implementation update
+
+### Implemented in the current mobile rebuild branch
+- Peer discovery cache now has explicit Pending / Approved / Blocked trust transitions.
+- Approval is bound to the peer's observed 64-character hexadecimal public-key fingerprint; a fingerprint change resets approval to Pending.
+- Revocation tombstones are serialized with the discovery cache and survive rediscovery. A revoked peer cannot be auto-approved.
+- Added a shared C++ group-room policy model with owner/moderator/member roles, join requests, invitations, approvals, moderator promotion/demotion, mute/unmute, kick, ban and unban, bounded membership, and JSON round-trip.
+- Added unit tests for trust lifecycle, fingerprint changes, durable revocation and group moderation transitions.
+
+### Important security qualification
+The fingerprint comparison is a trust-policy gate, not cryptographic proof that a peer controls the corresponding private key. A reviewed Ed25519/X25519 + authenticated key exchange implementation and secure key storage are still required before calling peer identity verified or messages end-to-end encrypted. Do not send sensitive content based only on the current fingerprint field.
+
+### Still not implemented or production-accepted
+- Room policy is a core model; it is not yet enforced by a live group-message transport or rendezvous authorization middleware.
+- No production end-to-end encryption, ratchet, key rotation, multi-device identity, attachment encryption or cryptographic device revocation.
+- ICE currently gathers host/server-reflexive candidates and parses STUN Binding responses. It does not perform complete ICE connectivity checks, nomination, consent freshness, or TURN Allocate/CreatePermission/ChannelBind/Refresh and relayed media/data transfer.
+- No production video/screen-share pipeline, push delivery, background call lifecycle, mobile OS call integration, or physical two-device acceptance.
+- Arabic RTL/BiDi shaping and full accessibility parity remain unverified.
+
+These additions are foundations with unit-test coverage; they do not upgrade the overall release status to production-ready.
