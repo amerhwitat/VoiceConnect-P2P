@@ -74,6 +74,17 @@ static void testIceTransportAdapter() {
     IceTransport relayTransport(relayConfig);
     CHECK(relayTransport.valid());
     CHECK(relayTransport.state() == IceTransportState::Disconnected);
+    CHECK(!relayTransport.relayReady());
+    const uint8_t probe = 0x42;
+    CHECK(!relayTransport.send(&probe, sizeof(probe)));
+
+    relayConfig.relay_only = true;
+    IceTransport relayOnlyTransport(relayConfig);
+    CHECK(relayOnlyTransport.valid());
+    CHECK(!relayOnlyTransport.relayReady());
+    CHECK(!relayOnlyTransport.send(&probe, sizeof(probe)));
+    CHECK(!relayOnlyTransport.addRemoteCandidate(
+        "candidate:1 1 udp 1 192.0.2.10 5000 typ host"));
 }
 
 #endif
