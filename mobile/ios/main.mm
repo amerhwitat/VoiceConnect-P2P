@@ -318,14 +318,14 @@ static std::unique_ptr<vc::Engine> gEngine;
         text << (peer.online ? "● " : "○ ") << peer.nickname << "\n"
              << peer.ip << " · " << peer.guid << "\n\n";
     }
-    if (peers.empty()) text << "No peers discovered yet. Tap Discover to search your LAN/bootstrap peers.\\n";
-    text << "\\nROOM DIRECTORY\\n";
-    for (const auto& room : rooms) text << room.room_id << " · " << room.peer_count << " peers\\n";
-    if (rooms.empty()) text << "No directory rooms cached.\\n";
-    text << "\\nINTERNET PEERS (PENDING APPROVAL)\\n";
+    if (peers.empty()) text << "No peers discovered yet. Tap Discover to search your LAN/bootstrap peers.\n";
+    text << "\nROOM DIRECTORY\n";
+    for (const auto& room : rooms) text << room.room_id << " · " << room.peer_count << " peers\n";
+    if (rooms.empty()) text << "No directory rooms cached.\n";
+    text << "\nINTERNET PEERS (PENDING APPROVAL)\n";
     for (const auto& peer : discoveryCache.peers) {
         if (peer.source != "authenticated-rendezvous") continue;
-        text << peer.display_name << " · " << peer.peer_id << " · Pending; identity not verified\\n";
+        text << peer.display_name << " · " << peer.peer_id << " · Pending; identity not verified\n";
     }
     self.peerTextView.text = [NSString stringWithUTF8String:text.str().c_str()];
 }
