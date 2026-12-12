@@ -29,7 +29,7 @@ function send(ws, value) {
   if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(value));
 }
 
-export function createRendezvousServer({ token, host = "0.0.0.0", port = 8080,\n  turnSharedSecret = "", turnUrls = [], turnCredentialTtlSeconds = 600 } = {}) {
+export function createRendezvousServer({ token, host = "0.0.0.0", port = 8080,\n  turnSharedSecret = "", turnUrls = [], turnCredentialTtlSeconds = 600, allowedOrigins = [] } = {}) {
   if (!token || Buffer.byteLength(token) < 32) {
     throw new Error("RENDEZVOUS_TOKEN must contain at least 32 bytes");
   }
@@ -245,7 +245,7 @@ export function createRendezvousServer({ token, host = "0.0.0.0", port = 8080,\n
 if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
   const token = process.env.RENDEZVOUS_TOKEN;
   const port = Number(process.env.PORT ?? 8080);
-  const turnUrls = (process.env.TURN_URLS ?? "").split(",").map(value => value.trim()).filter(Boolean);\n  const app = createRendezvousServer({ token, port,\n    turnSharedSecret: process.env.TURN_SHARED_SECRET ?? "", turnUrls });
+  const turnUrls = (process.env.TURN_URLS ?? "").split(",").map(value => value.trim()).filter(Boolean);\n  const app = createRendezvousServer({ token, port,\n    turnSharedSecret: process.env.TURN_SHARED_SECRET ?? "", turnUrls,\n    allowedOrigins: (process.env.RENDEZVOUS_ALLOWED_ORIGINS ?? "").split(",").map(value => value.trim()).filter(Boolean) });
   await app.listen();
   process.stdout.write("VoiceConnect rendezvous listening on " + port + "\n");
   const stop = async () => { await app.close(); process.exit(0); };
