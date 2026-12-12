@@ -156,16 +156,16 @@ class MainActivity : Activity() {
             status.text = data.optString("state", "Unknown") + " · " + data.optInt("online", 0) +
                 " online / " + data.optInt("known", 0) + " known · " + data.optString("ip", "")
             peerList.removeAllViews()
-            if (selectedGuid.isNotEmpty()) {
-                val messages = org.json.JSONArray(NativeBridge.threadMessages(engine, selectedGuid))
-                val lines = StringBuilder()
-                for (m in 0 until messages.length()) {
-                    val item = messages.getJSONObject(m)
-                    lines.append(if (item.optBoolean("outgoing")) "You: " else "Peer: ")
-                        .append(item.optString("text")).append("\n")
-                }
-                chatHistory.text = if (lines.isEmpty()) "No messages in this conversation yet." else lines.toString()
+            val messages = org.json.JSONArray(NativeBridge.threadMessages(engine, selectedGuid))
+            val lines = StringBuilder()
+            for (m in 0 until messages.length()) {
+                val item = messages.getJSONObject(m)
+                lines.append(if (item.optBoolean("outgoing")) "You: " else "Peer: ")
+                    .append(item.optString("text")).append("\n")
             }
+            chatHistory.text = if (lines.isEmpty()) {
+                if (selectedGuid.isEmpty()) "No group messages yet." else "No messages in this conversation yet."
+            } else lines.toString()
             val peers = data.optJSONArray("peers") ?: return
             for (i in 0 until peers.length()) {
                 val peer = peers.getJSONObject(i)
