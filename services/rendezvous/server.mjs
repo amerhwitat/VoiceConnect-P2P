@@ -29,14 +29,38 @@ function send(ws, value) {
   if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(value));
 }
 
-export function createRendezvousServer({ token, host = "0.0.0.0", port = 8080,\n  turnSharedSecret = "", turnUrls = [], turnCredentialTtlSeconds = 600, allowedOrigins = [] } = {}) {
+export function createRendezvousServer({ token, host = "0.0.0.0", port = 8080,
+  turnSharedSecret = "", turnUrls = [], turnCredentialTtlSeconds = 600, allowedOrigins = [] } = {}) {
   if (!token || Buffer.byteLength(token) < 32) {
     throw new Error("RENDEZVOUS_TOKEN must contain at least 32 bytes");
   }
 
   const rooms = new Map();
   const sockets = new Set();
-  const safeTurnUrls = Array.isArray(turnUrls) ? turnUrls.filter(url =>\n    typeof url === "string" && /^(turn|turns):[^\\s]+$/i.test(url)) : [];\n  const turnTtl = Math.max(60, Math.min(3600, Number(turnCredentialTtlSeconds) || 600));\n  const server = http.createServer(async (req, res) => {
+  const safeTurnUrls = Array.isArray(turnUrls) ? turnUrls.filter(url =>
+    typeof url === "string" && /^(turn|turns):[^\\s]+$/i.test(url)) : [];
+  const turnTtl = Math.max(60, Math.min(3600, Number(turnCredentialTtlSeconds) || 600));
+  const corsOrigins = new Set(Array.isArray(allowedOrigins) ? allowedOrigins.filter(origin =>
+    typeof origin === "string" && /^https:\/\/[^\s/]+$/.test(origin)) : []);
+  const server = http.createServer(async (req, res) => {
+    const origin = req.headers.origin;
+    if (origin && corsOrigins.has(origin)) {
+      res.setHeader("Access-Control-Allow-Origin", origin);
+      res.setHeader("Vary", "Origin");
+      res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+      res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
+      res.setHeader("Access-Control-Max-Age", "600");
+    }
+    if (req.method === "OPTIONS") {
+      if (!origin || !corsOrigins.has(origin)) {
+        res.writeHead(403, { "cache-control": "no-store" });
+        res.end();
+        return;
+      }
+      res.writeHead(204, { "cache-control": "no-store" });
+      res.end();
+      return;
+    }
     if (req.method === "GET" && req.url === "/healthz") {
       res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
       res.end(JSON.stringify({ status: "ok", rooms: rooms.size, connectedPeers: sockets.size }));
@@ -245,7 +269,10 @@ export function createRendezvousServer({ token, host = "0.0.0.0", port = 8080,\n
 if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
   const token = process.env.RENDEZVOUS_TOKEN;
   const port = Number(process.env.PORT ?? 8080);
-  const turnUrls = (process.env.TURN_URLS ?? "").split(",").map(value => value.trim()).filter(Boolean);\n  const app = createRendezvousServer({ token, port,\n    turnSharedSecret: process.env.TURN_SHARED_SECRET ?? "", turnUrls,\n    allowedOrigins: (process.env.RENDEZVOUS_ALLOWED_ORIGINS ?? "").split(",").map(value => value.trim()).filter(Boolean) });
+  const turnUrls = (process.env.TURN_URLS ?? "").split(",").map(value => value.trim()).filter(Boolean);
+  const app = createRendezvousServer({ token, port,
+    turnSharedSecret: process.env.TURN_SHARED_SECRET ?? "", turnUrls,
+    allowedOrigins: (process.env.RENDEZVOUS_ALLOWED_ORIGINS ?? "").split(",").map(value => value.trim()).filter(Boolean) });
   await app.listen();
   process.stdout.write("VoiceConnect rendezvous listening on " + port + "\n");
   const stop = async () => { await app.close(); process.exit(0); };
