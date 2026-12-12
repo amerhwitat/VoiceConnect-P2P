@@ -22,6 +22,10 @@ add_library(voiceconnect_core
     src/core/store.cpp
     src/core/util.cpp
 )
+if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    set_source_files_properties(src/core/audio.cpp PROPERTIES LANGUAGE OBJCXX)
+endif()
+
 target_include_directories(voiceconnect_core PUBLIC src/core PRIVATE third_party)
 target_compile_features(voiceconnect_core PUBLIC cxx_std_17)
 set_target_properties(voiceconnect_core PROPERTIES CXX_EXTENSIONS OFF)
