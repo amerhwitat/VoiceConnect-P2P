@@ -20,6 +20,7 @@
 #include "audio.h"
 #include "engine.h"
 #include "discovery.h"
+#include "crypto.h"
 #include "ice.h"
 #include "ice_checklist.h"
 #include "ice_transport.h"
@@ -62,6 +63,65 @@ static void testIceTransportAdapter() {
     std::string local;
     std::string remote;
     CHECK(!transport.selectedCandidates(local, remote));
+}
+
+
+static void testAuthenticatedCrypto() {
+    crypto::IdentityKeyPair alice;
+    crypto::IdentityKeyPair bob;
+    std::string error;
+    CHECK(crypto::generateIdentity(alice, &error));
+    CHECK(error.empty());
+    CHECK(crypto::generateIdentity(bob, &error));
+    CHECK(alice.public_key != bob.public_key);
+
+    crypto::EphemeralKeyPair aliceEphemeral;
+    crypto::EphemeralKeyPair bobEphemeral;
+    crypto::HandshakeMessage aliceHello;
+    crypto::HandshakeMessage bobHello;
+    CHECK(crypto::createHandshake(alice, bob.public_key, aliceEphemeral, aliceHello, &error));
+    CHECK(crypto::createHandshake(bob, alice.public_key, bobEphemeral, bobHello, &error));
+
+    auto aliceWire = crypto::encodeHandshake(aliceHello);
+    auto bobWire = crypto::encodeHandshake(bobHello);
+    crypto::HandshakeMessage parsedAlice;
+    crypto::HandshakeMessage parsedBob;
+    CHECK(crypto::decodeHandshake(aliceWire.data(), aliceWire.size(), parsedAlice, &error));
+    CHECK(crypto::decodeHandshake(bobWire.data(), bobWire.size(), parsedBob, &error));
+    auto corrupted = bobWire;
+    corrupted.back() ^= 0x80;
+    crypto::HandshakeMessage rejected;
+    CHECK(!crypto::decodeHandshake(corrupted.data(), corrupted.size(), rejected, &error));
+
+    crypto::SessionKeys aliceKeys;
+    crypto::SessionKeys bobKeys;
+    CHECK(crypto::deriveSessionKeys(alice.public_key, aliceEphemeral, aliceHello,
+                                    parsedBob, true, aliceKeys, &error));
+    CHECK(crypto::deriveSessionKeys(bob.public_key, bobEphemeral, bobHello,
+                                    parsedAlice, false, bobKeys, &error));
+    CHECK(aliceKeys.ready && bobKeys.ready);
+    CHECK(aliceKeys.tx == bobKeys.rx);
+    CHECK(aliceKeys.rx == bobKeys.tx);
+
+    const std::string message = "encrypted hello مرحبا 🔐";
+    const std::string aadText = "room=team;sender=alice;sequence=1";
+    std::vector<uint8_t> plaintext(message.begin(), message.end());
+    std::vector<uint8_t> aad(aadText.begin(), aadText.end());
+    auto packet = crypto::encrypt(aliceKeys.tx, plaintext, aad, &error);
+    CHECK(!packet.empty());
+    std::vector<uint8_t> decoded;
+    CHECK(crypto::decrypt(bobKeys.rx, packet, aad, decoded, &error));
+    CHECK(std::string(decoded.begin(), decoded.end()) == message);
+    auto tampered = packet;
+    tampered.back() ^= 1;
+    CHECK(!crypto::decrypt(bobKeys.rx, tampered, aad, decoded, &error));
+    CHECK(decoded.empty());
+
+    auto wrongRecipient = parsedBob;
+    wrongRecipient.recipient_public_key[0] ^= 1;
+    crypto::SessionKeys rejectedKeys;
+    CHECK(!crypto::deriveSessionKeys(alice.public_key, aliceEphemeral, aliceHello,
+                                     wrongRecipient, true, rejectedKeys, &error));
 }
 
 static void testIceChecklist() {
@@ -624,6 +684,7 @@ int main() {
     testGroupRoomPolicy();
     testIceStun();
     testIceChecklist();
+    testAuthenticatedCrypto();
     testIceTransportAdapter();
     testIpv4Policy();
     testJson();
