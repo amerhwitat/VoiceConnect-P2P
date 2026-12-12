@@ -67,6 +67,7 @@ class MainActivity : Activity() {
         actions.addView(button("Discover") { if (engine != 0L) NativeBridge.discover(engine) })
         actions.addView(button("Refresh") { refresh() })
         actions.addView(button("Room directory") { promptRoomDirectory() })
+        actions.addView(button("Internet peers") { promptPeerDirectory() })
         actions.addView(button("End call") { if (engine != 0L) NativeBridge.endCall(engine) })
         root.addView(actions)
         val heading = TextView(this).apply {
@@ -129,6 +130,81 @@ class MainActivity : Activity() {
                 fetchRoomDirectory(endpoint.text.toString().trim(), token.text.toString())
             }
             .show()
+    }
+
+
+    private fun promptPeerDirectory() {
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(24, 8, 24, 0)
+        }
+        val endpoint = EditText(this).apply {
+            hint = "https://host/v1/discovery/peers"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+        }
+        val token = EditText(this).apply {
+            hint = "Bearer token (not saved)"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        panel.addView(endpoint)
+        panel.addView(token)
+        AlertDialog.Builder(this)
+            .setTitle("Authenticated internet peer discovery")
+            .setView(panel)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Discover") { _, _ ->
+                fetchPeerDirectory(endpoint.text.toString().trim(), token.text.toString())
+            }
+            .show()
+    }
+
+    private fun fetchPeerDirectory(endpoint: String, bearerToken: String) {
+        if (!endpoint.startsWith("https://") || bearerToken.length < 32) {
+            status.text = "Use an HTTPS directory URL and a valid bearer token."
+            return
+        }
+        status.text = "Fetching authenticated peer directory…"
+        Thread {
+            var connection: HttpsURLConnection? = null
+            try {
+                val url = URL(endpoint)
+                connection = (url.openConnection() as HttpsURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 8000
+                    readTimeout = 8000
+                    instanceFollowRedirects = false
+                    setRequestProperty("Authorization", "Bearer $bearerToken")
+                    setRequestProperty("Accept", "application/json")
+                    setRequestProperty("Cache-Control", "no-store")
+                }
+                val code = connection.responseCode
+                if (code != 200) throw IllegalStateException("Peer directory returned HTTP $code")
+                if (connection.contentLengthLong > 1024L * 1024L)
+                    throw IllegalStateException("Peer directory response exceeds 1 MiB")
+                val output = ByteArrayOutputStream()
+                connection.inputStream.use { input ->
+                    val buffer = ByteArray(8192)
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        if (output.size() + count > 1024 * 1024)
+                            throw IllegalStateException("Peer directory response exceeds 1 MiB")
+                        output.write(buffer, 0, count)
+                    }
+                }
+                val json = output.toString(Charsets.UTF_8.name())
+                val accepted = NativeBridge.mergePeerDirectory(engine, json)
+                runOnUiThread {
+                    status.text = if (accepted) "Internet peer directory updated; peers remain pending approval." else
+                        "Peer directory response rejected: " + NativeBridge.lastError()
+                    refresh()
+                }
+            } catch (e: Exception) {
+                runOnUiThread { status.text = "Peer discovery failed: " + (e.message ?: "network error") }
+            } finally {
+                connection?.disconnect()
+            }
+        }.start()
     }
 
     private fun fetchRoomDirectory(endpoint: String, bearerToken: String) {
@@ -194,7 +270,8 @@ class MainActivity : Activity() {
             val online = data.optInt("online", 0)
             val known = data.optInt("known", 0)
             val roomCount = data.optJSONArray("rooms")?.length() ?: 0
-            status.text = data.optString("state", "Unknown") + " · $online online / $known known · $roomCount rooms · " + data.optString("ip", "")
+            val internetPeerCount = data.optJSONArray("discoveredPeers")?.length() ?: 0
+            status.text = data.optString("state", "Unknown") + " · $online online / $known known · $roomCount rooms · $internetPeerCount internet peers · " + data.optString("ip", "")
             peerList.removeAllViews()
             val peers = data.optJSONArray("peers") ?: return
             for (i in 0 until peers.length()) {
