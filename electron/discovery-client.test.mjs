@@ -168,7 +168,7 @@ test("persists cache atomically without credentials and expires stale rooms", as
     assert.equal(text.includes("Bearer"), false);
     const expired = await persistDiscoveryCache(path, [
       { roomId: "room-b", peerCount: 1, updatedAt: 10, lastSeenAt: 10, expiresAt: 99 }
-    ], 100);
+    ], 201);
     assert.equal(expired.rooms.length, 0);
   } finally {
     await rm(dir, { recursive: true, force: true });
