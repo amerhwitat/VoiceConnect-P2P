@@ -139,3 +139,9 @@ Java_app_voiceconnect_p2p_NativeBridge_threadMessages(JNIEnv* env, jclass, jlong
     const std::string json = result.dump();
     return env->NewStringUTF(json.c_str());
 }
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_app_voiceconnect_p2p_NativeBridge_callGroup(JNIEnv*, jclass, jlong handle) {
+    if (auto* e = engine(handle)) return e->callGroup() ? JNI_TRUE : JNI_FALSE;
+    return JNI_FALSE;
+}
