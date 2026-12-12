@@ -492,7 +492,9 @@ std::vector<std::string> resolveHost(const std::string& host, uint16_t port, boo
             if (std::find(v4.begin(), v4.end(), std::string(ip)) == v4.end()) v4.push_back(ip);
         } else if (p->ai_family == AF_INET6) {
             auto* sa = reinterpret_cast<sockaddr_in6*>(p->ai_addr);
-            if (!usableIpv6(sa->sin6_addr)) continue;
+            // DNS resolution preserves loopback answers (notably ::1 for localhost).
+            // Interface enumeration separately excludes loopback from peer discovery.
+            if (IN6_IS_ADDR_UNSPECIFIED(&sa->sin6_addr) || IN6_IS_ADDR_MULTICAST(&sa->sin6_addr)) continue;
             inet_ntop(AF_INET6, &sa->sin6_addr, ip, sizeof(ip));
             if (std::find(v6.begin(), v6.end(), std::string(ip)) == v6.end()) v6.push_back(ip);
         }
