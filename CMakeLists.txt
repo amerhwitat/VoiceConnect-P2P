@@ -170,8 +170,9 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "iOS" AND VOICECONNECT_BUILD_IOS_APP)
     add_executable(voiceconnect_ios MACOSX_BUNDLE mobile/ios/main.mm
         assets/brand/voiceconnect-app-icon.svg
         assets/avatars/avatar-presets.json
-        mobile/ios/THIRD_PARTY_NOTICES.md)
-    set_source_files_properties(assets/brand/voiceconnect-app-icon.svg assets/avatars/avatar-presets.json mobile/ios/THIRD_PARTY_NOTICES.md
+        mobile/ios/THIRD_PARTY_NOTICES.md
+        mobile/ios/licenses/libjuice/LICENSE)
+    set_source_files_properties(assets/brand/voiceconnect-app-icon.svg assets/avatars/avatar-presets.json mobile/ios/THIRD_PARTY_NOTICES.md mobile/ios/licenses/libjuice/LICENSE
         PROPERTIES HEADER_FILE_ONLY TRUE MACOSX_PACKAGE_LOCATION Resources)
     target_include_directories(voiceconnect_ios PRIVATE src/core)
     target_link_libraries(voiceconnect_ios PRIVATE voiceconnect_core
