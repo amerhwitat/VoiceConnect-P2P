@@ -63,6 +63,10 @@ class MainActivity : Activity() {
         root.addView(status)
         val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         actions.addView(button("Discover") { if (engine != 0L) NativeBridge.discover(engine) })
+        actions.addView(button("Group chat") { selectedGuid = ""; refresh() })
+        actions.addView(button("Group call") {
+            if (engine != 0L) status.text = if (NativeBridge.callGroup(engine)) "Group call started" else "No reachable peers for group call"
+        })
         actions.addView(button("Refresh") { refresh() })
         actions.addView(button("End call") { if (engine != 0L) NativeBridge.endCall(engine) })
         root.addView(actions)
@@ -93,6 +97,15 @@ class MainActivity : Activity() {
             if (engine != 0L && selectedGuid.isNotEmpty() && text.isNotEmpty()) {
                 NativeBridge.sendText(engine, selectedGuid, text); message.text.clear(); refresh()
             } else status.text = "Select an online or remembered peer before sending."
+        })
+        root.addView(button("Send to group / room") {
+            val text = message.text.toString().trim()
+            if (engine != 0L && text.isNotEmpty()) {
+                NativeBridge.sendText(engine, "", text)
+                message.text.clear()
+                selectedGuid = ""
+                refresh()
+            } else status.text = "Enter a message first."
         })
         setContentView(root)
     }
