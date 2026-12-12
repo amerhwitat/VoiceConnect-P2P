@@ -93,6 +93,9 @@ public:
     static bool parseDirectory(const std::string& body,
                                std::vector<DiscoveredRoom>& rooms,
                                std::string* error = nullptr);
+    static bool parsePeerDirectory(const std::string& body,
+                                   std::vector<DiscoveredPeer>& peers,
+                                   std::string* error = nullptr);
 
 private:
     DiscoveryHttpsRequest transport_;
