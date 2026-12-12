@@ -13,14 +13,14 @@ This branch adds a common version-1 room-directory contract and platform adapter
 ## Platform integration
 
 - **Native C++:** `src/core/discovery.*` validates the HTTPS URL, token shape and bounded response contract. `RoomDirectoryClient` accepts an injected HTTPS transport so each platform can use its verified TLS stack. `Store::mergeRoomDirectory` validates and persists the results to `discovery-cache.json`.
-- **Android:** `MainActivity` uses `HttpsURLConnection`, rejects redirects, bounds connect/read time and response size, then passes the JSON to the native C++ store through JNI. The bearer token is entered for the request and not persisted.
-- **iOS:** the UIKit shell uses an ephemeral `NSURLSession`, rejects redirects, checks HTTPS and HTTP 200, bounds response size and passes parsed JSON to the native C++ store. The bearer token is not persisted.
+- **Android:** `MainActivity` uses `HttpsURLConnection`, rejects redirects, bounds connect/read time and response size, then passes room and peer directory JSON to the native C++ store through JNI. The bearer token is entered for the request and not persisted.
+- **iOS:** the UIKit shell uses an ephemeral `NSURLSession`, rejects redirects, checks HTTPS and HTTP 200, bounds response size and passes room and peer directory JSON to the native C++ store. The bearer token is not persisted.
 - **Electron:** `electron/discovery-client.mjs` uses HTTPS Fetch with redirects rejected, no-store cache policy, an eight-second deadline and bounded response parsing. It also requests short-lived TURN REST credentials. Cache writes use a temporary file and atomic rename with restrictive file permissions.
 - **Aurora desktop shells (ChimeraIIOS and OctavianOS):** explicit user controls publish/unpublish a room lease, list discoverable rooms, and request short-lived TURN credentials. The bearer token is entered into a password field for each action and cleared afterward.
 
 ## Persistence and model boundary
 
-The native and Electron cache schema stores rooms, peer hints, opt-in network observations and aggregate model features. It does not store bearer tokens. RNN feature storage is limited to aggregate counters and latency buckets; raw IPs, peer IDs, room IDs, SDP, ICE passwords, credentials and message contents are excluded from model inputs. The current repository does not yet wire these fields to a production RNN/LLM training or inference pipeline, so the schema must not be represented as a completed smart-model integration.
+The native and Electron cache schema stores rooms, peer hints, opt-in network observations and aggregate model features. Internet peer hints are always imported with Pending trust; directory discovery never upgrades a peer to Approved. It does not store bearer tokens. RNN feature storage is limited to aggregate counters and latency buckets; raw IPs, peer IDs, room IDs, SDP, ICE passwords, credentials and message contents are excluded from model inputs. The current repository does not yet wire these fields to a production RNN/LLM training or inference pipeline, so the schema must not be represented as a completed smart-model integration.
 
 ## Acceptance boundaries not implied by this adapter
 
