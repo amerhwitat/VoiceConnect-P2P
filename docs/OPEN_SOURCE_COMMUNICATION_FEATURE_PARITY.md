@@ -76,3 +76,23 @@ The fingerprint comparison is a trust-policy gate, not cryptographic proof that 
 - Arabic RTL/BiDi shaping and full accessibility parity remain unverified.
 
 These additions are foundations with unit-test coverage; they do not upgrade the overall release status to production-ready.
+
+
+## 2026-12-13 implementation increment
+
+### Shared core additions
+- Vendored Monocypher 4.0.2 and added a signed Ed25519 identity handshake binding both peer identities and fresh ephemeral X25519 keys.
+- Added transcript-bound SHA-512 HKDF directional session keys and XChaCha20-Poly1305 authenticated message encryption/decryption.
+- Added handshake framing, signature, recipient-binding, directional-key and tamper-rejection tests.
+- Added ICE candidate-pair checklist state: pair priorities, frozen/waiting/in-progress/succeeded/failed transitions, controlling-side nomination, controlled-side peer nomination, timeout handling and consent expiry.
+- Added a coturn deployment template and authenticated rendezvous endpoint for short-lived coturn REST credentials.
+- Shared source and tests are being propagated into ChimeraIIOS, OctavianOS and LinuxKoronos.
+
+### Not yet connected to production transports
+- The crypto API is not yet called by Engine's existing VCHM chat/voice packet paths; current traffic must not be described as end-to-end encrypted.
+- The ICE checklist is a scheduler/state model. It is not yet driven by authenticated STUN Binding checks over peer candidate sockets, trickle-ICE signaling, or a selected media/data transport.
+- Coturn configuration and REST credential issuance are deployment foundations, not proof of a live TURN service or native TURN Allocate/CreatePermission/ChannelBind/Refresh/relay traffic.
+- Group moderation remains a core policy model and is not yet enforced in live room message delivery.
+- Android Keystore/iOS Keychain/OS vault persistence, ratchets, replay protection, group encryption, push/background calling, video/screen share and physical-device acceptance remain outstanding.
+
+Do not mark the feature-parity checklist complete until the actual transport paths, secure storage, deployed relay and external two-peer tests pass.
