@@ -45,3 +45,25 @@ This file distinguishes source-level implementation from release-grade verificat
 3. Configure maintainer-controlled Android signing and Apple signing/provisioning secrets outside the repository.
 4. Add the missing relay/signaling, video/screen-share and push/background infrastructure before claiming those features.
 5. Publish checksums, SBOM, source revision and build provenance for every release artifact.
+
+
+## Signing and release pipeline
+
+The `.github/workflows/mobile-release.yml` workflow builds production Android and iOS packages only when the maintainer-provided signing secrets are present. It never stores signing material in Git.
+
+Android Actions secrets:
+- `ANDROID_KEYSTORE_BASE64`: base64-encoded private JKS/PKCS12 release keystore.
+- `ANDROID_STORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD`
+
+Apple Actions secrets:
+- `IOS_DISTRIBUTION_CERTIFICATE_BASE64`: base64-encoded Apple Distribution .p12.
+- `IOS_DISTRIBUTION_CERTIFICATE_PASSWORD`
+- `IOS_APP_STORE_PROFILE_BASE64`: base64-encoded App Store Connect provisioning profile for `app.voiceconnect.p2p`.
+- `IOS_TEAM_ID`
+- `IOS_CI_KEYCHAIN_PASSWORD`: ephemeral CI keychain password.
+
+The release workflow verifies Android APK signatures, AAB signatures, package metadata and native ABI payloads. It archives and exports the iOS app, then verifies the IPA contains an app executable and provisioning profile and passes `codesign --verify`. Missing signing secrets produce a visible notice and skip the signed-release steps; no unsigned output is mislabeled as production.
+
+The CI runner cannot perform physical-device acceptance tests. Before store publication, test the signed Android APK/AAB on supported Android devices and install the IPA through TestFlight/App Store Connect, then exercise microphone permission, audio routing, discovery, direct/group messaging, incoming/outgoing calls, background/foreground transitions, accessibility and Arabic RTL. Keep the signing secrets under maintainer control and rotate them if exposed.
