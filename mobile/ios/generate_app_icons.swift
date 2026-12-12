@@ -4,25 +4,25 @@ import Foundation
 let output = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "mobile/ios/Assets.xcassets/AppIcon.appiconset"
 try FileManager.default.createDirectory(atPath: output, withIntermediateDirectories: true)
 
-let entries: [(String, Int, String, String)] = [
-    ("iphone_20@2x.png",40,"iphone","20x20"),
-    ("iphone_20@3x.png",60,"iphone","20x20"),
-    ("iphone_29@2x.png",58,"iphone","29x29"),
-    ("iphone_29@3x.png",87,"iphone","29x29"),
-    ("iphone_40@2x.png",80,"iphone","40x40"),
-    ("iphone_40@3x.png",120,"iphone","40x40"),
-    ("iphone_60@2x.png",120,"iphone","60x60"),
-    ("iphone_60@3x.png",180,"iphone","60x60"),
-    ("ipad_20.png",20,"ipad","20x20"),
-    ("ipad_20@2x.png",40,"ipad","20x20"),
-    ("ipad_29.png",29,"ipad","29x29"),
-    ("ipad_29@2x.png",58,"ipad","29x29"),
-    ("ipad_40.png",40,"ipad","40x40"),
-    ("ipad_40@2x.png",80,"ipad","40x40"),
-    ("ipad_76.png",76,"ipad","76x76"),
-    ("ipad_76@2x.png",152,"ipad","76x76"),
-    ("ipad_83_5@2x.png",167,"ipad","83.5x83.5"),
-    ("marketing_1024.png",1024,"ios-marketing","1024x1024")
+let entries: [(String, Int, String, String, String)] = [
+    ("iphone_20@2x.png",40,"iphone","20x20","2x"),
+    ("iphone_20@3x.png",60,"iphone","20x20","3x"),
+    ("iphone_29@2x.png",58,"iphone","29x29","2x"),
+    ("iphone_29@3x.png",87,"iphone","29x29","3x"),
+    ("iphone_40@2x.png",80,"iphone","40x40","2x"),
+    ("iphone_40@3x.png",120,"iphone","40x40","3x"),
+    ("iphone_60@2x.png",120,"iphone","60x60","2x"),
+    ("iphone_60@3x.png",180,"iphone","60x60","3x"),
+    ("ipad_20.png",20,"ipad","20x20","1x"),
+    ("ipad_20@2x.png",40,"ipad","20x20","2x"),
+    ("ipad_29.png",29,"ipad","29x29","1x"),
+    ("ipad_29@2x.png",58,"ipad","29x29","2x"),
+    ("ipad_40.png",40,"ipad","40x40","1x"),
+    ("ipad_40@2x.png",80,"ipad","40x40","2x"),
+    ("ipad_76.png",76,"ipad","76x76","1x"),
+    ("ipad_76@2x.png",152,"ipad","76x76","2x"),
+    ("ipad_83_5@2x.png",167,"ipad","83.5x83.5","2x"),
+    ("marketing_1024.png",1024,"ios-marketing","1024x1024","1x")
 ]
 
 func render(_ size: Int) -> Data {
@@ -71,10 +71,10 @@ func render(_ size: Int) -> Data {
 }
 
 var imageEntries: [[String: Any]] = []
-for (filename, size, idiom, pointSize) in entries {
+for (filename, size, idiom, pointSize, scaleName) in entries {
     let data = render(size)
     try data.write(to: URL(fileURLWithPath: output).appendingPathComponent(filename))
-    imageEntries.append(["filename":filename, "idiom":idiom, "scale": size == 1024 ? "1x" : (size == 20 || size == 29 || size == 40 || size == 76 ? "1x" : "2x"), "size":pointSize])
+    imageEntries.append(["filename":filename, "idiom":idiom, "scale":scaleName, "size":pointSize])
 }
 let catalog: [String: Any] = ["images": imageEntries, "info":["author":"xcode","version":1]]
 let json = try JSONSerialization.data(withJSONObject: catalog, options:[.prettyPrinted,.sortedKeys])
