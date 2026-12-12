@@ -246,15 +246,16 @@ static void testRoomDirectoryAndDiscoveryCache() {
     std::system(("rm -rf " + dir).c_str());
     Store store;
     CHECK(store.load(&error));
-    store.discoveryCache().rooms = rooms;
+    CHECK(store.mergeRoomDirectory(body, &error));
     CHECK(store.mergePeerDirectory(peerBody, &error));
     CHECK(store.saveDiscoveryCache());
     Store restored;
     CHECK(restored.load(&error));
-    CHECK(restored.discoveryCache().rooms.size() == 1);
-    CHECK(restored.discoveryCache().rooms[0].room_id == "team-room_1");
-    CHECK(restored.discoveryCache().peers.size() == 1);
-    CHECK(restored.discoveryCache().peers[0].trust == DiscoveryTrust::Pending);
+    const auto restoredCache = restored.discoveryCacheSnapshot();
+    CHECK(restoredCache.rooms.size() == 1);
+    CHECK(restoredCache.rooms[0].room_id == "team-room_1");
+    CHECK(restoredCache.peers.size() == 1);
+    CHECK(restoredCache.peers[0].trust == DiscoveryTrust::Pending);
 }
 
 static void testJson() {
@@ -436,7 +437,8 @@ static void testTwoNodes() {
     CHECK(found);
     const std::string discoveredGuid = b.store().activeAccount()->guid;
     bool cachedPeer = false;
-    for (const auto& item : a.store().discoveryCache().peers) {
+    const auto peerCache = a.store().discoveryCacheSnapshot();
+    for (const auto& item : peerCache.peers) {
         if (item.peer_id == discoveredGuid) {
             cachedPeer = true;
             CHECK(item.trust == DiscoveryTrust::Pending);
