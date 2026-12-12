@@ -2,6 +2,7 @@
 #include <memory>
 #include <sstream>
 #include <string>
+#include <vector>
 
 #include "engine.h"
 #include "util.h"
@@ -9,13 +10,70 @@
 namespace {
 std::string g_last_error;
 
+void appendUtf8(std::string& out, uint32_t cp) {
+    if (cp <= 0x7F) out.push_back(static_cast<char>(cp));
+    else if (cp <= 0x7FF) {
+        out.push_back(static_cast<char>(0xC0 | (cp >> 6)));
+        out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+    } else if (cp <= 0xFFFF) {
+        out.push_back(static_cast<char>(0xE0 | (cp >> 12)));
+        out.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
+        out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+    } else {
+        out.push_back(static_cast<char>(0xF0 | (cp >> 18)));
+        out.push_back(static_cast<char>(0x80 | ((cp >> 12) & 0x3F)));
+        out.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
+        out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+    }
+}
+
 std::string fromJString(JNIEnv* env, jstring value) {
     if (!value) return {};
-    const char* chars = env->GetStringUTFChars(value, nullptr);
+    const jsize length = env->GetStringLength(value);
+    const jchar* chars = env->GetStringChars(value, nullptr);
     if (!chars) return {};
-    std::string out(chars);
-    env->ReleaseStringUTFChars(value, chars);
+    std::string out;
+    out.reserve(static_cast<size_t>(length) * 3);
+    for (jsize i = 0; i < length; ++i) {
+        uint32_t cp = chars[i];
+        if (cp >= 0xD800 && cp <= 0xDBFF && i + 1 < length &&
+            chars[i + 1] >= 0xDC00 && chars[i + 1] <= 0xDFFF) {
+            cp = 0x10000 + ((cp - 0xD800) << 10) + (chars[++i] - 0xDC00);
+        } else if (cp >= 0xD800 && cp <= 0xDFFF) {
+            cp = 0xFFFD;
+        }
+        appendUtf8(out, cp);
+    }
+    env->ReleaseStringChars(value, chars);
     return out;
+}
+
+jstring toJString(JNIEnv* env, const std::string& value) {
+    std::vector<jchar> utf16;
+    utf16.reserve(value.size());
+    for (size_t i = 0; i < value.size();) {
+        const uint8_t lead = static_cast<uint8_t>(value[i++]);
+        uint32_t cp = 0xFFFD;
+        size_t continuation = 0;
+        if (lead < 0x80) { cp = lead; continuation = 0; }
+        else if ((lead & 0xE0) == 0xC0) { cp = lead & 0x1F; continuation = 1; }
+        else if ((lead & 0xF0) == 0xE0) { cp = lead & 0x0F; continuation = 2; }
+        else if ((lead & 0xF8) == 0xF0) { cp = lead & 0x07; continuation = 3; }
+        bool valid = i + continuation <= value.size();
+        for (size_t j = 0; valid && j < continuation; ++j) {
+            const uint8_t next = static_cast<uint8_t>(value[i++]);
+            if ((next & 0xC0) != 0x80) { valid = false; break; }
+            cp = (cp << 6) | (next & 0x3F);
+        }
+        if (!valid || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) cp = 0xFFFD;
+        if (cp <= 0xFFFF) utf16.push_back(static_cast<jchar>(cp));
+        else {
+            cp -= 0x10000;
+            utf16.push_back(static_cast<jchar>(0xD800 + (cp >> 10)));
+            utf16.push_back(static_cast<jchar>(0xDC00 + (cp & 0x3FF)));
+        }
+    }
+    return env->NewString(utf16.data(), static_cast<jsize>(utf16.size()));
 }
 
 std::string escapeJson(const std::string& value) {
@@ -79,7 +137,7 @@ Java_app_voiceconnect_p2p_NativeBridge_snapshot(JNIEnv* env, jclass, jlong handl
     }
     out << "]}";
     const std::string json = out.str();
-    return env->NewStringUTF(json.c_str());
+    return toJString(env, json);
 }
 
 extern "C" JNIEXPORT void JNICALL
@@ -131,5 +189,5 @@ Java_app_voiceconnect_p2p_NativeBridge_mergePeerDirectory(JNIEnv* env, jclass, j
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_app_voiceconnect_p2p_NativeBridge_lastError(JNIEnv* env, jclass) {
-    return env->NewStringUTF(g_last_error.c_str());
+    return toJString(env, g_last_error);
 }
