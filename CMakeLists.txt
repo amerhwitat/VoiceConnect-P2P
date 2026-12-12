@@ -21,6 +21,7 @@ add_library(voiceconnect_core
     src/core/json.cpp
     src/core/net.cpp
     src/core/protocol.cpp
+    src/core/room_policy.cpp
     src/core/store.cpp
     src/core/util.cpp
 )
