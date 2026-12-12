@@ -156,6 +156,9 @@ Json DiscoveryCache::toJson() const {
         if (item.user_opt_in) observations.push(item.toJson());
     }
     root.set("networkObservations", observations);
+    Json revoked = Json::array();
+    for (const auto& peerId : revoked_peer_ids) revoked.push(peerId);
+    root.set("revokedPeerIds", revoked);
     root.set("modelFeatures", model_features.toJson());
     return root;
 }
@@ -204,10 +207,87 @@ DiscoveryCache DiscoveryCache::fromJson(const Json& value, std::string* error) {
             cache.network_observations.push_back(std::move(observation));
         }
     }
+    if (value.has("revokedPeerIds")) {
+        const auto& list = value["revokedPeerIds"];
+        if (!list.isArray() || list.size() > kMaxPeers) return fail("invalid revocation tombstones");
+        for (const auto& item : list.elements()) {
+            const std::string peerId = item.asString();
+            if (!validId(peerId)) return fail("invalid revoked peer ID");
+            if (std::find(cache.revoked_peer_ids.begin(), cache.revoked_peer_ids.end(), peerId) == cache.revoked_peer_ids.end())
+                cache.revoked_peer_ids.push_back(peerId);
+        }
+    }
+    for (auto& peer : cache.peers) {
+        if (std::find(cache.revoked_peer_ids.begin(), cache.revoked_peer_ids.end(), peer.peer_id) != cache.revoked_peer_ids.end())
+            peer.trust = DiscoveryTrust::Blocked;
+    }
     if (value.has("modelFeatures"))
         cache.model_features = DiscoveryModelFeatures::fromJson(value["modelFeatures"]);
     if (error) error->clear();
     return cache;
+}
+
+
+bool DiscoveryCache::observePeer(const DiscoveredPeer& incoming) {
+    if (!validId(incoming.peer_id) || incoming.expires_at <= incoming.last_seen_at ||
+        incoming.last_seen_at <= 0 || incoming.expires_at <= 0 ||
+        incoming.display_name.size() > 128) return false;
+    const bool revoked = std::find(revoked_peer_ids.begin(), revoked_peer_ids.end(), incoming.peer_id) != revoked_peer_ids.end();
+    auto it = std::find_if(peers.begin(), peers.end(), [&](const DiscoveredPeer& p) {
+        return p.peer_id == incoming.peer_id;
+    });
+    DiscoveredPeer next = incoming;
+    if (revoked) {
+        next.trust = DiscoveryTrust::Blocked;
+    } else if (it != peers.end()) {
+        // Approval is bound to the observed key fingerprint. A key change resets
+        // trust to Pending rather than silently inheriting approval.
+        next.trust = (!it->public_key_fingerprint.empty() &&
+                      it->public_key_fingerprint == incoming.public_key_fingerprint &&
+                      it->trust == DiscoveryTrust::Approved)
+                         ? DiscoveryTrust::Approved : DiscoveryTrust::Pending;
+    } else {
+        next.trust = DiscoveryTrust::Pending;
+    }
+    if (it == peers.end()) peers.push_back(std::move(next));
+    else *it = std::move(next);
+    return true;
+}
+
+bool DiscoveryCache::approvePeer(const std::string& peerId, const std::string& verifiedFingerprint) {
+    if (verifiedFingerprint.size() != 64 ||
+        !std::all_of(verifiedFingerprint.begin(), verifiedFingerprint.end(), [](unsigned char c) {
+            return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+        }) ||
+        std::find(revoked_peer_ids.begin(), revoked_peer_ids.end(), peerId) != revoked_peer_ids.end()) return false;
+    auto it = std::find_if(peers.begin(), peers.end(), [&](const DiscoveredPeer& p) {
+        return p.peer_id == peerId;
+    });
+    if (it == peers.end() || it->trust != DiscoveryTrust::Pending ||
+        it->public_key_fingerprint != verifiedFingerprint) return false;
+    it->trust = DiscoveryTrust::Approved;
+    return true;
+}
+
+bool DiscoveryCache::revokePeer(const std::string& peerId) {
+    if (!validId(peerId)) return false;
+    if (std::find(revoked_peer_ids.begin(), revoked_peer_ids.end(), peerId) == revoked_peer_ids.end())
+        revoked_peer_ids.push_back(peerId);
+    auto it = std::find_if(peers.begin(), peers.end(), [&](const DiscoveredPeer& p) {
+        return p.peer_id == peerId;
+    });
+    if (it != peers.end()) it->trust = DiscoveryTrust::Blocked;
+    return true;
+}
+
+bool DiscoveryCache::blockPeer(const std::string& peerId) {
+    if (!validId(peerId)) return false;
+    auto it = std::find_if(peers.begin(), peers.end(), [&](const DiscoveredPeer& p) {
+        return p.peer_id == peerId;
+    });
+    if (it == peers.end()) return false;
+    it->trust = DiscoveryTrust::Blocked;
+    return true;
 }
 
 void DiscoveryCache::pruneExpired(int64_t now) {
