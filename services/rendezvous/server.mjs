@@ -1,0 +1,177 @@
+import http from "node:http";
+import crypto from "node:crypto";
+import { WebSocketServer, WebSocket } from "ws";
+
+const ID = /^[A-Za-z0-9._-]{1,64}$/;
+const SIGNAL_TYPES = new Set(["offer", "answer", "candidate", "renegotiate"]);
+const MAX_ROOM_PEERS = 64;
+const MAX_MESSAGES_PER_MINUTE = 60;
+
+function equalSecret(actual, expected) {
+  if (typeof actual !== "string" || !expected) return false;
+  const a = Buffer.from(actual);
+  const b = Buffer.from(expected);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+function send(ws, value) {
+  if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(value));
+}
+
+export function createRendezvousServer({ token, host = "0.0.0.0", port = 8080 } = {}) {
+  if (!token || Buffer.byteLength(token) < 32) {
+    throw new Error("RENDEZVOUS_TOKEN must contain at least 32 bytes");
+  }
+
+  const rooms = new Map();
+  const sockets = new Set();
+  const server = http.createServer((req, res) => {
+    if (req.method === "GET" && req.url === "/healthz") {
+      res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+      res.end(JSON.stringify({ status: "ok", rooms: rooms.size, connectedPeers: sockets.size }));
+      return;
+    }
+    res.writeHead(404, { "content-type": "application/json", "cache-control": "no-store" });
+    res.end(JSON.stringify({ error: "not_found" }));
+  });
+
+  const wss = new WebSocketServer({
+    noServer: true,
+    maxPayload: 16 * 1024,
+    perMessageDeflate: false
+  });
+
+  function leave(ws, announce = true) {
+    const roomName = ws.roomName;
+    const peerId = ws.peerId;
+    if (!roomName || !peerId) return;
+    const room = rooms.get(roomName);
+    if (room) {
+      room.delete(peerId);
+      if (announce) for (const peer of room.values()) send(peer, { type: "peer-left", peerId });
+      if (room.size === 0) rooms.delete(roomName);
+    }
+    ws.roomName = undefined;
+    ws.peerId = undefined;
+  }
+
+  server.on("upgrade", (req, socket, head) => {
+    const url = new URL(req.url ?? "/", "http://localhost");
+    if (url.pathname !== "/signal") {
+      socket.write("HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n");
+      socket.destroy();
+      return;
+    }
+    const authorization = req.headers.authorization ?? "";
+    const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+    if (!equalSecret(supplied, token)) {
+      socket.write("HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n");
+      socket.destroy();
+      return;
+    }
+    wss.handleUpgrade(req, socket, head, ws => wss.emit("connection", ws, req));
+  });
+
+  wss.on("connection", ws => {
+    sockets.add(ws);
+    ws.messageWindow = Date.now();
+    ws.messageCount = 0;
+    ws.isAlive = true;
+    ws.on("pong", () => { ws.isAlive = true; });
+    ws.on("message", raw => {
+      const now = Date.now();
+      if (now - ws.messageWindow >= 60_000) {
+        ws.messageWindow = now;
+        ws.messageCount = 0;
+      }
+      ws.messageCount += 1;
+      if (ws.messageCount > MAX_MESSAGES_PER_MINUTE) {
+        send(ws, { type: "error", code: "rate_limited" });
+        ws.close(1008, "rate limited");
+        return;
+      }
+
+      let msg;
+      try { msg = JSON.parse(raw.toString("utf8")); }
+      catch { send(ws, { type: "error", code: "invalid_json" }); return; }
+
+      if (msg?.type === "join") {
+        if (ws.roomName) { send(ws, { type: "error", code: "already_joined" }); return; }
+        if (!ID.test(msg.room ?? "") || !ID.test(msg.peerId ?? "")) {
+          send(ws, { type: "error", code: "invalid_identity" }); return;
+        }
+        let room = rooms.get(msg.room);
+        if (!room) { room = new Map(); rooms.set(msg.room, room); }
+        if (room.size >= MAX_ROOM_PEERS) { send(ws, { type: "error", code: "room_full" }); return; }
+        if (room.has(msg.peerId)) { send(ws, { type: "error", code: "peer_id_in_use" }); return; }
+        ws.roomName = msg.room;
+        ws.peerId = msg.peerId;
+        const existing = [...room.keys()];
+        room.set(msg.peerId, ws);
+        send(ws, { type: "joined", room: msg.room, peerId: msg.peerId, peers: existing });
+        for (const peer of room.values()) {
+          if (peer !== ws) send(peer, { type: "peer-joined", peerId: msg.peerId });
+        }
+        return;
+      }
+
+      if (msg?.type === "leave") {
+        leave(ws);
+        send(ws, { type: "left" });
+        return;
+      }
+
+      if (SIGNAL_TYPES.has(msg?.type)) {
+        if (!ws.roomName || !ws.peerId) { send(ws, { type: "error", code: "join_required" }); return; }
+        if (!ID.test(msg.to ?? "") || !msg.payload || typeof msg.payload !== "object" || Array.isArray(msg.payload)) {
+          send(ws, { type: "error", code: "invalid_signal" }); return;
+        }
+        const encoded = JSON.stringify(msg.payload);
+        if (Buffer.byteLength(encoded) > 12 * 1024) { send(ws, { type: "error", code: "signal_too_large" }); return; }
+        const target = rooms.get(ws.roomName)?.get(msg.to);
+        if (!target) { send(ws, { type: "error", code: "peer_not_found", peerId: msg.to }); return; }
+        send(target, { type: msg.type, from: ws.peerId, payload: msg.payload });
+        return;
+      }
+
+      send(ws, { type: "error", code: "unsupported_message" });
+    });
+
+    ws.on("close", () => { leave(ws); sockets.delete(ws); });
+    ws.on("error", () => { leave(ws); sockets.delete(ws); });
+  });
+
+  const heartbeat = setInterval(() => {
+    for (const ws of sockets) {
+      if (!ws.isAlive) { leave(ws); ws.terminate(); sockets.delete(ws); continue; }
+      ws.isAlive = false;
+      ws.ping();
+    }
+  }, 25_000);
+  heartbeat.unref();
+
+  return {
+    server,
+    rooms,
+    listen: () => new Promise((resolve, reject) => {
+      server.once("error", reject);
+      server.listen(port, host, () => { server.off("error", reject); resolve(server.address()); });
+    }),
+    close: () => new Promise(resolve => {
+      clearInterval(heartbeat);
+      for (const ws of sockets) ws.close(1001, "server shutting down");
+      wss.close(() => server.close(() => resolve()));
+    })
+  };
+}
+
+if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) {
+  const token = process.env.RENDEZVOUS_TOKEN;
+  const port = Number(process.env.PORT ?? 8080);
+  const app = createRendezvousServer({ token, port });
+  await app.listen();
+  process.stdout.write("VoiceConnect rendezvous listening on " + port + "\n");
+  const stop = async () => { await app.close(); process.exit(0); };
+  process.on("SIGINT", stop);
+  process.on("SIGTERM", stop);
+}
