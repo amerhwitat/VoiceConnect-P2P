@@ -2,7 +2,7 @@ name: native-mobile-builds
 
 on:
   push:
-    branches: [main, "feat/native-mobile-app-android-ios-2026-12"]
+    branches: [main, "integration/native-cpp-unified-20261212"]
   pull_request:
   workflow_dispatch:
 
