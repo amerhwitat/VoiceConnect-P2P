@@ -112,21 +112,57 @@ export async function persistDiscoveryCache(cachePath, rooms, now = Date.now()) 
   for (const room of [...(previous.rooms || []), ...rooms]) {
     if (!validId(room.roomId) || !Number.isSafeInteger(room.expiresAt) ||
         room.expiresAt <= now) continue;
-    const old = byId.get(room.roomId);
-    byId.set(room.roomId, old ? {
-      ...old, ...room,
-      updatedAt: Math.max(old.updatedAt || 0, room.updatedAt || 0)
-    } : room);
+    const clean = {
+      roomId: room.roomId,
+      peerCount: Number.isInteger(room.peerCount) ? Math.max(0, Math.min(64, room.peerCount)) : 0,
+      updatedAt: Number.isSafeInteger(room.updatedAt) ? room.updatedAt : 0,
+      lastSeenAt: Number.isSafeInteger(room.lastSeenAt) ? room.lastSeenAt : now,
+      expiresAt: room.expiresAt
+    };
+    const old = byId.get(clean.roomId);
+    byId.set(clean.roomId, old ? {
+      ...old, ...clean, updatedAt: Math.max(old.updatedAt, clean.updatedAt)
+    } : clean);
   }
+  const peers = (Array.isArray(previous.peers) ? previous.peers : [])
+    .filter(peer => validId(peer?.peerId) && Number.isSafeInteger(peer.expiresAt) && peer.expiresAt > now)
+    .slice(0, 8192)
+    .map(peer => ({
+      peerId: peer.peerId,
+      displayName: typeof peer.displayName === "string" ? peer.displayName.slice(0, 128) : "",
+      endpoint: typeof peer.endpoint === "string" ? peer.endpoint.slice(0, 256) : "",
+      source: ["lan", "configured-peer", "authenticated-rendezvous", "user-import"].includes(peer.source)
+        ? peer.source : "user-import",
+      trustState: ["unknown", "pending", "approved", "blocked"].includes(peer.trustState)
+        ? peer.trustState : "pending",
+      lastSeenAt: Number.isSafeInteger(peer.lastSeenAt) ? peer.lastSeenAt : 0,
+      expiresAt: peer.expiresAt
+    }));
+  const networkObservations = (Array.isArray(previous.networkObservations)
+    ? previous.networkObservations : [])
+    .filter(item => item.userOptIn === true && Number.isSafeInteger(item.expiresAt) && item.expiresAt > now)
+    .slice(0, 128)
+    .map(item => ({
+      method: ["stun", "configured-diagnostic-endpoint"].includes(item.method) ? item.method : "stun",
+      address: typeof item.address === "string" ? item.address.slice(0, 64) : "",
+      addressFamily: item.addressFamily === "ipv6" ? "ipv6" : "ipv4",
+      observedAt: Number.isSafeInteger(item.observedAt) ? item.observedAt : now,
+      expiresAt: item.expiresAt,
+      userOptIn: true
+    }));
+  const features = previous.modelFeatures || {};
   const cache = {
     schemaVersion: 1,
     updatedAt: now,
-    peers: Array.isArray(previous.peers) ? previous.peers : [],
+    peers,
     rooms: [...byId.values()].slice(0, 4096),
-    networkObservations: (Array.isArray(previous.networkObservations)
-      ? previous.networkObservations : []).filter(item => item.userOptIn === true && item.expiresAt > now),
-    modelFeatures: previous.modelFeatures || {
-      sampleCount: 0, directSuccess: 0, relaySuccess: 0, discoveryLatencyBucket: "unknown"
+    networkObservations,
+    modelFeatures: {
+      sampleCount: Number.isInteger(features.sampleCount) ? Math.max(0, features.sampleCount) : 0,
+      directSuccess: Number.isInteger(features.directSuccess) ? Math.max(0, features.directSuccess) : 0,
+      relaySuccess: Number.isInteger(features.relaySuccess) ? Math.max(0, features.relaySuccess) : 0,
+      discoveryLatencyBucket: ["under-100ms", "100-500ms", "500-2000ms", "over-2000ms", "unknown"]
+        .includes(features.discoveryLatencyBucket) ? features.discoveryLatencyBucket : "unknown"
     }
   };
   const temporary = `${cachePath}.tmp-${randomUUID()}`;
