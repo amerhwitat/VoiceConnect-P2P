@@ -82,6 +82,7 @@ bool IceChecklist::onCheckSucceeded(const std::string& id, int64_t now, bool pee
     pair->state = IcePairState::Succeeded;
     pair->last_consent_at_ms = now;
     if (role_ == IceRole::Controlled && peerNominated) pair->nominated = true;
+    unfreezeNext(*pair);
     return true;
 }
 bool IceChecklist::onCheckFailed(const std::string& id, int64_t now) {
