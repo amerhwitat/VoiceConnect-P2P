@@ -85,6 +85,18 @@ static void testIceStun() {
     // Truncated datagram must not crash.
     CHECK(!IceAgent::parseBindingResponse(resp, 10, txn, outIp, outPort));
 
+    // A response must describe exactly the received datagram and use the
+    // protocol-required four-byte body alignment.
+    uint8_t malformed[33] = {0};
+    std::memcpy(malformed, resp, sizeof(resp));
+    CHECK(!IceAgent::parseBindingResponse(malformed, sizeof(malformed), txn, outIp, outPort));
+    malformed[2] = 0x00;
+    malformed[3] = 0x0B;  // non-four-byte-aligned body
+    CHECK(!IceAgent::parseBindingResponse(malformed, 31, txn, outIp, outPort));
+    malformed[2] = 0x00;
+    malformed[3] = 0x20;  // claims bytes that were not received
+    CHECK(!IceAgent::parseBindingResponse(malformed, 31, txn, outIp, outPort));
+
     std::string host;
     uint16_t port = 0;
     CHECK(IceAgent::splitServerSpec("stun:stun.l.google.com:19302", host, port));
@@ -347,6 +359,8 @@ static void testTwoNodes() {
 }
 
 int main() {
+    testIceStun();
+    testIpv4Policy();
     testJson();
     testBase64();
     testGuid();
