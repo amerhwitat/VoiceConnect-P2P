@@ -51,6 +51,15 @@ bool Store::load(std::string* error) {
         for (const auto& e : ct.elements()) contacts.push_back(Contact::fromJson(e));
     }
 
+    Json discovery = readJson(discoveryCachePath());
+    discovery_cache_ = DiscoveryCache::fromJson(discovery, error);
+    if (error && !error->empty()) {
+        // An invalid or old cache is discarded; contacts and account data remain intact.
+        discovery_cache_ = DiscoveryCache{};
+        error->clear();
+    }
+    discovery_cache_.pruneExpired(nowSec() * 1000);
+
     Json hist = readJson(historyPath());
     history.clear();
     if (hist.has("threads")) {
@@ -92,6 +101,11 @@ bool Store::saveContacts() {
     root.set("version", 1);
     root.set("contacts", arr);
     return writeJson(contactsPath(), root);
+}
+
+bool Store::saveDiscoveryCache() {
+    discovery_cache_.updated_at = nowSec() * 1000;
+    return writeJson(discoveryCachePath(), discovery_cache_.toJson());
 }
 
 bool Store::saveHistory() {
@@ -232,5 +246,6 @@ std::string Store::accountsPath() const { return joinPath(dir(), "accounts.json"
 std::string Store::contactsPath() const { return joinPath(dir(), "contacts.json"); }
 std::string Store::settingsPath() const { return joinPath(dir(), "settings.json"); }
 std::string Store::historyPath() const { return joinPath(dir(), "history.json"); }
+std::string Store::discoveryCachePath() const { return joinPath(dir(), "discovery-cache.json"); }
 
 }  // namespace vc
