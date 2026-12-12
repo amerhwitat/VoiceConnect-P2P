@@ -162,71 +162,82 @@ std::vector<uint8_t> IceAgent::buildBindingRequest(const uint8_t transaction[12]
 
 bool IceAgent::parseBindingResponse(const uint8_t* data, size_t size, const uint8_t transaction[12],
                                     std::string& ip, uint16_t& port, std::string* error) {
-    if (size < 20) {
-        if (error) *error = "short STUN message";
+    auto fail = [&](const char* why) {
+        if (error) *error = why;
         return false;
-    }
+    };
+    if (!data || !transaction || size < 20) return fail("short STUN message");
     const uint16_t type = get16(data);
-    if (type == 0x0111) {  // binding error
-        if (error) *error = "STUN server returned an error";
-        return false;
-    }
-    if (type != kBindingSuccess) {
-        if (error) *error = "not a binding success (" + std::to_string(type) + ")";
-        return false;
-    }
-    if (get32(data + 4) != kMagicCookie) {
-        if (error) *error = "bad magic cookie";
-        return false;
-    }
-    if (transaction && std::memcmp(data + 8, transaction, 12) != 0) {
-        if (error) *error = "transaction id mismatch";
-        return false;
-    }
+    if (type == 0x0111) return fail("STUN server returned an error");
+    if (type != kBindingSuccess) return fail("not a binding success");
+    // RFC 8489: top two message-type bits are zero; the body length is
+    // four-byte aligned and describes exactly the received datagram body.
+    if ((data[0] & 0xC0u) != 0) return fail("invalid STUN message type bits");
+    if (get32(data + 4) != kMagicCookie) return fail("bad magic cookie");
+    if (std::memcmp(data + 8, transaction, 12) != 0) return fail("transaction id mismatch");
     const size_t declared = get16(data + 2);
-    const size_t limit = std::min(size, 20 + declared);
+    if ((declared & 3u) != 0) return fail("unaligned STUN message length");
+    if (declared != size - 20) return fail("STUN message length mismatch");
+
+    const size_t limit = 20 + declared;
     size_t off = 20;
     bool found = false;
     std::string err_reason;
-    while (off + 4 <= limit) {
+    while (off < limit) {
+        if (limit - off < 4) return fail("truncated STUN attribute header");
         const uint16_t attr = get16(data + off);
         const uint16_t len = get16(data + off + 2);
         const size_t value = off + 4;
-        if (value + len > limit) break;
-        if ((attr == kAttrXorMappedAddress || attr == kAttrMappedAddress) && len >= 8) {
+        const size_t padded = (static_cast<size_t>(len) + 3u) & ~size_t(3u);
+        if (padded > limit - value) return fail("truncated STUN attribute value");
+
+        if (attr == kAttrXorMappedAddress || attr == kAttrMappedAddress) {
+            if (len < 4) return fail("short mapped-address attribute");
             const uint8_t family = data[value + 1];
-            uint16_t rport = get16(data + value + 2);
-            if (attr == kAttrXorMappedAddress) rport ^= static_cast<uint16_t>(kMagicCookie >> 16);
-            if (family == 0x01 && len >= 8) {
-                uint8_t a[4];
+            const bool isXor = attr == kAttrXorMappedAddress;
+            const uint16_t encodedPort = get16(data + value + 2);
+            const uint16_t decodedPort = static_cast<uint16_t>(
+                encodedPort ^ (isXor ? static_cast<uint16_t>(kMagicCookie >> 16) : 0));
+            if (family == 0x01) {
+                if (len != 8) return fail("invalid IPv4 mapped-address length");
+                uint8_t bytes[4];
                 for (int i = 0; i < 4; ++i) {
-                    a[i] = static_cast<uint8_t>(data[value + 4 + i] ^ ((kMagicCookie >> (24 - 8 * i)) & 0xFF));
+                    const uint8_t mask = isXor
+                        ? static_cast<uint8_t>((kMagicCookie >> (24 - 8 * i)) & 0xFFu) : 0;
+                    bytes[i] = static_cast<uint8_t>(data[value + 4 + i] ^ mask);
                 }
-                in_addr addr{};
-                std::memcpy(&addr, a, 4);
-                ip = formatV4(addr);
-                port = rport;
+                in_addr address{};
+                std::memcpy(&address, bytes, sizeof(bytes));
+                ip = formatV4(address);
+                port = decodedPort;
                 found = true;
-            } else if (family == 0x02 && len >= 20) {
-                uint8_t key[16];
-                key[0] = 0x21; key[1] = 0x12; key[2] = 0xA4; key[3] = 0x42;
-                std::memcpy(key + 4, transaction, 12);
-                uint8_t a[16];
-                for (int i = 0; i < 16; ++i) a[i] = static_cast<uint8_t>(data[value + 4 + i] ^ key[i]);
-                in6_addr addr{};
-                std::memcpy(&addr, a, 16);
-                ip = formatV6(addr);
-                port = rport;
+            } else if (family == 0x02) {
+                if (len != 20) return fail("invalid IPv6 mapped-address length");
+                uint8_t key[16] = {0x21, 0x12, 0xA4, 0x42};
+                if (isXor) std::memcpy(key + 4, transaction, 12);
+                uint8_t bytes[16];
+                for (int i = 0; i < 16; ++i) {
+                    bytes[i] = static_cast<uint8_t>(data[value + 4 + i] ^ (isXor ? key[i] : 0));
+                }
+                in6_addr address{};
+                std::memcpy(&address, bytes, sizeof(bytes));
+                ip = formatV6(address);
+                port = decodedPort;
                 found = true;
+            } else {
+                return fail("unknown mapped-address family");
             }
-            if (found) break;
         } else if (attr == kAttrErrorCode && len >= 4) {
-            err_reason = "STUN error " + std::to_string(data[value + 2] & 0x07) + std::to_string(data[value + 3]);
+            err_reason = "STUN error " + std::to_string(data[value + 2] & 0x07) +
+                         std::to_string(data[value + 3]);
         }
-        off = value + ((len + 3) & ~size_t(3));
+        off = value + padded;
     }
-    if (!found && error) *error = err_reason.empty() ? "no mapped address attribute" : err_reason;
-    return found;
+    if (!found) {
+        if (error) *error = err_reason.empty() ? "no mapped address attribute" : err_reason;
+        return false;
+    }
+    return true;
 }
 
 uint32_t IceAgent::candidatePriority(IceCandidateType type, int localPreference, int component) {
