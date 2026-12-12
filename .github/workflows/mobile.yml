@@ -76,3 +76,49 @@ jobs:
             VoiceConnect-P2P-iOS-unsigned.ipa
             VoiceConnect-P2P-iOS-unsigned.ipa.sha256
           if-no-files-found: error
+  ios-simulator-app:
+    name: iOS simulator application (arm64)
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate iOS AppIcon asset catalogue
+        run: swift mobile/ios/generate_app_icons.swift mobile/ios/Assets.xcassets/AppIcon.appiconset
+      - name: Configure iOS simulator application
+        run: |
+          cmake -S . -B build-ios-simulator-app -G Xcode \
+            -DCMAKE_SYSTEM_NAME=iOS \
+            -DCMAKE_OSX_SYSROOT=iphonesimulator \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 \
+            -DVOICECONNECT_BUILD_APP=OFF \
+            -DVOICECONNECT_BUILD_TESTS=OFF \
+            -DVOICECONNECT_BUILD_IOS_APP=ON
+      - name: Build native UIKit simulator application
+        run: cmake --build build-ios-simulator-app --config Release --target voiceconnect_ios --parallel 2
+      - name: Verify and package simulator application
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP="$(find build-ios-simulator-app -type d -name 'voiceconnect_ios.app' -path '*/Release-iphonesimulator/*' -print -quit)"
+          test -n "$APP"
+          test -s "$APP/voiceconnect_ios"
+          plutil -lint "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist" | grep -Fx "app.voiceconnect.p2p"
+          xcrun --sdk iphonesimulator lipo -verify_arch arm64 "$APP/voiceconnect_ios"
+          mkdir -p dist/ios-simulator
+          ditto -c -k --sequesterRsrc --keepParent "$APP" dist/ios-simulator/VoiceConnect-P2P-iOS-Simulator.app.zip
+          shasum -a 256 dist/ios-simulator/VoiceConnect-P2P-iOS-Simulator.app.zip > dist/ios-simulator/SHA256SUMS
+          {
+            echo "platform=iOS Simulator"
+            echo "architecture=arm64"
+            echo "bundle_id=app.voiceconnect.p2p"
+            /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Info.plist"
+            shasum -a 256 "$APP/voiceconnect_ios"
+          } > dist/ios-simulator/BUILD-MANIFEST.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voiceconnect-ios-simulator-app-arm64
+          path: dist/ios-simulator/
+          if-no-files-found: error
+          retention-days: 30
