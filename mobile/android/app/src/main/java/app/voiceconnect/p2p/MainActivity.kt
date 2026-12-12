@@ -209,7 +209,8 @@ class MainActivity : Activity() {
     }
 
     private fun fetchRoomDirectory(endpoint: String, bearerToken: String) {
-        if (!endpoint.startsWith("https://") || bearerToken.length < 32) {
+        val parsedEndpoint = try { URL(endpoint) } catch (_: Exception) { null }
+        if (parsedEndpoint == null || parsedEndpoint.protocol != "https" || parsedEndpoint.userInfo != null || bearerToken.length < 32) {
             status.text = "Use an HTTPS directory URL and a valid bearer token."
             return
         }
