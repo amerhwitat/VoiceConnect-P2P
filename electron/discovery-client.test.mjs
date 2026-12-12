@@ -3,7 +3,60 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fetchRoomDirectory, fetchTurnCredentials, persistDiscoveryCache, publishRoom } from "./discovery-client.mjs";
+import { fetchRoomDirectory, discoverPeers, fetchTurnCredentials, persistDiscoveredPeers, persistDiscoveryCache, publishPeer, publishRoom } from "./discovery-client.mjs";
+
+
+test("discovers and publishes internet peers with pending trust and no endpoint exposure", async () => {
+  const peers = await discoverPeers({
+    url: "https://directory.example.test/v1/discovery/peers",
+    bearerToken: "t".repeat(40),
+    fetchImpl: async (url, options) => {
+      assert.equal(url, "https://directory.example.test/v1/discovery/peers");
+      assert.equal(options.redirect, "error");
+      return new Response(JSON.stringify({
+        version: 1,
+        peers: [{ peerId: "peer-1", displayName: "Peer One",
+          lastSeenAt: Date.now(), expiresAt: Date.now() + 120000 }]
+      }), { status: 200 })
+    }
+  });
+  assert.equal(peers[0].trustState, "pending");
+  assert.equal("address" in peers[0], false);
+
+  let body;
+  const published = await publishPeer({
+    url: "https://directory.example.test/v1/discovery/peers",
+    bearerToken: "t".repeat(40),
+    peerId: "peer-1",
+    displayName: "Peer One",
+    discoverable: true,
+    fetchImpl: async (_url, options) => {
+      body = JSON.parse(options.body);
+      return new Response(JSON.stringify({ ok: true, peerId: "peer-1", expiresAt: Date.now() + 120000 }), { status: 200 })
+    }
+  });
+  assert.equal(body.clientId, "peer-1");
+  assert.equal(body.discoverable, true);
+  assert.ok(published.expiresAt > Date.now());
+});
+
+test("persists only whitelisted peer hints with pending trust", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "vc-peer-cache-"));
+  try {
+    const path = join(dir, "discovery-cache.json");
+    const cache = await persistDiscoveredPeers(path, [{
+      peerId: "peer-2", displayName: "Peer Two", lastSeenAt: 100,
+      expiresAt: 10000, trustState: "approved", bearerToken: "must-not-persist",
+      privateKey: "must-not-persist"
+    }], 200);
+    assert.equal(cache.peers[0].trustState, "pending");
+    const text = await readFile(path, "utf8");
+    assert.equal(text.includes("must-not-persist"), false);
+    assert.equal(text.includes("privateKey"), false);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
 
 test("fetches only HTTPS room directory and validates bounded response", async () => {
   let seen;
