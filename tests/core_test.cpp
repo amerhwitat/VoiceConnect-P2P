@@ -172,6 +172,40 @@ static void testRoomDirectoryAndDiscoveryCache() {
     CHECK(RoomDirectoryClient::parsePeerDirectory(peerBody, internetPeers, &error));
     CHECK(internetPeers.size() == 1);
     CHECK(internetPeers[0].trust == DiscoveryTrust::Pending);
+
+    // Trust is opt-in, bound to the presented key fingerprint, and revocation
+    // survives cache serialization and later rediscovery.
+    DiscoveryCache trustCache;
+    DiscoveredPeer observed = internetPeers[0];
+    observed.public_key_fingerprint = std::string(64, 'a');
+    CHECK(trustCache.observePeer(observed));
+    CHECK(!trustCache.approvePeer(observed.peer_id, std::string(64, 'b')));
+    CHECK(trustCache.approvePeer(observed.peer_id, std::string(64, 'a')));
+    CHECK(trustCache.peers[0].trust == DiscoveryTrust::Approved);
+    DiscoveredPeer sameKey = observed;
+    sameKey.last_seen_at += 1000;
+    sameKey.expires_at += 1000;
+    CHECK(trustCache.observePeer(sameKey));
+    CHECK(trustCache.peers[0].trust == DiscoveryTrust::Approved);
+    DiscoveredPeer changedKey = sameKey;
+    changedKey.public_key_fingerprint = std::string(64, 'c');
+    changedKey.last_seen_at += 1000;
+    changedKey.expires_at += 1000;
+    CHECK(trustCache.observePeer(changedKey));
+    CHECK(trustCache.peers[0].trust == DiscoveryTrust::Pending);
+    CHECK(trustCache.revokePeer(observed.peer_id));
+    CHECK(trustCache.peers[0].trust == DiscoveryTrust::Blocked);
+    Json trustJson = trustCache.toJson();
+    DiscoveryCache restoredTrust = DiscoveryCache::fromJson(Json::parse(trustJson.dump(), &error), &error);
+    CHECK(error.empty());
+    CHECK(restoredTrust.revoked_peer_ids.size() == 1);
+    CHECK(restoredTrust.peers[0].trust == DiscoveryTrust::Blocked);
+    changedKey.last_seen_at += 1000;
+    changedKey.expires_at += 1000;
+    CHECK(restoredTrust.observePeer(changedKey));
+    CHECK(restoredTrust.peers[0].trust == DiscoveryTrust::Blocked);
+    CHECK(!restoredTrust.approvePeer(changedKey.peer_id, changedKey.public_key_fingerprint));
+    CHECK(!restoredTrust.revokePeer("bad peer"));
     CHECK(!RoomDirectoryClient::parsePeerDirectory(
         R"({"version":1,"peers":[{"peerId":"bad peer","displayName":"Bad","lastSeenAt":1800000000000,"expiresAt":1800000120000}]})",
         internetPeers, &error));
