@@ -224,3 +224,15 @@ else()
 endif()
 set(CPACK_PACKAGE_FILE_NAME "voiceconnect-p2p-${PROJECT_VERSION}-${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR}")
 include(CPack)
+
+# Preserve dependency notices and the exact MPL-2.0 source snapshot in installed
+# desktop packages so downstream distributors can satisfy source-availability duties.
+install(FILES THIRD_PARTY_NOTICES.md DESTINATION share/doc/voiceconnect)
+if(VOICECONNECT_USE_LIBJUICE)
+    install(FILES "${libjuice_SOURCE_DIR}/LICENSE"
+            DESTINATION share/licenses/voiceconnect/libjuice)
+    install(DIRECTORY "${libjuice_SOURCE_DIR}/"
+            DESTINATION share/voiceconnect/third_party/libjuice
+            PATTERN ".git" EXCLUDE
+            PATTERN "build" EXCLUDE)
+endif()
