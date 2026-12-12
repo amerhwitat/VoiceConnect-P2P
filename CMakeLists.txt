@@ -35,6 +35,7 @@ add_library(voiceconnect_core
     src/core/ice.cpp
     src/core/ice_checklist.cpp
     src/core/crypto.cpp
+    src/core/secure_channel.cpp
     third_party/monocypher/monocypher.c
     third_party/monocypher/monocypher-ed25519.c
     src/core/json.cpp
@@ -88,6 +89,9 @@ if(VOICECONNECT_BUILD_TESTS)
     add_executable(voiceconnect_core_test tests/core_test.cpp)
     target_link_libraries(voiceconnect_core_test PRIVATE voiceconnect_core)
     add_test(NAME voiceconnect_core COMMAND voiceconnect_core_test)
+    add_executable(voiceconnect_secure_channel_test tests/secure_channel_test.cpp)
+    target_link_libraries(voiceconnect_secure_channel_test PRIVATE voiceconnect_core)
+    add_test(NAME voiceconnect_secure_channel COMMAND voiceconnect_secure_channel_test)
     add_executable(voiceconnect_wallet_review_test tests/wallet_review_test.cpp src/wallet/transaction_review.cpp)
     target_include_directories(voiceconnect_wallet_review_test PRIVATE src/wallet)
     target_compile_features(voiceconnect_wallet_review_test PRIVATE cxx_std_17)
