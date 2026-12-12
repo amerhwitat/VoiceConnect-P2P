@@ -74,3 +74,7 @@ The ticket is bound to the client ID supplied over the authenticated HTTPS reque
 This provides server-authenticated client sessions and peer-ID binding, but it is **not** cryptographic proof of a peer's long-term identity. Keep the application's separate trusted-peer approval and identity-verification policy; never auto-approve a peer merely because its client ID was accepted.
 
 The REST room directory lists and publishes metadata leases. It does not itself create group membership or deliver media. The WebSocket relay is for direct peer signaling; media remains end-to-end WebRTC.
+
+## Peer directory leases
+
+Authenticated clients may publish or withdraw their peer ID with `POST /v1/discovery/peers` and JSON `{peerId, clientId, displayName, discoverable}`. The peer ID must match the authenticated client ID. Publication is opt-in and expires after 120 seconds; clients must explicitly renew. `GET /v1/discovery/peers` returns only peer ID, display name and lease timestamps. It never returns public IP addresses, local endpoints, ICE candidates or credentials. A directory listing is a discovery hint, not proof of identity or approval to connect.
