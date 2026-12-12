@@ -159,7 +159,7 @@ bool createHandshake(const IdentityKeyPair& identity, const Key32& recipient,
 std::vector<uint8_t> encodeHandshake(const HandshakeMessage& m) {
     std::vector<uint8_t> out;
     out.reserve(kHandshakeSize);
-    out.insert(out.end(), std::begin(kMagic), std::end(kMagic));
+    out.insert(out.end(), kMagic, kMagic + 4);
     out.push_back(kVersion);
     out.insert(out.end(), m.identity_public_key.begin(), m.identity_public_key.end());
     out.insert(out.end(), m.recipient_public_key.begin(), m.recipient_public_key.end());
