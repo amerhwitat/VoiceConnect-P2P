@@ -107,3 +107,15 @@ extern "C" JNIEXPORT jstring JNICALL
 Java_app_voiceconnect_p2p_NativeBridge_lastError(JNIEnv* env, jclass) {
     return env->NewStringUTF(g_last_error.c_str());
 }
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_app_voiceconnect_p2p_NativeBridge_setAvatar(JNIEnv* env, jclass, jlong handle, jstring avatar) {
+    auto* e = engine(handle);
+    if (!e) return JNI_FALSE;
+    vc::Account* account = e->store().activeAccount();
+    if (!account) return JNI_FALSE;
+    const std::string encoded = fromJString(env, avatar);
+    if (encoded.size() > 2 * 1024 * 1024) return JNI_FALSE;
+    account->avatar_b64 = encoded;
+    return e->store().saveAccounts() ? JNI_TRUE : JNI_FALSE;
+}
