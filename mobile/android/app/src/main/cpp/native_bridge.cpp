@@ -68,7 +68,7 @@ Java_app_voiceconnect_p2p_NativeBridge_snapshot(JNIEnv* env, jclass, jlong handl
     root.set("ip", stats.local_ip);
     root.set("online", stats.peers_online);
     root.set("known", stats.peers_known);
-    vc::Json peerArray = vc::Json::array();
+    vc::Json peers = vc::Json::array();
     for (const auto& peer : e->peers()) {
         vc::Json item = vc::Json::object();
         item.set("guid", peer.guid);
@@ -76,9 +76,9 @@ Java_app_voiceconnect_p2p_NativeBridge_snapshot(JNIEnv* env, jclass, jlong handl
         item.set("ip", peer.ip);
         item.set("online", peer.online);
         item.set("avatar", peer.avatar_b64);
-        peerArray.push(item);
+        peers.push(item);
     }
-    root.set("peers", peerArray);
+    root.set("peers", peers);
     const std::string json = root.dump();
     return env->NewStringUTF(json.c_str());
 }
@@ -125,7 +125,8 @@ extern "C" JNIEXPORT jstring JNICALL
 Java_app_voiceconnect_p2p_NativeBridge_threadMessages(JNIEnv* env, jclass, jlong handle, jstring guid) {
     auto* e = engine(handle);
     if (!e) return env->NewStringUTF("[]");
-    const std::string thread = "dm:" + fromJString(env, guid);
+    const std::string target = fromJString(env, guid);
+    const std::string thread = target.empty() ? "global" : "dm:" + target;
     const auto messages = e->threadMessages(thread);
     vc::Json result = vc::Json::array();
     for (const auto& message : messages) {
@@ -138,4 +139,10 @@ Java_app_voiceconnect_p2p_NativeBridge_threadMessages(JNIEnv* env, jclass, jlong
     }
     const std::string json = result.dump();
     return env->NewStringUTF(json.c_str());
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_app_voiceconnect_p2p_NativeBridge_callGroup(JNIEnv*, jclass, jlong handle) {
+    if (auto* e = engine(handle)) return e->callGroup() ? JNI_TRUE : JNI_FALSE;
+    return JNI_FALSE;
 }
