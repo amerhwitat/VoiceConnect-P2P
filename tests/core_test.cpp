@@ -407,6 +407,16 @@ static void testTwoNodes() {
         found = !peers.empty();
     }
     CHECK(found);
+    const std::string discoveredGuid = b.store().activeAccount()->guid;
+    bool cachedPeer = false;
+    for (const auto& item : a.store().discoveryCache().peers) {
+        if (item.peer_id == discoveredGuid) {
+            cachedPeer = true;
+            CHECK(item.trust == DiscoveryTrust::Pending);
+            CHECK(item.expires_at > static_cast<int64_t>(nowMs()));
+        }
+    }
+    CHECK(cachedPeer);
     auto peersA = a.peers();
     if (!peersA.empty()) {
         CHECK(peersA[0].guid == b.store().activeAccount()->guid);
