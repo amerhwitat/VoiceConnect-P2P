@@ -19,6 +19,7 @@ public:
     bool saveHistory();
     bool saveDiscoveryCache();
     bool mergeRoomDirectory(const std::string& responseJson, std::string* error = nullptr);
+    bool mergePeerDirectory(const std::string& responseJson, std::string* error = nullptr);
     DiscoveryCache& discoveryCache() { return discovery_cache_; }
     const DiscoveryCache& discoveryCache() const { return discovery_cache_; }
 
