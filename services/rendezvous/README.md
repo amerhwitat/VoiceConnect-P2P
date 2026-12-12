@@ -60,3 +60,7 @@ The shared secret must match the coturn `--static-auth-secret` value and must ne
 ## Browser origin policy
 
 Set `RENDEZVOUS_ALLOWED_ORIGINS` to a comma-separated allowlist of exact HTTPS origins (scheme, host and optional port; no paths). The service applies this allowlist to HTTP preflight requests and browser WebSocket upgrades. Native clients without an `Origin` header continue to use bearer authentication. Wildcard CORS is not enabled. Configure the real Aurora/Octavian shell origins before enabling browser discovery or TURN credential requests.
+
+## Room registration leases
+
+Authenticated clients may publish or withdraw a discoverable room with `POST /v1/discovery/rooms` and JSON `{room, clientId, discoverable}`. A positive publication creates a 120-second lease; clients must explicitly renew before expiry. Setting `discoverable:false` withdraws that client from the room. The directory returns room IDs and a bounded participant count only; it does not disclose client IDs or network addresses. Publication is opt-in and is not an invitation to connect automatically.
