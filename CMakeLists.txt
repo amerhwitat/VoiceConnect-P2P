@@ -146,6 +146,11 @@ if(ANDROID)
 elseif(CMAKE_SYSTEM_NAME STREQUAL "iOS" AND VOICECONNECT_BUILD_IOS_APP)
     add_executable(voiceconnect_ios MACOSX_BUNDLE mobile/ios/main.mm)
     target_include_directories(voiceconnect_ios PRIVATE src/core)
+    set(VC_IOS_APPICON_SET "${CMAKE_SOURCE_DIR}/mobile/ios/Assets.xcassets/AppIcon.appiconset")
+    if(EXISTS "${VC_IOS_APPICON_SET}/Contents.json")
+        target_sources(voiceconnect_ios PRIVATE "${CMAKE_SOURCE_DIR}/mobile/ios/Assets.xcassets")
+        set_target_properties(voiceconnect_ios PROPERTIES XCODE_ATTRIBUTE_ASSETCATALOG_COMPILER_APPICON_NAME "AppIcon")
+    endif()
     target_link_libraries(voiceconnect_ios PRIVATE voiceconnect_core
         "-framework UIKit" "-framework Foundation" "-framework AVFoundation"
         "-framework AudioToolbox" "-framework CoreAudio" "-framework CoreFoundation")
