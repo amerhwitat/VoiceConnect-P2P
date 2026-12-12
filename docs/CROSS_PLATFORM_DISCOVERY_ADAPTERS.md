@@ -27,3 +27,7 @@ The native and Electron cache schema stores rooms, peer hints, opt-in network ob
 This work does **not** implement cryptographic peer identity proof, incoming-call consent UI in the native C++ client, TURN Allocate/Refresh/CreatePermission/ChannelBind in the portable native C++ ICE agent, or deployed rendezvous infrastructure. Browser WebRTC clients delegate ICE checks and candidate selection to RTCPeerConnection; that is not proof of a successful external relay path. The existing native ICE agent currently gathers host and STUN server-reflexive candidates; its TURN configuration is informational and does not perform a TURN allocation. These are separate protocol/security and external-network acceptance tasks.
 
 A physical two-device test, independent-network test, TURN-only test, signed iOS IPA, and production ISO boot acceptance must be recorded separately. CI compilation or parser tests cannot substitute for those tests.
+
+## Separate signaling endpoint
+
+The REST directory and TURN-credential API are separate from the media signaling socket. The rendezvous service's current WebSocket protocol is not the Aurora `chm-vc-signal-1` protocol and does not accept browser Authorization headers. Keep the existing operator-provisioned `signaling.url` for Aurora calls; do not point it at the directory service. A browser-safe short-lived WebSocket ticket bridge and protocol adapter are still required before consolidating signaling.
