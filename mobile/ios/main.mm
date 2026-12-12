@@ -253,7 +253,7 @@ static std::unique_ptr<vc::Engine> gEngine;
         std::ostringstream conversation;
         const std::string thread = "dm:" + std::string(self.selectedGuid.UTF8String);
         for (const auto& message : gEngine->threadMessages(thread)) {
-            conversation << (message.outgoing ? "You: " : "Peer: ") << message.text << "\\n";
+            conversation << (message.outgoing ? "You: " : "Peer: ") << message.text << "\n";
         }
         self.chatTextView.text = conversation.str().empty()
             ? @"No messages in this conversation yet."
