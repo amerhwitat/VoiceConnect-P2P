@@ -175,8 +175,15 @@ export function createRendezvousServer({ token, host = "0.0.0.0", port = 8080,
         res.end(JSON.stringify({ error: "invalid_client_id" }));
         return;
       }
+      const now = Date.now();
+      for (const [key, value] of signalingTickets.entries()) if (value.expiresAt <= now) signalingTickets.delete(key);
+      if (signalingTickets.size >= 10000) {
+        res.writeHead(429, { "content-type": "application/json", "cache-control": "no-store" });
+        res.end(JSON.stringify({ error: "ticket_capacity" }));
+        return;
+      }
       const ticket = crypto.randomBytes(24).toString("base64url");
-      const expiresAt = Date.now() + ticketTtl * 1000;
+      const expiresAt = now + ticketTtl * 1000;
       signalingTickets.set(ticket, { clientId: body.clientId, expiresAt });
       res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
       res.end(JSON.stringify({ ticket, expiresAt }));
@@ -345,7 +352,7 @@ export function createRendezvousServer({ token, host = "0.0.0.0", port = 8080,
             send(target, forwarded);
           } else {
             const queue = pendingSignals.get(ws.targetId) ?? [];
-            if (queue.length >= 16) {
+            if (queue.length >= 16 || (!pendingSignals.has(ws.targetId) && pendingSignals.size >= 4096)) {
               send(ws, { v: 1, type: "error", code: "peer_unavailable" });
               return;
             }
