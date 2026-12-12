@@ -163,18 +163,32 @@ static void testRoomDirectoryAndDiscoveryCache() {
         rooms, &error));
 
     bool transport_called = false;
-    RoomDirectoryClient client([&](const std::string& url, const std::string& token,
+    RoomDirectoryClient client([&](const std::string& method, const std::string& url,
+                                   const std::string& token, const std::string& requestBody,
                                    std::string& response, std::string* transport_error) {
         transport_called = true;
         CHECK(url == "https://directory.example.test/v1/discovery/rooms");
         CHECK(token == std::string(40, 't'));
-        response = body;
+        if (method == "GET") {
+            CHECK(requestBody.empty());
+            response = body;
+        } else {
+            CHECK(method == "POST");
+            Json request = Json::parse(requestBody, transport_error);
+            CHECK(request.getString("room") == "team-room_1");
+            CHECK(request.getString("clientId") == "native-client");
+            response = R"({"ok":true,"room":"team-room_1","expiresAt":1760000120000})";
+        }
         if (transport_error) transport_error->clear();
         return true;
     });
     CHECK(client.fetch("https://directory.example.test/v1/discovery/rooms",
                        std::string(40, 't'), rooms, &error));
     CHECK(transport_called);
+    int64_t publishExpiry = 0;
+    CHECK(client.publishRoom("https://directory.example.test/v1/discovery/rooms",
+        std::string(40, 't'), "team-room_1", "native-client", true, &publishExpiry, &error));
+    CHECK(publishExpiry == 1760000120000LL);
     CHECK(!client.fetch("http://directory.example.test/v1/discovery/rooms",
                         std::string(40, 't'), rooms, &error));
     CHECK(!client.fetch("https://user:pass@directory.example.test/rooms",
