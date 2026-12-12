@@ -163,6 +163,42 @@ test("one-time tickets authenticate and relay Aurora chm-vc-signal-1 messages", 
   });
 });
 
+
+test("peer directory requires explicit publication and exposes no network address", async () => {
+  const denied = await fetch(`http://127.0.0.1:${address.port}/v1/discovery/peers`);
+  assert.equal(denied.status, 401);
+
+  const publish = await fetch(`http://127.0.0.1:${address.port}/v1/discovery/peers`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${TOKEN}`, "content-type": "application/json" },
+    body: JSON.stringify({
+      peerId: "peer-a", clientId: "peer-a", displayName: "Peer A", discoverable: true
+    })
+  });
+  assert.equal(publish.status, 200);
+  const response = await fetch(`http://127.0.0.1:${address.port}/v1/discovery/peers`, {
+    headers: { Authorization: `Bearer ${TOKEN}` }
+  });
+  const directory = await response.json();
+  assert.equal(directory.version, 1);
+  assert.equal(directory.peers.length, 1);
+  assert.equal(directory.peers[0].peerId, "peer-a");
+  assert.equal(directory.peers[0].displayName, "Peer A");
+  assert.equal("address" in directory.peers[0], false);
+  assert.equal("ip" in directory.peers[0], false);
+
+  const withdraw = await fetch(`http://127.0.0.1:${address.port}/v1/discovery/peers`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${TOKEN}`, "content-type": "application/json" },
+    body: JSON.stringify({ peerId: "peer-a", clientId: "peer-a", discoverable: false })
+  });
+  assert.equal(withdraw.status, 200);
+  const after = await fetch(`http://127.0.0.1:${address.port}/v1/discovery/peers`, {
+    headers: { Authorization: `Bearer ${TOKEN}` }
+  });
+  assert.deepEqual((await after.json()).peers, []);
+});
+
 test("authenticated room directory lists only rooms opted into discovery", async () => {
   const publicPeer = await connect();
   const privatePeer = await connect();
