@@ -967,6 +967,9 @@ void Engine::mergePeer(const Peer& p) {
         if (!(std::isalnum(ch) || ch == '-' || ch == '_' || ch == '.')) return;
     }
     const int64_t now = static_cast<int64_t>(nowMs());
+    const std::string endpoint = p.ip + ":" + std::to_string(p.presence_port);
+    const Settings currentSettings = settings();
+    const bool configuredPeer = std::find(currentSettings.known_peers.begin(), currentSettings.known_peers.end(), endpoint) != currentSettings.known_peers.end();
     std::lock_guard<std::mutex> cacheLock(discovery_mutex_);
     auto& cache = store_.discoveryCache();
     auto it = std::find_if(cache.peers.begin(), cache.peers.end(),
@@ -981,17 +984,17 @@ void Engine::mergePeer(const Peer& p) {
         DiscoveredPeer item;
         item.peer_id = p.guid;
         item.display_name = p.nickname;
-        item.endpoint = p.ip + ":" + std::to_string(p.presence_port);
-        item.source = p.contact ? "configured-peer" : "lan";
+        item.endpoint = endpoint;
+        item.source = configuredPeer ? "configured-peer" : "lan";
         item.trust = DiscoveryTrust::Pending;
         item.last_seen_at = now;
         item.expires_at = now + 7LL * 24 * 60 * 60 * 1000;
         cache.peers.push_back(std::move(item));
         changed = true;
-    } else if (now - it->last_seen_at >= 60000 || it->endpoint != p.ip + ":" + std::to_string(p.presence_port)) {
+    } else if (now - it->last_seen_at >= 60000 || it->endpoint != endpoint) {
         it->display_name = p.nickname.empty() ? it->display_name : p.nickname;
-        it->endpoint = p.ip + ":" + std::to_string(p.presence_port);
-        it->source = p.contact ? "configured-peer" : "lan";
+        it->endpoint = endpoint;
+        it->source = configuredPeer ? "configured-peer" : "lan";
         it->last_seen_at = now;
         it->expires_at = now + 7LL * 24 * 60 * 60 * 1000;
         changed = true;
