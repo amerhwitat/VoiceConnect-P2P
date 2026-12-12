@@ -21,6 +21,7 @@
 #include "engine.h"
 #include "discovery.h"
 #include "ice.h"
+#include "ice_checklist.h"
 #include "json.h"
 #include "net.h"
 #include "protocol.h"
@@ -49,6 +50,68 @@ void closeSocket(int fd) {
             ++g_failures;                                                    \
         }                                                                    \
     } while (0)
+
+
+static void testIceChecklist() {
+    IceCandidate localA;
+    localA.type = IceCandidateType::Host;
+    localA.foundation = "local-a";
+    localA.address = "10.0.0.2";
+    localA.port = 43000;
+    localA.priority = 2130706431u;
+    IceCandidate remoteA = localA;
+    remoteA.foundation = "remote-a";
+    remoteA.address = "10.0.0.3";
+    remoteA.port = 43001;
+    remoteA.priority = 2130706430u;
+    IceCandidate remoteB = remoteA;
+    remoteB.foundation = "remote-b";
+    remoteB.address = "198.51.100.8";
+    remoteB.port = 53000;
+    remoteB.type = IceCandidateType::ServerReflexive;
+    remoteB.priority = 1694498815u;
+    IceChecklist checklist(IceRole::Controlling);
+    CHECK(checklist.addCandidates({localA}, {remoteA, remoteB}));
+    CHECK(!checklist.addCandidates({localA}, {remoteA, remoteB}));
+    CHECK(checklist.pairs().size() == 2);
+    CHECK(checklist.pairs()[0].priority >= checklist.pairs()[1].priority);
+    checklist.start(100);
+    auto first = checklist.takeNextCheck(110);
+    CHECK(first.has_value());
+    CHECK(first->state == IcePairState::InProgress);
+    CHECK(!checklist.connected());
+    CHECK(checklist.onCheckSucceeded(first->id, 120));
+    CHECK(!checklist.connected());
+    CHECK(!checklist.nominate("not-a-pair", 121));
+    CHECK(checklist.nominate(first->id, 122));
+    CHECK(checklist.connected());
+    auto selected = checklist.selectedPair();
+    CHECK(selected.has_value());
+    CHECK(selected->id == first->id);
+    CHECK(checklist.refreshConsent(first->id, 130));
+    CHECK(checklist.expireConsent(1000, 500) == 0);
+    CHECK(checklist.expireConsent(700, 500) == 1);
+    CHECK(!checklist.connected());
+
+    IceChecklist controlled(IceRole::Controlled);
+    CHECK(controlled.addCandidates({localA}, {remoteA}));
+    controlled.start(10);
+    auto pending = controlled.takeNextCheck(20);
+    CHECK(pending.has_value());
+    CHECK(controlled.onCheckSucceeded(pending->id, 30, true));
+    CHECK(controlled.connected());
+    CHECK(!controlled.nominate(pending->id, 31));
+
+    IceChecklist timeout(IceRole::Controlling);
+    CHECK(timeout.addCandidates({localA}, {remoteA, remoteB}));
+    timeout.start(0);
+    auto timed = timeout.takeNextCheck(10);
+    CHECK(timed.has_value());
+    CHECK(timeout.expireChecks(1011, 1000) == 1);
+    CHECK(timeout.pairs()[0].state == IcePairState::Failed);
+    CHECK(timeout.takeNextCheck(1012).has_value());
+    CHECK(IceChecklist::pairPriority(100, 200) != IceChecklist::pairPriority(200, 100));
+}
 
 static void testIceStun() {
     uint8_t txn[12];
@@ -548,6 +611,7 @@ int main() {
     testRoomDirectoryAndDiscoveryCache();
     testGroupRoomPolicy();
     testIceStun();
+    testIceChecklist();
     testIpv4Policy();
     testJson();
     testBase64();
