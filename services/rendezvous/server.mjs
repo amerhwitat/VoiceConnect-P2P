@@ -151,7 +151,7 @@ export function createRendezvousServer({ token, host = "0.0.0.0", port = 8080,
   server.on("upgrade", (req, socket, head) => {
     const origin = req.headers.origin;
     if (origin && !corsOrigins.has(origin)) {
-      socket.write("HTTP/1.1 403 Forbidden\\r\\nConnection: close\\r\\n\\r\\n");
+      socket.write("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");
       socket.destroy();
       return;
     }
