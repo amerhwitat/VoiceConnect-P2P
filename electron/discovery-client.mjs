@@ -191,6 +191,46 @@ export async function fetchTurnCredentials({ url, bearerToken, clientId, fetchIm
   return { expiresAt: document.expiresAt, iceServers };
 }
 
+export async function persistDiscoveredPeers(cachePath, peers, now = Date.now()) {
+  if (!Array.isArray(peers) || peers.length > 10000) throw new Error("Invalid peer cache");
+  await mkdir(dirname(cachePath), { recursive: true });
+  let previous = {};
+  try { previous = JSON.parse(await readFile(cachePath, "utf8")); }
+  catch (error) { if (error.code !== "ENOENT") throw error; }
+  const byId = new Map();
+  for (const peer of [...(Array.isArray(previous.peers) ? previous.peers : []), ...peers]) {
+    const id = peer.peerId || peer.peer_id;
+    const expiry = peer.expiresAt || peer.expires_at;
+    if (!validId(id) || !Number.isSafeInteger(expiry) || expiry <= now) continue;
+    byId.set(id, {
+      peerId: id,
+      displayName: String(peer.displayName || peer.display_name || id).slice(0, 128),
+      endpoint: typeof peer.endpoint === "string" ? peer.endpoint.slice(0, 256) : "",
+      source: ["lan", "configured-peer", "authenticated-rendezvous", "user-import"].includes(peer.source)
+        ? peer.source : "authenticated-rendezvous",
+      trustState: "pending",
+      lastSeenAt: Number.isSafeInteger(peer.lastSeenAt || peer.last_seen_at)
+        ? (peer.lastSeenAt || peer.last_seen_at) : now,
+      expiresAt: expiry
+    });
+  }
+  const cache = {
+    schemaVersion: 1,
+    updatedAt: now,
+    peers: [...byId.values()].slice(0, 8192),
+    rooms: Array.isArray(previous.rooms) ? previous.rooms : [],
+    networkObservations: Array.isArray(previous.networkObservations)
+      ? previous.networkObservations.filter(item => item.userOptIn === true && item.expiresAt > now) : [],
+    modelFeatures: previous.modelFeatures || {
+      sampleCount: 0, directSuccess: 0, relaySuccess: 0, discoveryLatencyBucket: "unknown"
+    }
+  };
+  const temporary = `${cachePath}.tmp-${randomUUID()}`;
+  await writeFile(temporary, JSON.stringify(cache, null, 2) + "\n", { mode: 0o600, flag: "wx" });
+  await rename(temporary, cachePath);
+  return cache;
+}
+
 export async function persistDiscoveryCache(cachePath, rooms, now = Date.now()) {
   if (!Array.isArray(rooms) || rooms.length > 4096)
     throw new Error("Invalid room cache");
