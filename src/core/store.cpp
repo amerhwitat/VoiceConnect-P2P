@@ -104,6 +104,35 @@ bool Store::saveContacts() {
 }
 
 
+
+bool Store::mergePeerDirectory(const std::string& responseJson, std::string* error) {
+    std::vector<DiscoveredPeer> incoming;
+    if (!RoomDirectoryClient::parsePeerDirectory(responseJson, incoming, error)) return false;
+    for (const auto& peer : incoming) {
+        auto it = std::find_if(discovery_cache_.peers.begin(), discovery_cache_.peers.end(),
+            [&](const DiscoveredPeer& existing) { return existing.peer_id == peer.peer_id; });
+        if (it == discovery_cache_.peers.end()) {
+            discovery_cache_.peers.push_back(peer);
+        } else {
+            it->display_name = peer.display_name;
+            it->source = "authenticated-rendezvous";
+            it->last_seen_at = std::max(it->last_seen_at, peer.last_seen_at);
+            it->expires_at = std::max(it->expires_at, peer.expires_at);
+            // Discovery must never upgrade a peer's trust state.
+        }
+    }
+    if (discovery_cache_.peers.size() > 8192) {
+        std::sort(discovery_cache_.peers.begin(), discovery_cache_.peers.end(),
+            [](const DiscoveredPeer& a, const DiscoveredPeer& b) { return a.last_seen_at > b.last_seen_at; });
+        discovery_cache_.peers.resize(8192);
+    }
+    discovery_cache_.pruneExpired(nowSec() * 1000);
+    const bool saved = saveDiscoveryCache();
+    if (!saved && error) *error = "failed to persist discovery cache";
+    else if (error) error->clear();
+    return saved;
+}
+
 bool Store::mergeRoomDirectory(const std::string& responseJson, std::string* error) {
     std::vector<DiscoveredRoom> incoming;
     if (!RoomDirectoryClient::parseDirectory(responseJson, incoming, error)) return false;
