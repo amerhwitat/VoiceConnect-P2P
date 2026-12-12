@@ -43,6 +43,7 @@ add_library(voiceconnect_core
     src/core/room_policy.cpp
     src/core/store.cpp
     src/core/util.cpp
+    src/wallet/transaction_review.cpp
 )
 if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
     set_source_files_properties(src/core/audio.cpp PROPERTIES LANGUAGE OBJCXX)
@@ -87,6 +88,10 @@ if(VOICECONNECT_BUILD_TESTS)
     add_executable(voiceconnect_core_test tests/core_test.cpp)
     target_link_libraries(voiceconnect_core_test PRIVATE voiceconnect_core)
     add_test(NAME voiceconnect_core COMMAND voiceconnect_core_test)
+    add_executable(voiceconnect_wallet_review_test tests/wallet_review_test.cpp src/wallet/transaction_review.cpp)
+    target_include_directories(voiceconnect_wallet_review_test PRIVATE src/wallet)
+    target_compile_features(voiceconnect_wallet_review_test PRIVATE cxx_std_17)
+    add_test(NAME voiceconnect_wallet_review COMMAND voiceconnect_wallet_review_test)
 endif()
 
 if(VOICECONNECT_BUILD_APP)
