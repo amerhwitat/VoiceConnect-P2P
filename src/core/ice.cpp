@@ -216,8 +216,16 @@ bool IceAgent::parseBindingResponse(const uint8_t* data, size_t size, const uint
         if (error) *error = "transaction id mismatch";
         return false;
     }
+    // STUN's body length is a 16-bit, four-byte-aligned byte count.
+    // Reject truncated, overlong, or non-aligned datagrams before walking
+    // attributes; otherwise a partial attribute can be accepted as a valid
+    // mapped address and poison the candidate set.
     const size_t declared = get16(data + 2);
-    const size_t limit = std::min(size, 20 + declared);
+    if ((declared & 0x03u) != 0 || declared != size - 20) {
+        if (error) *error = "STUN message length does not match datagram";
+        return false;
+    }
+    const size_t limit = 20 + declared;
     size_t off = 20;
     bool found = false;
     std::string err_reason;
