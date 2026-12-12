@@ -41,7 +41,7 @@ jobs:
       - name: Stage library and toolchain manifest
         run: |
           mkdir -p "dist/${{ matrix.target.name }}"
-          find "build/${{ matrix.target.name }}" -name 'libvoiceconnect_core.a' -exec cp {} "dist/${{ matrix.target.name }}/" \\;
+          find "build/${{ matrix.target.name }}" -name 'libvoiceconnect_core.a' -exec cp {} "dist/${{ matrix.target.name }}/" \;
           test -s "dist/${{ matrix.target.name }}/libvoiceconnect_core.a"
           {
             echo "target=${{ matrix.target.name }}"
