@@ -1,0 +1,23 @@
+name: Electron discovery adapter
+on:
+  push:
+    branches: ["feat/native-discovery-cache-client-20261212"]
+    paths:
+      - "electron/**"
+      - ".github/workflows/electron-discovery.yml"
+  pull_request:
+    paths:
+      - "electron/**"
+      - ".github/workflows/electron-discovery.yml"
+permissions:
+  contents: read
+jobs:
+  electron-discovery:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run Electron discovery adapter tests
+        run: node --test electron/discovery-client.test.mjs

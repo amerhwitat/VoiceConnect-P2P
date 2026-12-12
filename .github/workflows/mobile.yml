@@ -2,7 +2,7 @@ name: native-mobile-builds
 
 on:
   push:
-    branches: [main, "integration/native-cpp-unified-20261212"]
+    branches: [main, "integration/native-cpp-unified-20261212", "feat/native-discovery-cache-client-20261212"]
   pull_request:
   workflow_dispatch:
 

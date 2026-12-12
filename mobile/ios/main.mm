@@ -9,7 +9,7 @@
 
 static std::unique_ptr<vc::Engine> gEngine;
 
-@interface VCViewController : UIViewController <UITextFieldDelegate>
+@interface VCViewController : UIViewController <UITextFieldDelegate, NSURLSessionTaskDelegate>
 @property(nonatomic,strong) UILabel *statusLabel;
 @property(nonatomic,strong) UITextView *peerTextView;
 @property(nonatomic,strong) UITextField *messageField;
@@ -64,6 +64,7 @@ static std::unique_ptr<vc::Engine> gEngine;
     actions.axis = UILayoutConstraintAxisHorizontal;
     actions.spacing = 8;
     [actions addArrangedSubview:[self button:@"Discover" action:@selector(discoverPeers)]];
+    [actions addArrangedSubview:[self button:@"Room directory" action:@selector(roomDirectoryPrompt)]];
     [actions addArrangedSubview:[self button:@"Choose peer / Call" action:@selector(choosePeer)]];
     [actions addArrangedSubview:[self button:@"End call" action:@selector(endCall)]];
     [stack addArrangedSubview:actions];
@@ -114,6 +115,82 @@ static std::unique_ptr<vc::Engine> gEngine;
     self.refreshTimer = [NSTimer scheduledTimerWithTimeInterval:2.0 target:self selector:@selector(refreshPeers) userInfo:nil repeats:YES];
 }
 
+
+- (void)roomDirectoryPrompt {
+    UIAlertController *prompt = [UIAlertController alertControllerWithTitle:@"Authenticated room discovery"
+        message:@"Enter an HTTPS room-directory URL and bearer token. The token is not saved."
+        preferredStyle:UIAlertControllerStyleAlert];
+    [prompt addTextFieldWithConfigurationHandler:^(UITextField *field) {
+        field.placeholder = @"https://host/v1/discovery/rooms";
+        field.keyboardType = UIKeyboardTypeURL;
+        field.autocapitalizationType = UITextAutocapitalizationTypeNone;
+    }];
+    [prompt addTextFieldWithConfigurationHandler:^(UITextField *field) {
+        field.placeholder = @"Bearer token";
+        field.secureTextEntry = YES;
+        field.autocapitalizationType = UITextAutocapitalizationTypeNone;
+    }];
+    __weak VCViewController *weakSelf = self;
+    [prompt addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    [prompt addAction:[UIAlertAction actionWithTitle:@"Fetch" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+        NSString *urlText = prompt.textFields.firstObject.text ?: @"";
+        NSString *token = prompt.textFields.count > 1 ? (prompt.textFields[1].text ?: @"") : @"";
+        [weakSelf fetchRoomDirectory:urlText token:token];
+    }]];
+    [self presentViewController:prompt animated:YES completion:nil];
+}
+
+- (void)fetchRoomDirectory:(NSString *)urlText token:(NSString *)token {
+    NSURL *url = [NSURL URLWithString:urlText];
+    if (![url.scheme.lowercaseString isEqualToString:@"https"] ||
+        url.host.length == 0 || url.user.length > 0 || token.length < 32) {
+        self.statusLabel.text = @"Use a valid HTTPS URL and bearer token.";
+        return;
+    }
+    NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:url
+        cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:8.0];
+    request.HTTPMethod = @"GET";
+    [request setValue:[@"Bearer " stringByAppendingString:token] forHTTPHeaderField:@"Authorization"];
+    [request setValue:@"application/json" forHTTPHeaderField:@"Accept"];
+    [request setValue:@"no-store" forHTTPHeaderField:@"Cache-Control"];
+    self.statusLabel.text = @"Fetching authenticated room directory…";
+    NSURLSessionConfiguration *configuration = [NSURLSessionConfiguration ephemeralSessionConfiguration];
+    configuration.requestCachePolicy = NSURLRequestReloadIgnoringLocalCacheData;
+    configuration.URLCache = nil;
+    NSURLSession *session = [NSURLSession sessionWithConfiguration:configuration delegate:self delegateQueue:NSOperationQueue.mainQueue];
+    __weak VCViewController *weakSelf = self;
+    NSURLSessionDataTask *task = [session dataTaskWithRequest:request completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+        VCViewController *strongSelf = weakSelf;
+        if (!strongSelf) return;
+        if (error || ![response isKindOfClass:NSHTTPURLResponse.class] ||
+            ((NSHTTPURLResponse *)response).statusCode != 200 || data.length > 1024 * 1024) {
+            strongSelf.statusLabel.text = error.localizedDescription ?: @"Room directory request failed or exceeded response limits.";
+            [session finishTasksAndInvalidate];
+            return;
+        }
+        NSString *body = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
+        if (!body || !gEngine) {
+            strongSelf.statusLabel.text = @"Room directory returned invalid UTF-8 or engine is unavailable.";
+            [session finishTasksAndInvalidate];
+            return;
+        }
+        std::string parseError;
+        const bool ok = gEngine->store().mergeRoomDirectory(body.UTF8String, &parseError);
+        strongSelf.statusLabel.text = ok ? @"Room directory updated and saved." :
+            [NSString stringWithFormat:@"Directory response rejected: %s", parseError.c_str()];
+        [strongSelf refreshPeers];
+        [session finishTasksAndInvalidate];
+    }];
+    [task resume];
+}
+
+- (void)URLSession:(NSURLSession *)session task:(NSURLSessionTask *)task
+ willPerformHTTPRedirection:(NSHTTPURLResponse *)response
+        newRequest:(NSURLRequest *)request
+ completionHandler:(void (^)(NSURLRequest * _Nullable))completionHandler {
+    completionHandler(nil);
+}
+
 - (void)discoverPeers {
     if (gEngine) gEngine->discoverNow();
     [self refreshPeers];
@@ -160,14 +237,18 @@ static std::unique_ptr<vc::Engine> gEngine;
     if (!gEngine) return;
     const auto stats = gEngine->stats();
     const auto peers = gEngine->peers();
-    self.statusLabel.text = [NSString stringWithFormat:@"%s · %d online / %d known · %s",
-        stats.conn_state.c_str(), stats.peers_online, stats.peers_known, stats.local_ip.c_str()];
+    const auto& rooms = gEngine->store().discoveryCache().rooms;
+    self.statusLabel.text = [NSString stringWithFormat:@"%s · %d online / %d known · %zu rooms · %s",
+        stats.conn_state.c_str(), stats.peers_online, stats.peers_known, rooms.size(), stats.local_ip.c_str()];
     std::ostringstream text;
     for (const auto& peer : peers) {
         text << (peer.online ? "● " : "○ ") << peer.nickname << "\n"
              << peer.ip << " · " << peer.guid << "\n\n";
     }
-    if (peers.empty()) text << "No peers discovered yet. Tap Discover to search your LAN/bootstrap peers.";
+    if (peers.empty()) text << "No peers discovered yet. Tap Discover to search your LAN/bootstrap peers.\\n";
+    text << "\\nROOM DIRECTORY\\n";
+    for (const auto& room : rooms) text << room.room_id << " · " << room.peer_count << " peers\\n";
+    if (rooms.empty()) text << "No directory rooms cached.\\n";
     self.peerTextView.text = [NSString stringWithUTF8String:text.str().c_str()];
 }
 
