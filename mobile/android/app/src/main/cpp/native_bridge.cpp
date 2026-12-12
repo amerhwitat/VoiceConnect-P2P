@@ -125,7 +125,8 @@ extern "C" JNIEXPORT jstring JNICALL
 Java_app_voiceconnect_p2p_NativeBridge_threadMessages(JNIEnv* env, jclass, jlong handle, jstring guid) {
     auto* e = engine(handle);
     if (!e) return env->NewStringUTF("[]");
-    const std::string thread = "dm:" + fromJString(env, guid);
+    const std::string target = fromJString(env, guid);
+    const std::string thread = target.empty() ? "global" : "dm:" + target;
     const auto messages = e->threadMessages(thread);
     vc::Json result = vc::Json::array();
     for (const auto& message : messages) {
