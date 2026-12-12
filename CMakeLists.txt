@@ -53,6 +53,12 @@ if(VOICECONNECT_BUILD_TESTS)
     target_compile_features(voiceconnect_discovery_test PRIVATE cxx_std_17)
     target_link_libraries(voiceconnect_discovery_test PRIVATE voiceconnect_core)
     add_test(NAME voiceconnect_discovery COMMAND voiceconnect_discovery_test)
+
+    add_executable(voiceconnect_backup_test tests/backup_test.cpp)
+    target_include_directories(voiceconnect_backup_test PRIVATE src/core)
+    target_compile_features(voiceconnect_backup_test PRIVATE cxx_std_17)
+    target_link_libraries(voiceconnect_backup_test PRIVATE voiceconnect_core)
+    add_test(NAME voiceconnect_backup COMMAND voiceconnect_backup_test)
 endif()
 
 if(VOICECONNECT_BUILD_APP AND NOT ANDROID AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
