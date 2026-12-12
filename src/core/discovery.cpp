@@ -128,7 +128,7 @@ TopologySnapshot PeerTopology::snapshot() const {
 void PeerTopology::expire(uint64_t now, uint64_t max_age_seconds) {
     for (auto it = peers_.begin(); it != peers_.end();) {
         const bool stale = now >= it->second.last_seen && now - it->second.last_seen > max_age_seconds;
-        if (stale && it->second.trust != PeerTrust::Approved) it = peers_.erase(it);
+        if (stale && (it->second.trust == PeerTrust::PendingApproval || it->second.trust == PeerTrust::Unverified)) it = peers_.erase(it);
         else ++it;
     }
     for (auto it = rooms_.begin(); it != rooms_.end();) {
