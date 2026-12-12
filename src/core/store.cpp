@@ -1,6 +1,7 @@
 #include "store.h"
 
 #include <algorithm>
+#include <cctype>
 
 #include "util.h"
 
@@ -178,7 +179,12 @@ DiscoveryCache Store::discoveryCacheSnapshot() const {
 }
 
 bool Store::rememberDiscoveredPeer(const DiscoveredPeer& peer) {
-    if (peer.peer_id.empty() || peer.peer_id.size() > 64 || peer.expires_at <= 0) return false;
+    if (peer.peer_id.empty() || peer.peer_id.size() > 64 || peer.expires_at <= peer.last_seen_at ||
+        (peer.source != "lan" && peer.source != "configured-peer" &&
+         peer.source != "authenticated-rendezvous" && peer.source != "user-import")) return false;
+    for (unsigned char ch : peer.peer_id) {
+        if (!(std::isalnum(ch) || ch == '-' || ch == '_' || ch == '.')) return false;
+    }
     std::lock_guard<std::mutex> lock(discovery_mutex_);
     auto it = std::find_if(discovery_cache_.peers.begin(), discovery_cache_.peers.end(),
         [&](const DiscoveredPeer& existing) { return existing.peer_id == peer.peer_id; });
