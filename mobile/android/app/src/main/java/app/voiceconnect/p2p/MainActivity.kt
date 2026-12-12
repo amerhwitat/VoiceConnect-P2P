@@ -5,8 +5,8 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import android.graphics.Paint
 import android.os.Bundle
 import android.os.Handler
@@ -15,8 +15,8 @@ import android.util.Base64
 import android.view.Gravity
 import android.widget.Button
 import android.widget.EditText
-import android.widget.LinearLayout
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import org.json.JSONObject
@@ -63,6 +63,10 @@ class MainActivity : Activity() {
         root.addView(status)
         val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         actions.addView(button("Discover") { if (engine != 0L) NativeBridge.discover(engine) })
+        actions.addView(button("Group chat") { selectedGuid = ""; refresh() })
+        actions.addView(button("Group call") {
+            if (engine != 0L) status.text = if (NativeBridge.callGroup(engine)) "Group call started" else "No reachable peers for group call"
+        })
         actions.addView(button("Refresh") { refresh() })
         actions.addView(button("End call") { if (engine != 0L) NativeBridge.endCall(engine) })
         root.addView(actions)
@@ -93,6 +97,15 @@ class MainActivity : Activity() {
             if (engine != 0L && selectedGuid.isNotEmpty() && text.isNotEmpty()) {
                 NativeBridge.sendText(engine, selectedGuid, text); message.text.clear(); refresh()
             } else status.text = "Select an online or remembered peer before sending."
+        })
+        root.addView(button("Send to group / room") {
+            val text = message.text.toString().trim()
+            if (engine != 0L && text.isNotEmpty()) {
+                NativeBridge.sendText(engine, "", text)
+                message.text.clear()
+                selectedGuid = ""
+                refresh()
+            } else status.text = "Enter a message first."
         })
         setContentView(root)
     }
@@ -143,16 +156,16 @@ class MainActivity : Activity() {
             status.text = data.optString("state", "Unknown") + " · " + data.optInt("online", 0) +
                 " online / " + data.optInt("known", 0) + " known · " + data.optString("ip", "")
             peerList.removeAllViews()
-            if (selectedGuid.isNotEmpty()) {
-                val messages = org.json.JSONArray(NativeBridge.threadMessages(engine, selectedGuid))
-                val lines = StringBuilder()
-                for (m in 0 until messages.length()) {
-                    val item = messages.getJSONObject(m)
-                    lines.append(if (item.optBoolean("outgoing")) "You: " else "Peer: ")
-                        .append(item.optString("text")).append("\\n")
-                }
-                chatHistory.text = if (lines.isEmpty()) "No messages in this conversation yet." else lines.toString()
+            val messages = org.json.JSONArray(NativeBridge.threadMessages(engine, selectedGuid))
+            val lines = StringBuilder()
+            for (m in 0 until messages.length()) {
+                val item = messages.getJSONObject(m)
+                lines.append(if (item.optBoolean("outgoing")) "You: " else "Peer: ")
+                    .append(item.optString("text")).append("\n")
             }
+            chatHistory.text = if (lines.isEmpty()) {
+                if (selectedGuid.isEmpty()) "No group messages yet." else "No messages in this conversation yet."
+            } else lines.toString()
             val peers = data.optJSONArray("peers") ?: return
             for (i in 0 until peers.length()) {
                 val peer = peers.getJSONObject(i)
@@ -166,13 +179,13 @@ class MainActivity : Activity() {
                 }
                 val avatar = peer.optString("avatar")
                 val avatarView = ImageView(this)
-                val decoded = if (avatar.isNotEmpty() && avatar.length < 2_000_000) {
+                val bitmap = if (avatar.isNotEmpty() && avatar.length < 2_000_000) {
                     try {
                         val bytes = Base64.decode(avatar, Base64.DEFAULT)
                         BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
                     } catch (_: Exception) { null }
                 } else null
-                if (decoded != null) avatarView.setImageBitmap(decoded)
+                if (bitmap != null) avatarView.setImageBitmap(bitmap)
                 else avatarView.setImageResource(android.R.drawable.sym_def_app_icon)
                 row.addView(avatarView, LinearLayout.LayoutParams(48, 48))
                 row.addView(TextView(this).apply {
