@@ -85,6 +85,17 @@ Java_app_voiceconnect_p2p_NativeBridge_snapshot(JNIEnv* env, jclass, jlong handl
         out << R"({"id":")" << escapeJson(room.room_id) << R"(","peerCount":)"
             << room.peer_count << R"(,"updatedAt":)" << room.updated_at << '}';
     }
+    out << R"(],"discoveredPeers":[)";
+    bool firstDiscoveredPeer = true;
+    for (const auto& peer : e->store().discoveryCache().peers) {
+        if (peer.source != "authenticated-rendezvous") continue;
+        if (!firstDiscoveredPeer) out << ',';
+        firstDiscoveredPeer = false;
+        out << R"({"peerId":")" << escapeJson(peer.peer_id)
+            << R"(","displayName":")" << escapeJson(peer.display_name)
+            << R"(","trustState":")" << discoveryTrustName(peer.trust)
+            << R"(","expiresAt":)" << peer.expires_at << '}';
+    }
     out << "]}";
     const std::string json = out.str();
     return env->NewStringUTF(json.c_str());
