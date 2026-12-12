@@ -29,13 +29,41 @@ function connect() {
   });
 }
 
+const messageQueues = new WeakMap();
+const messageWaiters = new WeakMap();
+const messageListeners = new WeakSet();
+
 function nextMessage(ws) {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error("message timeout")), 2000);
-    ws.once("message", data => {
-      clearTimeout(timer);
-      resolve(JSON.parse(data.toString()));
+  if (!messageQueues.has(ws)) messageQueues.set(ws, []);
+  if (!messageWaiters.has(ws)) messageWaiters.set(ws, []);
+  const queue = messageQueues.get(ws);
+  const waiters = messageWaiters.get(ws);
+
+  if (!messageListeners.has(ws)) {
+    messageListeners.add(ws);
+    ws.on("message", data => {
+      const message = JSON.parse(data.toString());
+      const waiter = waiters.shift();
+      if (waiter) {
+        clearTimeout(waiter.timer);
+        waiter.resolve(message);
+      } else {
+        queue.push(message);
+      }
     });
+  }
+
+  if (queue.length) return Promise.resolve(queue.shift());
+  return new Promise((resolve, reject) => {
+    const waiter = {
+      resolve,
+      timer: setTimeout(() => {
+        const index = waiters.indexOf(waiter);
+        if (index !== -1) waiters.splice(index, 1);
+        reject(new Error("message timeout"));
+      }, 5000)
+    };
+    waiters.push(waiter);
   });
 }
 
