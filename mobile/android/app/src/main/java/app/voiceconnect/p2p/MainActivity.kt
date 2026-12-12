@@ -27,6 +27,7 @@ class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var peerList: LinearLayout
     private lateinit var message: EditText
+    private lateinit var chatHistory: TextView
     private lateinit var avatarButton: Button
     private val handler = Handler(Looper.getMainLooper())
     private val refreshTask = object : Runnable {
@@ -71,6 +72,13 @@ class MainActivity : Activity() {
         peerList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         scroll.addView(peerList)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        chatHistory = TextView(this).apply {
+            text = "Select a peer to view your conversation."
+            textSize = 13f
+            setTextColor(0xFFE5EDFA.toInt())
+            setPadding(8, 10, 8, 10)
+        }
+        root.addView(chatHistory, LinearLayout.LayoutParams(-1, 110))
         message = EditText(this).apply {
             hint = "Write a message"; setTextColor(0xFFF2F6FF.toInt()); setHintTextColor(0xFF8193AD.toInt())
         }
@@ -133,6 +141,16 @@ class MainActivity : Activity() {
             status.text = data.optString("state", "Unknown") + " · " + data.optInt("online", 0) +
                 " online / " + data.optInt("known", 0) + " known · " + data.optString("ip", "")
             peerList.removeAllViews()
+            if (selectedGuid.isNotEmpty()) {
+                val messages = org.json.JSONArray(NativeBridge.threadMessages(engine, selectedGuid))
+                val lines = StringBuilder()
+                for (m in 0 until messages.length()) {
+                    val item = messages.getJSONObject(m)
+                    lines.append(if (item.optBoolean("outgoing")) "You: " else "Peer: ")
+                        .append(item.optString("text")).append("\\n")
+                }
+                chatHistory.text = if (lines.isEmpty()) "No messages in this conversation yet." else lines.toString()
+            }
             val peers = data.optJSONArray("peers") ?: return
             for (i in 0 until peers.length()) {
                 val peer = peers.getJSONObject(i)
