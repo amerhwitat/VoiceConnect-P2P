@@ -237,14 +237,18 @@ static std::unique_ptr<vc::Engine> gEngine;
     if (!gEngine) return;
     const auto stats = gEngine->stats();
     const auto peers = gEngine->peers();
-    self.statusLabel.text = [NSString stringWithFormat:@"%s · %d online / %d known · %s",
-        stats.conn_state.c_str(), stats.peers_online, stats.peers_known, stats.local_ip.c_str()];
+    const auto& rooms = gEngine->store().discoveryCache().rooms;
+    self.statusLabel.text = [NSString stringWithFormat:@"%s · %d online / %d known · %zu rooms · %s",
+        stats.conn_state.c_str(), stats.peers_online, stats.peers_known, rooms.size(), stats.local_ip.c_str()];
     std::ostringstream text;
     for (const auto& peer : peers) {
         text << (peer.online ? "● " : "○ ") << peer.nickname << "\n"
              << peer.ip << " · " << peer.guid << "\n\n";
     }
-    if (peers.empty()) text << "No peers discovered yet. Tap Discover to search your LAN/bootstrap peers.";
+    if (peers.empty()) text << "No peers discovered yet. Tap Discover to search your LAN/bootstrap peers.\\n";
+    text << "\\nROOM DIRECTORY\\n";
+    for (const auto& room : rooms) text << room.room_id << " · " << room.peer_count << " peers\\n";
+    if (rooms.empty()) text << "No directory rooms cached.\\n";
     self.peerTextView.text = [NSString stringWithUTF8String:text.str().c_str()];
 }
 
