@@ -119,3 +119,25 @@ Java_app_voiceconnect_p2p_NativeBridge_setAvatar(JNIEnv* env, jclass, jlong hand
     account->avatar_b64 = encoded;
     return e->store().saveAccounts() ? JNI_TRUE : JNI_FALSE;
 }
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_app_voiceconnect_p2p_NativeBridge_threadMessages(JNIEnv* env, jclass, jlong handle, jstring guid) {
+    auto* e = engine(handle);
+    if (!e) return env->NewStringUTF("[]");
+    const std::string thread = "dm:" + fromJString(env, guid);
+    const auto messages = e->threadMessages(thread);
+    std::ostringstream out;
+    out << "[";
+    bool first = true;
+    for (const auto& message : messages) {
+        if (!first) out << ',';
+        first = false;
+        out << "{\\"from\\":\\"" << escapeJson(message.from_nick) << "\\","
+            << "\\"text\\":\\"" << escapeJson(message.text) << "\\","
+            << "\\"time\\":" << message.ts << ","
+            << "\\"outgoing\\":" << (message.outgoing ? "true" : "false") << "}";
+    }
+    out << "]";
+    const std::string json = out.str();
+    return env->NewStringUTF(json.c_str());
+}
