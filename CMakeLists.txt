@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(VoiceConnectP2P VERSION 0.2.0 LANGUAGES CXX)
+project(VoiceConnectP2P VERSION 0.2.0 LANGUAGES C CXX)
 
 # miniaudio uses Objective-C framework declarations on Apple mobile targets.
 # Compile the translation unit that includes it as Objective-C++ for iOS.
@@ -13,12 +13,28 @@ option(VOICECONNECT_BUILD_APP "Build the desktop GUI" ON)
 
 find_package(Threads REQUIRED)
 
+# Portable ICE + TURN client. libjuice is pinned for reproducible builds;
+# coturn remains the separately operated production relay service.
+option(VOICECONNECT_USE_LIBJUICE "Build the libjuice ICE/STUN/TURN transport" ON)
+if(VOICECONNECT_USE_LIBJUICE)
+    include(FetchContent)
+    set(BUILD_SHARED_LIBS OFF CACHE BOOL "Build static dependencies" FORCE)
+    set(NO_TESTS ON CACHE BOOL "Do not build dependency-owned test binaries" FORCE)
+    set(NO_SERVER ON CACHE BOOL "Do not embed an unmanaged TURN server in clients" FORCE)
+    FetchContent_Declare(libjuice
+        GIT_REPOSITORY https://github.com/paullouisageneau/libjuice.git
+        GIT_TAG v1.7.6
+        GIT_SHALLOW TRUE)
+    FetchContent_MakeAvailable(libjuice)
+endif()
+
 add_library(voiceconnect_core
     src/core/audio.cpp
     src/core/engine.cpp
     src/core/discovery.cpp
     src/core/ice.cpp
     src/core/ice_checklist.cpp
+    src/core/ice_transport.cpp
     src/core/json.cpp
     src/core/net.cpp
     src/core/protocol.cpp
@@ -34,6 +50,10 @@ target_include_directories(voiceconnect_core PUBLIC src/core PRIVATE third_party
 target_compile_features(voiceconnect_core PUBLIC cxx_std_17)
 set_target_properties(voiceconnect_core PROPERTIES CXX_EXTENSIONS OFF)
 target_link_libraries(voiceconnect_core PUBLIC Threads::Threads)
+if(VOICECONNECT_USE_LIBJUICE)
+    target_link_libraries(voiceconnect_core PUBLIC LibJuice::LibJuiceStatic)
+    target_compile_definitions(voiceconnect_core PUBLIC VOICECONNECT_HAS_LIBJUICE=1)
+endif()
 set_target_properties(voiceconnect_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 if(ANDROID)
