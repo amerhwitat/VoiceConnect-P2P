@@ -332,7 +332,7 @@ static void testTwoNodes() {
 
     // Group-call fan-out must include every reachable online peer.
     CHECK(a.callGroup());
-    CHECK(!a.callTargets().empty());
+    CHECK(!a.callPeers().empty());
     a.endCall();
 
     // Chat broadcast.
