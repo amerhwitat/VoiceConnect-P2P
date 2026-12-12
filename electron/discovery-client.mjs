@@ -149,6 +149,38 @@ export async function publishRoom({ url, bearerToken, roomId, clientId, discover
   return result;
 }
 
+export async function fetchSignalingTicket({ url, bearerToken, clientId, fetchImpl = fetch }) {
+  const parsed = new URL(url);
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password)
+    throw new Error("Signaling ticket endpoint must be HTTPS without embedded credentials");
+  if (typeof bearerToken !== "string" || bearerToken.length < 32 ||
+      bearerToken.length > 4096 || /[\\r\\n]/.test(bearerToken))
+    throw new Error("Invalid bearer token");
+  if (!validId(clientId)) throw new Error("Invalid signaling client ID");
+  parsed.pathname = "/v1/signaling-ticket";
+  parsed.search = "";
+  parsed.hash = "";
+  const response = await fetchImpl(parsed.href, {
+    method: "POST", redirect: "error", cache: "no-store", signal: AbortSignal.timeout(8000),
+    headers: {
+      Authorization: `Bearer ${bearerToken}`, Accept: "application/json",
+      "Content-Type": "application/json", "Cache-Control": "no-store"
+    },
+    body: JSON.stringify({ clientId })
+  });
+  if (!response.ok) throw new Error(`Signaling ticket service returned HTTP ${response.status}`);
+  const result = await response.json();
+  const now = Date.now();
+  if (typeof result?.ticket !== "string" || !/^[A-Za-z0-9_-]{32,64}$/.test(result.ticket) ||
+      !Number.isSafeInteger(result.expiresAt) || result.expiresAt <= now || result.expiresAt > now + 60000)
+    throw new Error("Invalid or expired signaling ticket");
+  return {
+    ticket: result.ticket,
+    expiresAt: result.expiresAt,
+    subprotocols: ["chm-vc-signal-1", `vc-ticket.${result.ticket}`]
+  };
+}
+
 export async function fetchTurnCredentials({ url, bearerToken, clientId, fetchImpl = fetch }) {
   const parsed = new URL(url);
   if (parsed.protocol !== "https:" || parsed.username || parsed.password)
