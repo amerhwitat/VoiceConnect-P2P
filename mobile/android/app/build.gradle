@@ -3,6 +3,12 @@ plugins {
     id "org.jetbrains.kotlin.android"
 }
 
+def vcKeystorePath = System.getenv("VOICECONNECT_ANDROID_KEYSTORE")
+def vcKeystorePassword = System.getenv("VOICECONNECT_ANDROID_STORE_PASSWORD")
+def vcKeyAlias = System.getenv("VOICECONNECT_ANDROID_KEY_ALIAS")
+def vcKeyPassword = System.getenv("VOICECONNECT_ANDROID_KEY_PASSWORD")
+def vcReleaseSigningReady = [vcKeystorePath, vcKeystorePassword, vcKeyAlias, vcKeyPassword].every { it != null && !it.trim().isEmpty() }
+
 android {
     namespace "app.voiceconnect.p2p"
     compileSdk 35
@@ -27,9 +33,25 @@ android {
         cmake { path file("../../../CMakeLists.txt"); version "3.30.5" }
     }
 
+    signingConfigs {
+        if (vcReleaseSigningReady) {
+            release {
+                storeFile file(vcKeystorePath)
+                storePassword vcKeystorePassword
+                keyAlias vcKeyAlias
+                keyPassword vcKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         debug { applicationIdSuffix ".debug"; versionNameSuffix "-debug" }
-        release { minifyEnabled false }
+        release {
+            minifyEnabled false
+            if (vcReleaseSigningReady) {
+                signingConfig signingConfigs.release
+            }
+        }
     }
 
     compileOptions {
