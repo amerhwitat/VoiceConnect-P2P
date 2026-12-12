@@ -55,6 +55,38 @@ export async function fetchRoomDirectory({ url, bearerToken, fetchImpl = fetch }
 }
 
 
+
+export async function publishRoom({ url, bearerToken, roomId, clientId, discoverable = true, fetchImpl = fetch }) {
+  const parsed = new URL(url);
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password)
+    throw new Error("Room registration endpoint must be HTTPS without embedded credentials");
+  if (typeof bearerToken !== "string" || bearerToken.length < 32 ||
+      bearerToken.length > 4096 || /[\\r\\n]/.test(bearerToken))
+    throw new Error("Invalid bearer token");
+  if (!validId(roomId) || !validId(clientId)) throw new Error("Invalid room or client ID");
+  parsed.pathname = "/v1/discovery/rooms";
+  parsed.search = "";
+  parsed.hash = "";
+  const response = await fetchImpl(parsed.href, {
+    method: "POST",
+    redirect: "error",
+    cache: "no-store",
+    signal: AbortSignal.timeout(8000),
+    headers: {
+      Authorization: `Bearer ${bearerToken}`,
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      "Cache-Control": "no-store"
+    },
+    body: JSON.stringify({ room: roomId, clientId, discoverable: discoverable === true })
+  });
+  if (!response.ok) throw new Error(`Room publish service returned HTTP ${response.status}`);
+  const result = await response.json();
+  if (result?.room !== roomId || !Number.isSafeInteger(result.expiresAt))
+    throw new Error("Invalid room publication response");
+  return result;
+}
+
 export async function fetchTurnCredentials({ url, bearerToken, clientId, fetchImpl = fetch }) {
   const parsed = new URL(url);
   if (parsed.protocol !== "https:" || parsed.username || parsed.password)
