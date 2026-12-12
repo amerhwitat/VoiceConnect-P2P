@@ -71,6 +71,39 @@ test("authenticated peers join and exchange bounded signaling messages", async (
   assert.deepEqual(await nextMessage(alice), { type: "peer-left", peerId: "bob" });
 });
 
+
+test("authenticated room directory lists only rooms opted into discovery", async () => {
+  const publicPeer = await connect();
+  const privatePeer = await connect();
+  publicPeer.send(JSON.stringify({
+    type: "join", room: "public-room", peerId: "public-peer", discoverable: true
+  }));
+  const joined = await nextMessage(publicPeer);
+  assert.equal(joined.discoverable, true);
+
+  privatePeer.send(JSON.stringify({
+    type: "join", room: "private-room", peerId: "private-peer"
+  }));
+  const privateJoined = await nextMessage(privatePeer);
+  assert.equal(privateJoined.discoverable, false);
+
+  const denied = await fetch(
+    `http://127.0.0.1:${address.port}/v1/discovery/rooms`
+  );
+  assert.equal(denied.status, 401);
+
+  const response = await fetch(
+    `http://127.0.0.1:${address.port}/v1/discovery/rooms`,
+    { headers: { Authorization: `Bearer ${TOKEN}` } }
+  );
+  assert.equal(response.status, 200);
+  const directory = await response.json();
+  assert.equal(directory.version, 1);
+  assert.deepEqual(directory.rooms.map(room => room.room), ["public-room"]);
+  assert.equal(directory.rooms[0].peerCount, 1);
+  assert.equal(typeof directory.rooms[0].updatedAt, "number");
+});
+
 test("rejects malformed or oversized signaling payloads", async () => {
   const peer = await connect();
   peer.send(JSON.stringify({ type: "join", room: "test-room-2", peerId: "peer" }));
