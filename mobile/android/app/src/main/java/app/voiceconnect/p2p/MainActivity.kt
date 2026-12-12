@@ -4,6 +4,8 @@ import android.Manifest
 import android.app.Activity
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.os.Build
+import android.net.wifi.WifiManager
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
@@ -23,6 +25,7 @@ import javax.net.ssl.HttpsURLConnection
 class MainActivity : Activity() {
     private var engine = 0L
     private var selectedGuid = ""
+    private var multicastLock: WifiManager.MulticastLock? = null
     private lateinit var status: TextView
     private lateinit var peerList: LinearLayout
     private lateinit var message: EditText
@@ -37,11 +40,10 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         buildUi()
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-            startNative()
-        } else {
-            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 71)
-        }
+        val required = mutableListOf(Manifest.permission.RECORD_AUDIO)
+        if (Build.VERSION.SDK_INT >= 33) required.add(Manifest.permission.NEARBY_WIFI_DEVICES)
+        val missing = required.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        if (missing.isEmpty()) startNative() else requestPermissions(missing.toTypedArray(), 71)
     }
 
     private fun buildUi() {
@@ -264,6 +266,7 @@ class MainActivity : Activity() {
         if (engine != 0L) return
         engine = NativeBridge.create(filesDir.absolutePath)
         status.text = if (engine != 0L) "Native C++ engine started" else "Engine failed: " + NativeBridge.lastError()
+        if (engine != 0L) acquireMulticastLock()
         refresh()
         handler.removeCallbacks(refreshTask)
         handler.post(refreshTask)
@@ -345,18 +348,45 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun acquireMulticastLock() {
+        if (multicastLock?.isHeld == true) return
+        val wifi = applicationContext.getSystemService(WIFI_SERVICE) as WifiManager
+        multicastLock = wifi.createMulticastLock("VoiceConnectP2P").apply {
+            setReferenceCounted(false)
+            acquire()
+        }
+    }
+
+    private fun releaseMulticastLock() {
+        multicastLock?.let { if (it.isHeld) it.release() }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (engine != 0L) acquireMulticastLock()
+    }
+
+    override fun onPause() {
+        releaseMulticastLock()
+        super.onPause()
+    }
+
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, results: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, results)
-        if (requestCode == 71 && results.isNotEmpty() && results[0] == PackageManager.PERMISSION_GRANTED) {
-            startNative()
-        } else {
-            status.text = "Microphone permission denied; starting network/chat services without audio."
+        if (requestCode == 71) {
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                status.text = "Microphone permission denied; network and chat remain available."
+            } else if (Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(Manifest.permission.NEARBY_WIFI_DEVICES) != PackageManager.PERMISSION_GRANTED) {
+                status.text = "Nearby Wi-Fi permission denied; LAN discovery may be limited."
+            }
             startNative()
         }
     }
 
     override fun onDestroy() {
         handler.removeCallbacks(refreshTask)
+        releaseMulticastLock()
         if (engine != 0L) {
             NativeBridge.destroy(engine)
             engine = 0L
