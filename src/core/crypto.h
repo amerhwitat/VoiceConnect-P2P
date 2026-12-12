@@ -3,6 +3,7 @@
 // storage by callers; this module deliberately does not persist private keys.
 #pragma once
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <vector>
