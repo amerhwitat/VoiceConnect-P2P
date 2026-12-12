@@ -70,6 +70,7 @@ static std::unique_ptr<vc::Engine> gEngine;
     [actions addArrangedSubview:self.avatarButton];
     [actions addArrangedSubview:[self button:@"Discover" action:@selector(discoverPeers)]];
     [actions addArrangedSubview:[self button:@"Choose peer / Call" action:@selector(choosePeer)]];
+    [actions addArrangedSubview:[self button:@"Group call" action:@selector(groupCall)]];
     [actions addArrangedSubview:[self button:@"End call" action:@selector(endCall)]];
     [stack addArrangedSubview:actions];
 
@@ -124,6 +125,7 @@ static std::unique_ptr<vc::Engine> gEngine;
     }
     [stack addArrangedSubview:emojiRow];
     [stack addArrangedSubview:[self button:@"Send message" action:@selector(sendMessage)]];
+    [stack addArrangedSubview:[self button:@"Send to group / room" action:@selector(sendGroupMessage)]];
 
     AVAudioSession *session = AVAudioSession.sharedInstance;
     [session requestRecordPermission:^(BOOL granted) {
@@ -223,7 +225,23 @@ static std::unique_ptr<vc::Engine> gEngine;
     [self presentViewController:alert animated:YES completion:nil];
 }
 
+- (void)groupCall {
+    if (!gEngine) return;
+    self.statusLabel.text = gEngine->callGroup() ? @"Group call started" : @"No reachable peers for group call";
+}
+
 - (void)endCall { if (gEngine) gEngine->endCall(); }
+
+- (void)sendGroupMessage {
+    if (!gEngine || self.messageField.text.length == 0) {
+        self.statusLabel.text = @"Enter a message first";
+        return;
+    }
+    gEngine->sendText(self.messageField.text.UTF8String, "");
+    self.messageField.text = @"";
+    [self.messageField resignFirstResponder];
+    [self refreshPeers];
+}
 
 - (void)sendMessage {
     if (!gEngine || self.selectedGuid.length == 0 || self.messageField.text.length == 0) {
@@ -249,17 +267,15 @@ static std::unique_ptr<vc::Engine> gEngine;
     }
     if (peers.empty()) text << "No peers discovered yet. Tap Discover to search your LAN/bootstrap peers.";
     self.peerTextView.text = [NSString stringWithUTF8String:text.str().c_str()];
-    if (self.selectedGuid.length > 0) {
+    {
         std::ostringstream conversation;
-        const std::string thread = "dm:" + std::string(self.selectedGuid.UTF8String);
+        const std::string thread = self.selectedGuid.length > 0 ? "dm:" + std::string(self.selectedGuid.UTF8String) : "global";
         for (const auto& message : gEngine->threadMessages(thread)) {
             conversation << (message.outgoing ? "You: " : "Peer: ") << message.text << "\n";
         }
         self.chatTextView.text = conversation.str().empty()
-            ? @"No messages in this conversation yet."
+            ? (self.selectedGuid.length > 0 ? @"No messages in this conversation yet." : @"No group messages yet.")
             : [NSString stringWithUTF8String:conversation.str().c_str()];
-    } else {
-        self.chatTextView.text = @"Choose a peer to view your conversation.";
     }
 }
 
