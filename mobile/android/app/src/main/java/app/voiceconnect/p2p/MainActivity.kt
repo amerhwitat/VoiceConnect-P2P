@@ -9,11 +9,16 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
+import android.app.AlertDialog
+import android.text.InputType
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.net.URL
+import javax.net.ssl.HttpsURLConnection
 
 class MainActivity : Activity() {
     private var engine = 0L
@@ -61,6 +66,7 @@ class MainActivity : Activity() {
         val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         actions.addView(button("Discover") { if (engine != 0L) NativeBridge.discover(engine) })
         actions.addView(button("Refresh") { refresh() })
+        actions.addView(button("Room directory") { promptRoomDirectory() })
         actions.addView(button("End call") { if (engine != 0L) NativeBridge.endCall(engine) })
         root.addView(actions)
         val heading = TextView(this).apply {
@@ -97,6 +103,79 @@ class MainActivity : Activity() {
     private fun button(label: String, action: () -> Unit) = Button(this).apply {
         text = label
         setOnClickListener { action() }
+    }
+
+
+    private fun promptRoomDirectory() {
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(24, 8, 24, 0)
+        }
+        val endpoint = EditText(this).apply {
+            hint = "https://host/v1/discovery/rooms"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+        }
+        val token = EditText(this).apply {
+            hint = "Bearer token (not saved)"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        panel.addView(endpoint)
+        panel.addView(token)
+        AlertDialog.Builder(this)
+            .setTitle("Authenticated room discovery")
+            .setView(panel)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Fetch") { _, _ ->
+                fetchRoomDirectory(endpoint.text.toString().trim(), token.text.toString())
+            }
+            .show()
+    }
+
+    private fun fetchRoomDirectory(endpoint: String, bearerToken: String) {
+        if (!endpoint.startsWith("https://") || bearerToken.length < 32) {
+            status.text = "Use an HTTPS directory URL and a valid bearer token."
+            return
+        }
+        status.text = "Fetching authenticated room directory…"
+        Thread {
+            var connection: HttpsURLConnection? = null
+            try {
+                connection = (URL(endpoint).openConnection() as HttpsURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 8000
+                    readTimeout = 8000
+                    instanceFollowRedirects = false
+                    setRequestProperty("Authorization", "Bearer $bearerToken")
+                    setRequestProperty("Accept", "application/json")
+                    setRequestProperty("Cache-Control", "no-store")
+                }
+                val code = connection.responseCode
+                if (code != 200) throw IllegalStateException("Directory returned HTTP $code")
+                if (connection.contentLengthLong > 1024L * 1024L)
+                    throw IllegalStateException("Directory response exceeds 1 MiB")
+                val output = ByteArrayOutputStream()
+                connection.inputStream.use { input ->
+                    val buffer = ByteArray(8192)
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        if (output.size() + count > 1024 * 1024)
+                            throw IllegalStateException("Directory response exceeds 1 MiB")
+                        output.write(buffer, 0, count)
+                    }
+                }
+                val json = output.toString(Charsets.UTF_8.name())
+                val accepted = NativeBridge.mergeRoomDirectory(engine, json)
+                runOnUiThread {
+                    status.text = if (accepted) "Room directory updated and saved." else
+                        "Directory response rejected: " + NativeBridge.lastError()
+                }
+            } catch (e: Exception) {
+                runOnUiThread { status.text = "Room directory failed: " + (e.message ?: "network error") }
+            } finally {
+                connection?.disconnect()
+            }
+        }.start()
     }
 
     private fun startNative() {
