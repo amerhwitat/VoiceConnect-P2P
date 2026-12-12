@@ -338,6 +338,12 @@ int main(int argc, char** argv) {
         glClear(kGlColorBufferBit);
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 
+        ui.window_maximized = glfwGetWindowAttrib(window, GLFW_MAXIMIZED) == GLFW_TRUE;
+        if (ui.request_toggle_maximize) {
+            ui.request_toggle_maximize = false;
+            if (ui.window_maximized) glfwRestoreWindow(window);
+            else glfwMaximizeWindow(window);
+        }
         if (ui.request_minimize) {
             ui.request_minimize = false;
             glfwIconifyWindow(window);
