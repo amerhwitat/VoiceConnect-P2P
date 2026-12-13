@@ -186,7 +186,7 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "iOS" AND VOICECONNECT_BUILD_IOS_APP)
     target_include_directories(voiceconnect_ios PRIVATE src/core)
     target_link_libraries(voiceconnect_ios PRIVATE voiceconnect_core
         "-framework UIKit" "-framework Foundation" "-framework AVFoundation"
-        "-framework AudioToolbox" "-framework AudioUnit" "-framework CoreFoundation")
+        "-framework AudioToolbox" "-framework CoreFoundation")
     target_compile_features(voiceconnect_ios PRIVATE cxx_std_17)
     set_source_files_properties(mobile/ios/main.mm PROPERTIES COMPILE_FLAGS "-fobjc-arc")
     set_target_properties(voiceconnect_ios PROPERTIES
@@ -196,6 +196,7 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "iOS" AND VOICECONNECT_BUILD_IOS_APP)
         MACOSX_BUNDLE_GUI_IDENTIFIER "app.voiceconnect.p2p"
         MACOSX_BUNDLE_BUNDLE_VERSION "2"
         MACOSX_BUNDLE_SHORT_VERSION_STRING "0.3.0"
+        XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "app.voiceconnect.p2p"
         XCODE_ATTRIBUTE_IPHONEOS_DEPLOYMENT_TARGET "15.0"
         XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1,2")
 endif()
