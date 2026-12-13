@@ -1,0 +1,22 @@
+{
+  "schema": "voiceconnect-avatar-presets/v1",
+  "usage": "Original emoji-based fallback avatars. Users may select an emoji or use an uploaded image; emoji choice is not identity verification.",
+  "presets": [
+    {"id":"orbit","emoji":"🪐","label":"Orbit","color":"#263B67"},
+    {"id":"comet","emoji":"☄️","label":"Comet","color":"#274B72"},
+    {"id":"wave","emoji":"🌊","label":"Wave","color":"#155E75"},
+    {"id":"spark","emoji":"✨","label":"Spark","color":"#5B3A83"},
+    {"id":"fox","emoji":"🦊","label":"Fox","color":"#8A4B2A"},
+    {"id":"owl","emoji":"🦉","label":"Owl","color":"#55466E"},
+    {"id":"cat","emoji":"🐈","label":"Cat","color":"#46566D"},
+    {"id":"dog","emoji":"🐕","label":"Dog","color":"#76533C"},
+    {"id":"leaf","emoji":"🍃","label":"Leaf","color":"#286344"},
+    {"id":"flower","emoji":"🌸","label":"Flower","color":"#8A456A"},
+    {"id":"mountain","emoji":"🏔️","label":"Mountain","color":"#3D5870"},
+    {"id":"robot","emoji":"🤖","label":"Robot","color":"#3F6470"},
+    {"id":"satellite","emoji":"🛰️","label":"Satellite","color":"#425A85"},
+    {"id":"moon","emoji":"🌙","label":"Moon","color":"#4C4B78"},
+    {"id":"sun","emoji":"☀️","label":"Sun","color":"#8A6828"},
+    {"id":"heart","emoji":"💜","label":"Heart","color":"#6D3F7D"}
+  ]
+}

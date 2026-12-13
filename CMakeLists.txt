@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(VoiceConnectP2P VERSION 0.2.0 LANGUAGES CXX)
+project(VoiceConnectP2P VERSION 0.2.0 LANGUAGES C CXX)
 
 # miniaudio uses Objective-C framework declarations on Apple mobile targets.
 # Compile the translation unit that includes it as Objective-C++ for iOS.
@@ -8,33 +8,72 @@ if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
 endif()
 
 option(VOICECONNECT_BUILD_TESTS "Build VoiceConnect core integration tests" ON)
+option(VOICECONNECT_BUILD_IOS_APP "Build the native UIKit iOS application" OFF)
 option(VOICECONNECT_BUILD_APP "Build the desktop GUI" ON)
 
 find_package(Threads REQUIRED)
 
+# Portable ICE + TURN client. libjuice is pinned for reproducible builds;
+# coturn remains the separately operated production relay service.
+option(VOICECONNECT_USE_LIBJUICE "Build the libjuice ICE/STUN/TURN transport" ON)
+if(VOICECONNECT_USE_LIBJUICE)
+    include(FetchContent)
+    set(BUILD_SHARED_LIBS OFF CACHE BOOL "Build static dependencies" FORCE)
+    set(NO_TESTS ON CACHE BOOL "Do not build dependency-owned test binaries" FORCE)
+    set(NO_SERVER ON CACHE BOOL "Do not embed an unmanaged TURN server in clients" FORCE)
+    FetchContent_Declare(libjuice
+        GIT_REPOSITORY https://github.com/paullouisageneau/libjuice.git
+        GIT_TAG v1.7.6
+        GIT_SHALLOW TRUE)
+    FetchContent_MakeAvailable(libjuice)
+endif()
+
 add_library(voiceconnect_core
     src/core/audio.cpp
     src/core/engine.cpp
+    src/core/discovery.cpp
     src/core/ice.cpp
+    src/core/ice_checklist.cpp
+    src/core/crypto.cpp
+    src/core/secure_channel.cpp
+    third_party/monocypher/monocypher.c
+    third_party/monocypher/monocypher-ed25519.c
     src/core/json.cpp
     src/core/net.cpp
     src/core/protocol.cpp
+    src/core/room_policy.cpp
     src/core/store.cpp
     src/core/util.cpp
+    src/wallet/transaction_review.cpp
 )
 if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
     set_source_files_properties(src/core/audio.cpp PROPERTIES LANGUAGE OBJCXX)
 endif()
 
-target_include_directories(voiceconnect_core PUBLIC src/core PRIVATE third_party)
+target_include_directories(voiceconnect_core PUBLIC src/core PRIVATE third_party third_party/monocypher)
 target_compile_features(voiceconnect_core PUBLIC cxx_std_17)
 set_target_properties(voiceconnect_core PROPERTIES CXX_EXTENSIONS OFF)
 target_link_libraries(voiceconnect_core PUBLIC Threads::Threads)
+if(VOICECONNECT_USE_LIBJUICE)
+    target_sources(voiceconnect_core PRIVATE src/core/ice_transport.cpp)
+    target_link_libraries(voiceconnect_core PUBLIC LibJuice::LibJuiceStatic)
+    target_compile_definitions(voiceconnect_core PUBLIC VOICECONNECT_HAS_LIBJUICE=1)
+endif()
+set_target_properties(voiceconnect_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
-if(WIN32)
-    target_link_libraries(voiceconnect_core PUBLIC ws2_32 iphlpapi ole32)
+if(ANDROID)
+    target_link_libraries(voiceconnect_core PUBLIC android log OpenSLES aaudio ${CMAKE_DL_LIBS} m)
+elseif(WIN32)
+    target_link_libraries(voiceconnect_core PUBLIC ws2_32 iphlpapi ole32 bcrypt)
 elseif(APPLE)
-    target_link_libraries(voiceconnect_core PUBLIC "-framework CoreFoundation" "-framework AudioToolbox" "-framework CoreAudio")
+    if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+        target_link_libraries(voiceconnect_core PUBLIC
+            "-framework CoreFoundation" "-framework AudioToolbox"
+            "-framework AVFoundation")
+    else()
+        target_link_libraries(voiceconnect_core PUBLIC
+            "-framework CoreFoundation" "-framework AudioToolbox" "-framework CoreAudio")
+    endif()
 else()
     target_link_libraries(voiceconnect_core PUBLIC ${CMAKE_DL_LIBS} m)
 endif()
@@ -50,6 +89,13 @@ if(VOICECONNECT_BUILD_TESTS)
     add_executable(voiceconnect_core_test tests/core_test.cpp)
     target_link_libraries(voiceconnect_core_test PRIVATE voiceconnect_core)
     add_test(NAME voiceconnect_core COMMAND voiceconnect_core_test)
+    add_executable(voiceconnect_secure_channel_test tests/secure_channel_test.cpp)
+    target_link_libraries(voiceconnect_secure_channel_test PRIVATE voiceconnect_core)
+    add_test(NAME voiceconnect_secure_channel COMMAND voiceconnect_secure_channel_test)
+    add_executable(voiceconnect_wallet_review_test tests/wallet_review_test.cpp src/wallet/transaction_review.cpp)
+    target_include_directories(voiceconnect_wallet_review_test PRIVATE src/wallet)
+    target_compile_features(voiceconnect_wallet_review_test PRIVATE cxx_std_17)
+    add_test(NAME voiceconnect_wallet_review COMMAND voiceconnect_wallet_review_test)
 endif()
 
 if(VOICECONNECT_BUILD_APP)
@@ -122,6 +168,39 @@ if(VOICECONNECT_BUILD_APP)
     )
 endif()
 
+# --- native mobile application targets -------------------------------
+if(ANDROID)
+    add_library(voiceconnect_mobile SHARED
+        mobile/android/app/src/main/cpp/native_bridge.cpp)
+    target_include_directories(voiceconnect_mobile PRIVATE src/core)
+    target_link_libraries(voiceconnect_mobile PRIVATE voiceconnect_core android log)
+    target_compile_features(voiceconnect_mobile PRIVATE cxx_std_17)
+elseif(CMAKE_SYSTEM_NAME STREQUAL "iOS" AND VOICECONNECT_BUILD_IOS_APP)
+    add_executable(voiceconnect_ios MACOSX_BUNDLE mobile/ios/main.mm
+        assets/brand/voiceconnect-app-icon.svg
+        assets/avatars/avatar-presets.json
+        mobile/ios/THIRD_PARTY_NOTICES.md
+        mobile/ios/licenses/libjuice/LICENSE)
+    set_source_files_properties(assets/brand/voiceconnect-app-icon.svg assets/avatars/avatar-presets.json mobile/ios/THIRD_PARTY_NOTICES.md mobile/ios/licenses/libjuice/LICENSE
+        PROPERTIES HEADER_FILE_ONLY TRUE MACOSX_PACKAGE_LOCATION Resources)
+    target_include_directories(voiceconnect_ios PRIVATE src/core)
+    target_link_libraries(voiceconnect_ios PRIVATE voiceconnect_core
+        "-framework UIKit" "-framework Foundation" "-framework AVFoundation"
+        "-framework AudioToolbox" "-framework CoreFoundation")
+    target_compile_features(voiceconnect_ios PRIVATE cxx_std_17)
+    set_source_files_properties(mobile/ios/main.mm PROPERTIES COMPILE_FLAGS "-fobjc-arc")
+    set_target_properties(voiceconnect_ios PROPERTIES
+        MACOSX_BUNDLE TRUE
+        MACOSX_BUNDLE_INFO_PLIST "${CMAKE_SOURCE_DIR}/mobile/ios/Info.plist"
+        MACOSX_BUNDLE_BUNDLE_NAME "VoiceConnect P2P"
+        MACOSX_BUNDLE_GUI_IDENTIFIER "app.voiceconnect.p2p"
+        MACOSX_BUNDLE_BUNDLE_VERSION "2"
+        MACOSX_BUNDLE_SHORT_VERSION_STRING "0.3.0"
+        XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "app.voiceconnect.p2p"
+        XCODE_ATTRIBUTE_IPHONEOS_DEPLOYMENT_TARGET "15.0"
+        XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1,2")
+endif()
+
 # --- packaging ---------------------------------------------------------
 install(FILES assets/DejaVuSans.ttf assets/DejaVuSans-Bold.ttf DESTINATION share/voiceconnect/assets)
 install(FILES packaging/voiceconnect.desktop DESTINATION share/applications)
@@ -157,3 +236,15 @@ else()
 endif()
 set(CPACK_PACKAGE_FILE_NAME "voiceconnect-p2p-${PROJECT_VERSION}-${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR}")
 include(CPack)
+
+# Preserve dependency notices and the exact MPL-2.0 source snapshot in installed
+# desktop packages so downstream distributors can satisfy source-availability duties.
+install(FILES THIRD_PARTY_NOTICES.md DESTINATION share/doc/voiceconnect)
+if(VOICECONNECT_USE_LIBJUICE)
+    install(FILES "${libjuice_SOURCE_DIR}/LICENSE"
+            DESTINATION share/licenses/voiceconnect/libjuice)
+    install(DIRECTORY "${libjuice_SOURCE_DIR}/"
+            DESTINATION share/voiceconnect/third_party/libjuice
+            PATTERN ".git" EXCLUDE
+            PATTERN "build" EXCLUDE)
+endif()
