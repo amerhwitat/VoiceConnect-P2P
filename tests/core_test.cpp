@@ -683,9 +683,15 @@ static void testTwoNodes() {
 
     // Secure-required defaults must not emit or accept legacy plaintext chat.
     b.sendText("must not leak in default secure mode", "");
+    UdpSocket legacyProbe;
+    std::string probeError;
+    CHECK(legacyProbe.open(0, &probeError));
+    const auto legacyPacket = buildText(*b.store().activeAccount(), "legacy inbound probe", 999);
+    CHECK(legacyProbe.sendTo("127.0.0.1", 47011, legacyPacket.data(), legacyPacket.size()));
     std::this_thread::sleep_for(std::chrono::milliseconds(250));
     CHECK(a.threadMessages("global").empty());
     CHECK(b.threadMessages("global").empty());
+    legacyProbe.close();
 
     // Explicit compatibility-only opt-in is used solely to retain the legacy
     // two-node interoperability test; it is not secure transport acceptance.
