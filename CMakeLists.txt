@@ -69,7 +69,7 @@ elseif(APPLE)
     if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
         target_link_libraries(voiceconnect_core PUBLIC
             "-framework CoreFoundation" "-framework AudioToolbox"
-            "-framework AudioUnit" "-framework AVFoundation")
+            "-framework AVFoundation")
     else()
         target_link_libraries(voiceconnect_core PUBLIC
             "-framework CoreFoundation" "-framework AudioToolbox" "-framework CoreAudio")
