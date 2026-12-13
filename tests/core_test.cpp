@@ -185,7 +185,7 @@ static void testIceChecklist() {
     CHECK(selected.has_value());
     CHECK(selected->id == first->id);
     CHECK(checklist.refreshConsent(first->id, 130));
-    CHECK(checklist.expireConsent(1000, 500) == 0);
+    CHECK(checklist.expireConsent(600, 500) == 0);
     CHECK(checklist.expireConsent(700, 500) == 1);
     CHECK(!checklist.connected());
 
