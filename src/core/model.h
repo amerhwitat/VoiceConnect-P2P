@@ -194,6 +194,9 @@ struct Settings {
     // Addressing policy: "ipv4" (default), "ipv6", or "auto" (IPv4 first,
     // IPv6 only when no IPv4 interface is usable).
     std::string ip_family = "ipv4";
+    // Legacy plaintext VCHM compatibility is disabled by default. Enabling it is
+    // an explicit downgrade for controlled interoperability testing only.
+    bool allow_legacy_plaintext = false;
     // Empty signaling means LAN/peer-to-peer discovery only. A hosted
     // wss:// endpoint is optional; the previous hard-coded default pointed at
     // a domain that does not resolve and caused connection timeouts.
@@ -241,6 +244,7 @@ struct Settings {
         j.set("auto_answer", auto_answer);
         j.set("signaling_url", signaling_url);
         j.set("ip_family", ip_family);
+        j.set("allow_legacy_plaintext", allow_legacy_plaintext);
         j.set("stun_server", stun_server);
         j.set("turn_server", turn_server);
         Json stun = Json::array();
@@ -291,6 +295,7 @@ struct Settings {
         s.stun_server = j.getString("stun_server", s.stun_server);
         s.turn_server = j.getString("turn_server", s.turn_server);
         s.ip_family = j.getString("ip_family", s.ip_family);
+        s.allow_legacy_plaintext = j.getBool("allow_legacy_plaintext", false);
         if (j.has("stun_servers")) {
             s.stun_servers.clear();
             for (const auto& e : j["stun_servers"].elements()) s.stun_servers.push_back(e.asString());
