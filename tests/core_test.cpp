@@ -643,7 +643,7 @@ static void testTwoNodes() {
     std::string err;
     CHECK(a.init(&err));
     Settings sa = a.settings();
-    sa.allow_legacy_plaintext = true; // explicit compatibility-only test mode
+    CHECK(!sa.allow_legacy_plaintext);
     sa.voice_port = 47001;
     sa.discovery_port = 47011;
     sa.lobby_port = 47021;
@@ -657,7 +657,7 @@ static void testTwoNodes() {
     setDataDir("/tmp/vc-node-b");
     CHECK(b.init(&err));
     Settings sb = b.settings();
-    sb.allow_legacy_plaintext = true; // explicit compatibility-only test mode
+    CHECK(!sb.allow_legacy_plaintext);
     sb.voice_port = 47002;
     sb.discovery_port = 47012;
     sb.lobby_port = 47022;
@@ -681,7 +681,21 @@ static void testTwoNodes() {
         CHECK(peersA[0].voice_port == 47002);
     }
 
-    // Chat broadcast.
+    // Secure-required defaults must not emit or accept legacy plaintext chat.
+    b.sendText("must not leak in default secure mode", "");
+    std::this_thread::sleep_for(std::chrono::milliseconds(250));
+    CHECK(a.threadMessages("global").empty());
+    CHECK(b.threadMessages("global").empty());
+
+    // Explicit compatibility-only opt-in is used solely to retain the legacy
+    // two-node interoperability test; it is not secure transport acceptance.
+    sa.allow_legacy_plaintext = true;
+    a.applySettings(sa);
+    sb.allow_legacy_plaintext = true;
+    b.applySettings(sb);
+    std::this_thread::sleep_for(std::chrono::milliseconds(300));
+
+    // Chat broadcast in explicitly enabled legacy compatibility test mode.
     const size_t before = a.threadMessages("global").size();
     b.sendText("ping from B", "");
     std::this_thread::sleep_for(std::chrono::milliseconds(300));
