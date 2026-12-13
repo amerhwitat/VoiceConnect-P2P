@@ -562,11 +562,14 @@ static void testStore() {
     std::system(("rm -rf " + dir).c_str());
     Store st;
     std::string err;
+    CHECK(!st.settings.allow_legacy_plaintext);
     CHECK(st.load(&err));
+    CHECK(!st.settings.allow_legacy_plaintext);
     CHECK(st.accounts.size() == 1);
     Account& a = st.createAccount("Tester");
     CHECK(a.tag.size() == 8);
     st.settings.voice_port = 45222;
+    st.settings.allow_legacy_plaintext = true;
     CHECK(st.saveSettings());
     Contact c;
     c.guid = makeGuid();
@@ -580,6 +583,7 @@ static void testStore() {
     setDataDir(dir + "2");
     std::system(("rm -rf " + dir + "2").c_str());
     CHECK(st2.load(&err));
+    CHECK(!st2.settings.allow_legacy_plaintext);
     CHECK(st2.importContacts(exported, &err) == 1);
     CHECK(st2.contacts.size() == 1);
     CHECK(st2.contacts[0].ip == "10.0.0.5");
@@ -639,6 +643,7 @@ static void testTwoNodes() {
     std::string err;
     CHECK(a.init(&err));
     Settings sa = a.settings();
+    sa.allow_legacy_plaintext = true; // explicit compatibility-only test mode
     sa.voice_port = 47001;
     sa.discovery_port = 47011;
     sa.lobby_port = 47021;
@@ -652,6 +657,7 @@ static void testTwoNodes() {
     setDataDir("/tmp/vc-node-b");
     CHECK(b.init(&err));
     Settings sb = b.settings();
+    sb.allow_legacy_plaintext = true; // explicit compatibility-only test mode
     sb.voice_port = 47002;
     sb.discovery_port = 47012;
     sb.lobby_port = 47022;
