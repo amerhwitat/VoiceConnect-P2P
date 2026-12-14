@@ -43,6 +43,29 @@ and `ANDROID_KEY_PASSWORD`.
 The APK workflow verifies the launcher package and the native libraries for
 `arm64-v8a`, `armeabi-v7a`, and `x86_64`.
 
+## Signed release workflow
+
+The repository includes
+[`.github/workflows/signed-mobile-releases.yml`](../.github/workflows/signed-mobile-releases.yml).
+It runs on a version tag or manual dispatch. It checks whether signing secrets
+are present without printing their values. Signed jobs remain skipped when
+credentials are missing; the regular mobile workflow continues to produce a
+debug APK and unsigned iOS IPA candidate.
+
+Configure these repository Actions secrets to enable signed release jobs:
+
+- Android: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
+  `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
+- iOS: `IOS_CERTIFICATE_BASE64`, `IOS_CERTIFICATE_PASSWORD`,
+  `IOS_PROVISIONING_PROFILE_BASE64`, `IOS_TEAM_ID`,
+  `IOS_SIGNING_IDENTITY`, `IOS_PROVISIONING_PROFILE_UUID`,
+  `KEYCHAIN_PASSWORD`.
+
+The signing identities must belong to the release owner and match the app's
+bundle/application identifiers and distribution profile. Do not commit these
+files or values to the repository. The workflow cannot create or recover
+private signing credentials.
+
 ## iOS device build / unsigned IPA candidate
 
 Requirements: macOS, Xcode, CMake and an iOS SDK.
