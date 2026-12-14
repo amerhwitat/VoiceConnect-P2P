@@ -8,6 +8,7 @@
 
 #include "model.h"
 #include "discovery.h"
+#include "smart_rnn.h"
 
 namespace vc {
 
@@ -29,6 +30,7 @@ public:
     bool observeSmartEvent(const std::string& event);
     bool resetSmartModel();
     SmartProfile smartProfileSnapshot() const;
+    int predictNextSmartEvent() const;
 
     // accounts
     std::vector<Account> accounts;
@@ -71,6 +73,7 @@ private:
     std::vector<Peer> peer_cache_;
     mutable std::mutex smart_profile_mutex_;
     SmartProfile smart_profile_;
+    SmartRnn smart_rnn_;
     bool writePeerCacheLocked();
     bool writeDiscoveryCacheLocked();
     bool writeJson(const std::string& path, const Json& j);
