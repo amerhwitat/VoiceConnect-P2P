@@ -33,6 +33,7 @@ add_library(voiceconnect_core
     src/core/engine.cpp
     src/core/discovery.cpp
     src/core/ice.cpp
+    src/core/peer_topology.cpp
     src/core/ice_checklist.cpp
     src/core/crypto.cpp
     src/core/secure_channel.cpp
@@ -100,6 +101,10 @@ if(VOICECONNECT_BUILD_TESTS)
     target_include_directories(voiceconnect_smart_rnn_test PRIVATE src/core)
     target_compile_features(voiceconnect_smart_rnn_test PRIVATE cxx_std_17)
     add_test(NAME voiceconnect_smart_rnn COMMAND voiceconnect_smart_rnn_test)
+    add_executable(voiceconnect_peer_topology_test tests/peer_topology_test.cpp src/core/peer_topology.cpp)
+    target_include_directories(voiceconnect_peer_topology_test PRIVATE src/core)
+    target_compile_features(voiceconnect_peer_topology_test PRIVATE cxx_std_17)
+    add_test(NAME voiceconnect_peer_topology COMMAND voiceconnect_peer_topology_test)
 endif()
 
 if(VOICECONNECT_BUILD_APP)
