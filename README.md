@@ -10,6 +10,10 @@ localisation.
 
 ![Desktop UI](docs/screenshots/showcase-en.png)
 
+## Visual identity and GUI icons
+
+The desktop, Electron workspace and mobile launchers share a rounded neon camera-and-peer identity. See [the icon system](docs/BRANDING_AND_ICONS.md) for SVG source assets, UI glyphs and mobile icon generation.
+
 ## What is implemented
 
 - **Desktop application** (C++17, OpenGL, ImGui) matching the approved
