@@ -14,7 +14,7 @@ jobs:
     name: Signed Android APK and AAB
     runs-on: ubuntu-24.04
     env:
-      ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/voiceconnect-release.jks
+      ANDROID_KEYSTORE_PATH: ${{ github.workspace }}/mobile/android/app/voiceconnect-release.jks
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
       VOICECONNECT_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
       VOICECONNECT_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
