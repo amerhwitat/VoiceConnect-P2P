@@ -121,3 +121,11 @@ Do not mark the feature-parity checklist complete until the actual transport pat
 
 ### Validation boundary
 The Electron/WebRTC workflow validates source syntax, tests, packaging, and screenshot capture. Native libdatachannel CI validates dependency/core compilation. Neither is a substitute for remote two-device calls, TURN-only relay tests, physical mobile tests, media-quality measurements, or signing/notarization.
+
+
+### Electron display capture platform details
+
+- The Electron main process now registers `session.defaultSession.setDisplayMediaRequestHandler` and uses `desktopCapturer.getSources` with an explicit native source-selection dialog. The handler is consent-gated and fails closed when the trusted local renderer has not requested screen sharing.
+- Electron's `useSystemPicker` option is enabled where the OS provides it (currently macOS 15+); other platforms use the application source picker/OS capture portal.
+- Electron's documented loopback-audio route is enabled only on Windows and macOS 14.2 or newer. Linux screen capture remains video-only in this implementation; PipeWire/desktop portal behavior may differ by desktop environment.
+- macOS package metadata includes `NSAudioCaptureUsageDescription`. Users still need to grant the relevant OS privacy permission. A returned audio track may be ended when the OS permission is missing, so the UI checks track state and does not claim system audio is active.
