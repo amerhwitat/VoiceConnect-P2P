@@ -2,9 +2,17 @@
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#071522"><title>VoiceConnect P2P</title><link rel="stylesheet" href="/styles.css"></head>
 <body>
-<header class="topbar"><a class="brand" href="/" aria-label="VoiceConnect home"><span class="brand-mark">VC</span><span>VoiceConnect <small>P2P</small></span></a><span class="status"><i id="statusDot"></i><span id="statusText">Offline</span></span></header>
+<header class="topbar"><a class="brand" href="/" aria-label="VoiceConnect home"><span class="brand-mark" aria-hidden="true"></span><span>VoiceConnect <small>P2P</small></span></a><span class="status"><i id="statusDot"></i><span id="statusText">Offline</span></span></header>
 <main>
-<nav class="studio-nav" aria-label="VoiceConnect workspace"><a href="#callWorkspace">Home</a><a href="#contactsWorkspace">Contacts</a><a href="#callWorkspace">Rooms</a><a href="#profileWorkspace">Profile</a><a href="#mediaWorkspace">Devices</a><a href="#chatWorkspace">Chat</a><a href="#networkWorkspace">Settings</a><a href="#aboutWorkspace">About</a></nav>
+<nav class="studio-nav" aria-label="VoiceConnect workspace">
+<a href="#callWorkspace"><svg aria-hidden="true"><use href="/assets/brand/ui-icons.svg#video"/></svg>Home</a>
+<a href="#contactsWorkspace"><svg aria-hidden="true"><use href="/assets/brand/ui-icons.svg#users"/></svg>Contacts</a>
+<a href="#callWorkspace"><svg aria-hidden="true"><use href="/assets/brand/ui-icons.svg#users"/></svg>Rooms</a>
+<a href="#profileWorkspace"><svg aria-hidden="true"><use href="/assets/brand/ui-icons.svg#shield"/></svg>Profile</a>
+<a href="#mediaWorkspace"><svg aria-hidden="true"><use href="/assets/brand/ui-icons.svg#camera"/></svg>Devices</a>
+<a href="#chatWorkspace"><svg aria-hidden="true"><use href="/assets/brand/ui-icons.svg#chat"/></svg>Chat</a>
+<a href="#networkWorkspace"><svg aria-hidden="true"><use href="/assets/brand/ui-icons.svg#settings"/></svg>Settings</a>
+<a href="#aboutWorkspace"><svg aria-hidden="true"><use href="/assets/brand/ui-icons.svg#help"/></svg>About</a></nav>
 <section class="hero"><p class="eyebrow">DIRECT MEDIA · CAMERA · MICROPHONE</p><h1>Talk face to face.<br><em>Peer to peer.</em></h1><p class="intro">Connect directly without paid hosting using private offer/answer exchange, or optionally use shared rooms when you have a signaling server. Media travels peer-to-peer whenever network conditions permit.</p></section>
 <section class="lobby-banner panel"><div><p class="eyebrow">MEETING LOBBY · MULTI-PARTICIPANT</p><h2>Optional hosted/self-hosted room</h2><p class="hint">Meet with up to 8 participants in a shared room. Everyone can publish camera and microphone, share a screen, and use the room chat.</p></div><span class="lobby-live"><i></i> Room lobby</span></section>
 <section class="connect panel" id="directConnectPanel">
