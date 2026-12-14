@@ -1,0 +1,37 @@
+{
+  "schema": "VOICECONNECT-NEURAL-TRAINING-RUNS-1",
+  "repository": "amerhwitat/VoiceConnect-P2P",
+  "updated_utc": "2026-12-14",
+  "runs": [],
+  "model_families": {
+    "RNN": {
+      "status": "not-trained",
+      "notes": "No peer-topology or ICE RNN checkpoint, corpus, or measured training run verified."
+    },
+    "LLM": {
+      "status": "not-trained",
+      "notes": "No bundled LLM weights or fine-tuning run verified."
+    },
+    "deep_learning": {
+      "status": "not-trained",
+      "notes": "WebRTC and Electron client implementations are not trained deep-learning models."
+    },
+    "reinforcement_learning": {
+      "status": "not-trained",
+      "notes": "No reviewed network simulation environment, reward function, training dataset, or validated policy verified."
+    }
+  },
+  "evidence_boundary": "Peer discovery, ICE/STUN/TURN and WebRTC features must be validated as networking functionality; do not describe them as trained AI models.",
+  "audit_date": "2026-12-15",
+  "repository_scan": {
+    "date": "2026-12-15",
+    "model_families": [
+      "RNN",
+      "LLM",
+      "deep_learning",
+      "reinforcement_learning"
+    ],
+    "policy": "Record only runs with reproducible dataset provenance, checkpoint hashes, metrics, and validation. Do not synthesize training evidence.",
+    "status_summary": "No local trained model artifacts or validated training runs found in this repository; all four model families remain untrained locally."
+  }
+}
