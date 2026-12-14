@@ -46,7 +46,7 @@ The APK workflow verifies the launcher package and the native libraries for
 ## Signed release workflow
 
 The repository includes
-[`.github/workflows/signed-mobile-releases.yml`](../.github/workflows/signed-mobile-releases.yml).
+[`.github/workflows/mobile-release.yml`](../.github/workflows/signed-mobile-releases.yml).
 It runs on a version tag or manual dispatch. It checks whether signing secrets
 are present without printing their values. Signed jobs remain skipped when
 credentials are missing; the regular mobile workflow continues to produce a
