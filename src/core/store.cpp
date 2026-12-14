@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdio>
 
 #include "util.h"
 
@@ -50,6 +51,35 @@ bool Store::load(std::string* error) {
         for (const auto& e : ct["contacts"].elements()) contacts.push_back(Contact::fromJson(e));
     } else if (ct.isArray()) {
         for (const auto& e : ct.elements()) contacts.push_back(Contact::fromJson(e));
+    }
+
+    peer_cache_.clear();
+    if (settings.remember_peers) {
+        const Json cached = readJson(peerCachePath());
+        if (cached.has("peers")) {
+            for (const auto& e : cached["peers"].elements()) {
+                Peer p;
+                p.guid = e.getString("guid");
+                p.nickname = e.getString("nickname");
+                p.ip = e.getString("ip");
+                p.voice_port = static_cast<uint16_t>(e.getInt("voice_port"));
+                p.presence_port = static_cast<uint16_t>(e.getInt("presence_port"));
+                p.lobby_id = static_cast<uint32_t>(e.getInt("lobby_id"));
+                p.last_seen_ms = static_cast<uint64_t>(std::max<int64_t>(0, e.getInt("last_seen_ms")));
+                p.online = false;
+                if (!p.guid.empty() && !p.ip.empty() && peer_cache_.size() < 512)
+                    peer_cache_.push_back(std::move(p));
+            }
+        }
+    }
+
+    const Json modelRoot = readJson(smartModelPath());
+    {
+        std::lock_guard<std::mutex> lock(smart_profile_mutex_);
+        smart_profile_.chat_sent = static_cast<uint64_t>(std::max<int64_t>(0, modelRoot.getInt("chat_sent")));
+        smart_profile_.calls_started = static_cast<uint64_t>(std::max<int64_t>(0, modelRoot.getInt("calls_started")));
+        smart_profile_.rooms_hosted = static_cast<uint64_t>(std::max<int64_t>(0, modelRoot.getInt("rooms_hosted")));
+        smart_profile_.updated = modelRoot.getInt("updated");
     }
 
     Json discovery = readJson(discoveryCachePath());
@@ -104,7 +134,103 @@ bool Store::saveContacts() {
     return writeJson(contactsPath(), root);
 }
 
+bool Store::writePeerCacheLocked() {
+    Json root = Json::object();
+    root.set("version", 1);
+    root.set("updated", nowSec());
+    Json peers = Json::array();
+    const size_t start = peer_cache_.size() > 512 ? peer_cache_.size() - 512 : 0;
+    for (size_t i = start; i < peer_cache_.size(); ++i) {
+        const Peer& p = peer_cache_[i];
+        if (p.guid.empty() || p.ip.empty()) continue;
+        Json item = Json::object();
+        item.set("guid", p.guid);
+        item.set("nickname", p.nickname);
+        item.set("ip", p.ip);
+        item.set("voice_port", p.voice_port);
+        item.set("presence_port", p.presence_port);
+        item.set("lobby_id", p.lobby_id);
+        item.set("last_seen_ms", static_cast<int64_t>(p.last_seen_ms));
+        peers.push(item);
+    }
+    root.set("peers", peers);
+    return writeJson(peerCachePath(), root);
+}
 
+bool Store::rememberPeer(const Peer& peer, bool enabled) {
+    if (!enabled || peer.guid.empty() || peer.ip.empty()) return false;
+    std::lock_guard<std::mutex> lock(peer_cache_mutex_);
+    auto it = std::find_if(peer_cache_.begin(), peer_cache_.end(),
+        [&](const Peer& existing) { return existing.guid == peer.guid; });
+    if (it == peer_cache_.end()) {
+        if (peer_cache_.size() >= 512) peer_cache_.erase(peer_cache_.begin());
+        Peer copy = peer;
+        copy.online = false;
+        copy.in_call = false;
+        copy.last_seen_ms = nowMs();
+        peer_cache_.push_back(std::move(copy));
+    } else {
+        const bool unchanged = it->ip == peer.ip && it->voice_port == peer.voice_port &&
+            it->presence_port == peer.presence_port && it->nickname == peer.nickname &&
+            nowMs() - it->last_seen_ms < 30000;
+        if (unchanged) return true;
+        it->ip = peer.ip;
+        it->nickname = peer.nickname;
+        it->voice_port = peer.voice_port;
+        it->presence_port = peer.presence_port;
+        it->lobby_id = peer.lobby_id;
+        it->last_seen_ms = nowMs();
+        it->online = false;
+        it->in_call = false;
+    }
+    return writePeerCacheLocked();
+}
+
+std::vector<Peer> Store::peerCacheSnapshot(bool enabled) const {
+    if (!enabled) return {};
+    std::lock_guard<std::mutex> lock(peer_cache_mutex_);
+    return peer_cache_;
+}
+
+bool Store::clearPeerCache() {
+    std::lock_guard<std::mutex> lock(peer_cache_mutex_);
+    peer_cache_.clear();
+    return writePeerCacheLocked();
+}
+
+bool Store::observeSmartEvent(const std::string& event) {
+    if (!settings.smart_learning_enabled) return false;
+    std::lock_guard<std::mutex> lock(smart_profile_mutex_);
+    if (event == "chat_sent") ++smart_profile_.chat_sent;
+    else if (event == "call_started") ++smart_profile_.calls_started;
+    else if (event == "room_hosted") ++smart_profile_.rooms_hosted;
+    else return false;
+    smart_profile_.updated = nowSec();
+    Json root = Json::object();
+    root.set("version", 1);
+    root.set("updated", smart_profile_.updated);
+    root.set("chat_sent", static_cast<int64_t>(smart_profile_.chat_sent));
+    root.set("calls_started", static_cast<int64_t>(smart_profile_.calls_started));
+    root.set("rooms_hosted", static_cast<int64_t>(smart_profile_.rooms_hosted));
+    return writeJson(smartModelPath(), root);
+}
+
+bool Store::resetSmartModel() {
+    std::lock_guard<std::mutex> lock(smart_profile_mutex_);
+    smart_profile_ = SmartProfile{};
+    Json root = Json::object();
+    root.set("version", 1);
+    root.set("updated", nowSec());
+    root.set("chat_sent", 0);
+    root.set("calls_started", 0);
+    root.set("rooms_hosted", 0);
+    return writeJson(smartModelPath(), root);
+}
+
+SmartProfile Store::smartProfileSnapshot() const {
+    std::lock_guard<std::mutex> lock(smart_profile_mutex_);
+    return smart_profile_;
+}
 
 bool Store::mergePeerDirectory(const std::string& responseJson, std::string* error) {
     std::vector<DiscoveredPeer> incoming;
@@ -349,5 +475,7 @@ std::string Store::contactsPath() const { return joinPath(dir(), "contacts.json"
 std::string Store::settingsPath() const { return joinPath(dir(), "settings.json"); }
 std::string Store::historyPath() const { return joinPath(dir(), "history.json"); }
 std::string Store::discoveryCachePath() const { return joinPath(dir(), "discovery-cache.json"); }
+std::string Store::peerCachePath() const { return joinPath(dir(), "peers.json"); }
+std::string Store::smartModelPath() const { return joinPath(dir(), "model.json"); }
 
 }  // namespace vc
