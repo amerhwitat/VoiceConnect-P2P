@@ -39,7 +39,7 @@ jobs:
         with:
           node-version: 24.22.1
       - if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y rpm libfuse2
+        run: sudo apt-get update && sudo apt-get install -y rpm libfuse2 xvfb
       - name: Install from the committed lockfile when available
         run: |
           node -e "const fs=require('node:fs');const {spawnSync}=require('node:child_process');const cmd=fs.existsSync('package-lock.json')?'ci':'install';console.log('Running npm '+cmd);const r=spawnSync('npm',[cmd],{stdio:'inherit',shell:process.platform==='win32'});process.exit(r.status===null?1:r.status)"
@@ -56,6 +56,12 @@ jobs:
       - run: node generate-icon.mjs
       - run: npm test
       - run: npm run ${{ matrix.script }}
+      - if: runner.os == 'Linux'
+        name: Capture Electron desktop UI screenshot under Xvfb
+        run: |
+          mkdir -p dist
+          xvfb-run -a env VOICECONNECT_SCREENSHOT_PATH="$PWD/dist/voiceconnect-electron.png" VOICECONNECT_EXIT_AFTER_SCREENSHOT=1 npm run desktop
+          test -s dist/voiceconnect-electron.png
       - if: runner.os == 'Windows'
         name: Build Direct3D 11 and OpenGL variants
         run: |
