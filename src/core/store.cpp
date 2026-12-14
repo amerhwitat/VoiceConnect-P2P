@@ -80,6 +80,8 @@ bool Store::load(std::string* error) {
         smart_profile_.calls_started = static_cast<uint64_t>(std::max<int64_t>(0, modelRoot.getInt("calls_started")));
         smart_profile_.rooms_hosted = static_cast<uint64_t>(std::max<int64_t>(0, modelRoot.getInt("rooms_hosted")));
         smart_profile_.updated = modelRoot.getInt("updated");
+        const std::string serializedModel = modelRoot.getString("rnn");
+        if (!serializedModel.empty()) smart_rnn_.deserialize(serializedModel);
     }
 
     Json discovery = readJson(discoveryCachePath());
@@ -201,10 +203,12 @@ bool Store::clearPeerCache() {
 bool Store::observeSmartEvent(const std::string& event) {
     if (!settings.smart_learning_enabled) return false;
     std::lock_guard<std::mutex> lock(smart_profile_mutex_);
-    if (event == "chat_sent") ++smart_profile_.chat_sent;
-    else if (event == "call_started") ++smart_profile_.calls_started;
-    else if (event == "room_hosted") ++smart_profile_.rooms_hosted;
+    int eventId = -1;
+    if (event == "chat_sent") { ++smart_profile_.chat_sent; eventId = 0; }
+    else if (event == "call_started") { ++smart_profile_.calls_started; eventId = 1; }
+    else if (event == "room_hosted") { ++smart_profile_.rooms_hosted; eventId = 2; }
     else return false;
+    smart_rnn_.observe(eventId);
     smart_profile_.updated = nowSec();
     Json root = Json::object();
     root.set("version", 1);
@@ -212,6 +216,7 @@ bool Store::observeSmartEvent(const std::string& event) {
     root.set("chat_sent", static_cast<int64_t>(smart_profile_.chat_sent));
     root.set("calls_started", static_cast<int64_t>(smart_profile_.calls_started));
     root.set("rooms_hosted", static_cast<int64_t>(smart_profile_.rooms_hosted));
+    root.set("rnn", smart_rnn_.serialize());
     return writeJson(smartModelPath(), root);
 }
 
@@ -224,12 +229,19 @@ bool Store::resetSmartModel() {
     root.set("chat_sent", 0);
     root.set("calls_started", 0);
     root.set("rooms_hosted", 0);
+    smart_rnn_ = SmartRnn{};
+    root.set("rnn", smart_rnn_.serialize());
     return writeJson(smartModelPath(), root);
 }
 
 SmartProfile Store::smartProfileSnapshot() const {
     std::lock_guard<std::mutex> lock(smart_profile_mutex_);
     return smart_profile_;
+}
+
+int Store::predictNextSmartEvent() const {
+    std::lock_guard<std::mutex> lock(smart_profile_mutex_);
+    return smart_rnn_.observations() < 2 ? -1 : smart_rnn_.predictNext();
 }
 
 bool Store::mergePeerDirectory(const std::string& responseJson, std::string* error) {
