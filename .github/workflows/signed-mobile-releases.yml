@@ -80,7 +80,7 @@ jobs:
           AAB=mobile/android/app/build/outputs/bundle/release/app-release.aab
           test -s "$APK"
           test -s "$AAB"
-          jarsigner -verify -strict -certs "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
           mkdir -p dist/android
           cp "$APK" "$AAB" dist/android/
           sha256sum dist/android/* > dist/android/SHA256SUMS
