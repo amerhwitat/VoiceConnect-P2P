@@ -6,7 +6,7 @@ Independent browser and desktop voice/video application inspired by the user exp
 
 - Automatic discovery of participants who join the same room.
 - WebRTC mesh audio/video, camera/microphone selection, preview, mute and camera toggle.
-- Audio capture preferences for browser/OS echo cancellation, noise suppression and automatic gain control; camera resolution/FPS requests and local-view video display filters (vivid, soft light, monochrome, sepia, cool/warm, high contrast and soft focus). The video display filters affect only the local renderer; they are not encoded into outgoing media.
+- Audio capture preferences for browser/OS echo cancellation, noise suppression and automatic gain control; camera resolution/FPS requests and local-view video display filters (vivid, soft light, monochrome, sepia, cool/warm, high contrast and soft focus). Video filters affect only the local renderer by default. An explicit opt-in control can process camera frames through a canvas before they are sent to peers; screen-share frames remain unfiltered.
 - Nicknames and avatars, stored locally in the browser profile and announced to room peers.
 - Optional consent-based server-side JSON peer registry at `data/peers.json`, including the signaling host's observed client IP, nickname, avatar, first-seen and last-seen timestamps. File permissions are restricted to the creating user where supported.
 - STUN and configurable TURN/TLS ICE servers, server-issued short-lived TURN REST credentials, relay-only diagnostic mode, ICE restart recovery and selected candidate-pair diagnostics.
