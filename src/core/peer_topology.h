@@ -1,6 +1,7 @@
 // Bounded peer-discovery topology and explicit trust lifecycle.
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <map>
 #include <set>
