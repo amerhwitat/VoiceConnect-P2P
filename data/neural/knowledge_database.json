@@ -1,7 +1,7 @@
 {
   "schema": "CHIMERA-KNOWLEDGE-DATABASE-2",
   "database_id": "chimera-global-knowledge",
-  "generated_at": "2026-12-14T20:30:00+03:00",
+  "generated_at": "2026-12-15",
   "canonical_repository": "amerhwitat/ChimeraIIOS",
   "canonical_path": "data/neural/knowledge_database.json",
   "description": "Versioned, provenance-preserving multi-domain knowledge index. Initial entries are concise source-grounded summaries; future crawler imports must preserve rights, hashes and review state.",
@@ -16,7 +16,11 @@
     "programming-languages",
     "natural-languages",
     "history",
-    "data-quality"
+    "data-quality",
+    "networking",
+    "cybersecurity",
+    "localization",
+    "software-engineering"
   ],
   "sources": [
     {
@@ -159,6 +163,53 @@
         "culture"
       ],
       "license_status": "item-specific rights; verify per item"
+    },
+    {
+      "id": "ietf-ice-rfc8445",
+      "organization": "IETF",
+      "url": "https://www.rfc-editor.org/rfc/rfc8445.html",
+      "topics": [
+        "networking",
+        "NAT-traversal",
+        "STUN",
+        "TURN",
+        "peer-to-peer"
+      ],
+      "license_status": "RFC text is publicly available; preserve attribution"
+    },
+    {
+      "id": "ietf-tls-rfc9846",
+      "organization": "IETF",
+      "url": "https://www.rfc-editor.org/rfc/rfc9846.html",
+      "topics": [
+        "cryptography",
+        "transport-security",
+        "TLS"
+      ],
+      "license_status": "RFC text is publicly available; preserve attribution"
+    },
+    {
+      "id": "unicode-uax9",
+      "organization": "Unicode Consortium",
+      "url": "https://www.unicode.org/reports/tr9/",
+      "topics": [
+        "Unicode",
+        "bidirectional-text",
+        "Arabic",
+        "localization"
+      ],
+      "license_status": "Unicode terms apply; preserve notices"
+    },
+    {
+      "id": "nist-ssdf",
+      "organization": "NIST",
+      "url": "https://csrc.nist.gov/pubs/sp/800/218/final",
+      "topics": [
+        "secure-development",
+        "software-security",
+        "supply-chain"
+      ],
+      "license_status": "NIST publication; preserve attribution"
     }
   ],
   "entries": [
@@ -577,19 +628,139 @@
       ],
       "classification": "research",
       "content_hash": "1e41b5e8d0cfbdc0b864442c93a6c48539844f90d9f90f2fe3863dd28f4f90ad"
+    },
+    {
+      "id": "networking:ice-stun-turn-connectivity",
+      "category": "technology",
+      "title": "ICE connectivity establishment, STUN discovery and TURN relay",
+      "summary": "Interactive Connectivity Establishment coordinates candidate gathering, exchange, connectivity checks and candidate-pair selection to establish UDP communication across NATs. STUN helps discover server-reflexive addresses and perform checks; TURN provides relay candidates when direct paths fail. Signaling is a separate channel, and a successful signaling connection does not prove media connectivity. Implementations should record candidate type, pair state, nomination, selected route, consent freshness and restart behavior; test direct, symmetric-NAT and relay-only cases.",
+      "content": "Interactive Connectivity Establishment coordinates candidate gathering, exchange, connectivity checks and candidate-pair selection to establish UDP communication across NATs. STUN helps discover server-reflexive addresses and perform checks; TURN provides relay candidates when direct paths fail. Signaling is a separate channel, and a successful signaling connection does not prove media connectivity. Implementations should record candidate type, pair state, nomination, selected route, consent freshness and restart behavior; test direct, symmetric-NAT and relay-only cases.",
+      "source_id": "ietf-ice-rfc8445",
+      "source_url": "https://www.rfc-editor.org/rfc/rfc8445.html",
+      "publisher": "IETF",
+      "retrieved_at": "2026-12-15",
+      "language": "en",
+      "license_status": "RFC text is publicly available; preserve attribution",
+      "tags": [
+        "ICE",
+        "STUN",
+        "TURN",
+        "NAT",
+        "WebRTC",
+        "networking"
+      ],
+      "confidence": 0.94,
+      "evidence_type": "curated_standard_summary",
+      "review_status": "seeded-reviewed",
+      "source": "https://www.rfc-editor.org/rfc/rfc8445.html",
+      "subject": [
+        "peer-to-peer",
+        "network-connectivity"
+      ],
+      "classification": "reference"
+    },
+    {
+      "id": "security:tls-13-secure-channel",
+      "category": "computing",
+      "title": "TLS 1.3 authenticated secure channels",
+      "summary": "TLS 1.3 establishes a secure channel using a handshake and record protection. Security properties include peer authentication according to the selected mode, confidentiality and integrity; application protocols must still define identity validation, authorization, certificate policy, session lifecycle and secure error handling. Use current RFC 9846 as the TLS 1.3 specification in this knowledge set; do not equate encryption alone with user identity approval or application-level authorization.",
+      "content": "TLS 1.3 establishes a secure channel using a handshake and record protection. Security properties include peer authentication according to the selected mode, confidentiality and integrity; application protocols must still define identity validation, authorization, certificate policy, session lifecycle and secure error handling. Use current RFC 9846 as the TLS 1.3 specification in this knowledge set; do not equate encryption alone with user identity approval or application-level authorization.",
+      "source_id": "ietf-tls-rfc9846",
+      "source_url": "https://www.rfc-editor.org/rfc/rfc9846.html",
+      "publisher": "IETF",
+      "retrieved_at": "2026-12-15",
+      "language": "en",
+      "license_status": "RFC text is publicly available; preserve attribution",
+      "tags": [
+        "TLS",
+        "cryptography",
+        "authentication",
+        "confidentiality",
+        "integrity"
+      ],
+      "confidence": 0.94,
+      "evidence_type": "curated_standard_summary",
+      "review_status": "seeded-reviewed",
+      "source": "https://www.rfc-editor.org/rfc/rfc9846.html",
+      "subject": [
+        "secure-communication",
+        "cryptography"
+      ],
+      "classification": "reference"
+    },
+    {
+      "id": "localization:unicode-bidirectional-algorithm",
+      "category": "natural-languages",
+      "title": "Unicode bidirectional algorithm and Arabic text layout",
+      "summary": "The Unicode Bidirectional Algorithm determines display ordering for mixed left-to-right and right-to-left text using character directional properties and embedding or isolate controls. Arabic shaping is a separate shaping stage that selects contextual glyph forms within joining runs. Correct Arabic interfaces therefore need logical-order text storage, bidi processing, shaping, font coverage and mixed-script testing; reversing strings manually is not a correct bidi implementation.",
+      "content": "The Unicode Bidirectional Algorithm determines display ordering for mixed left-to-right and right-to-left text using character directional properties and embedding or isolate controls. Arabic shaping is a separate shaping stage that selects contextual glyph forms within joining runs. Correct Arabic interfaces therefore need logical-order text storage, bidi processing, shaping, font coverage and mixed-script testing; reversing strings manually is not a correct bidi implementation.",
+      "source_id": "unicode-uax9",
+      "source_url": "https://www.unicode.org/reports/tr9/",
+      "publisher": "Unicode Consortium",
+      "retrieved_at": "2026-12-15",
+      "language": "en",
+      "license_status": "Unicode terms apply; preserve notices",
+      "tags": [
+        "Unicode",
+        "Arabic",
+        "RTL",
+        "bidi",
+        "text-shaping",
+        "localization"
+      ],
+      "confidence": 0.96,
+      "evidence_type": "curated_standard_summary",
+      "review_status": "seeded-reviewed",
+      "source": "https://www.unicode.org/reports/tr9/",
+      "subject": [
+        "internationalization",
+        "Arabic-interface"
+      ],
+      "classification": "reference"
+    },
+    {
+      "id": "security:secure-software-development-framework",
+      "category": "computing",
+      "title": "Secure software development lifecycle practices",
+      "summary": "NIST SSDF organizes secure software development practices around preparing the organization, protecting software, producing well-secured software and responding to vulnerabilities. Useful engineering controls include protected source and build environments, reviewable changes, dependency and provenance management, reproducible builds, vulnerability handling and release evidence. A checklist or policy document is not proof that a product implements or passes those controls; retain test and audit evidence.",
+      "content": "NIST SSDF organizes secure software development practices around preparing the organization, protecting software, producing well-secured software and responding to vulnerabilities. Useful engineering controls include protected source and build environments, reviewable changes, dependency and provenance management, reproducible builds, vulnerability handling and release evidence. A checklist or policy document is not proof that a product implements or passes those controls; retain test and audit evidence.",
+      "source_id": "nist-ssdf",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/218/final",
+      "publisher": "NIST",
+      "retrieved_at": "2026-12-15",
+      "language": "en",
+      "license_status": "NIST publication; preserve attribution",
+      "tags": [
+        "secure-development",
+        "SDLC",
+        "supply-chain",
+        "reproducible-builds",
+        "vulnerability-management"
+      ],
+      "confidence": 0.93,
+      "evidence_type": "curated_standard_summary",
+      "review_status": "seeded-reviewed",
+      "source": "https://csrc.nist.gov/pubs/sp/800/218/final",
+      "subject": [
+        "software-security",
+        "engineering-process"
+      ],
+      "classification": "reference"
     }
   ],
   "statistics": {
-    "entry_count": 14,
-    "source_count": 12,
-    "seeded_reviewed_count": 14,
+    "entry_count": 18,
+    "source_count": 16,
+    "seeded_reviewed_count": 18,
     "crawler_imported_count": 0,
-    "schema_compatible_entries": 14
+    "schema_compatible_entries": 18
   },
   "training_policy": {
     "retrieval_database_is_not_model_weights": true,
     "train_only_reviewed_records": true,
     "remote_code_execution": false,
-    "human_review_for_high_impact_claims": true
+    "human_review_for_high_impact_claims": true,
+    "assistant_generated_content_policy": "Only source-grounded summaries are promoted to reviewed records; model-generated prose is not used as factual ground truth without source verification.",
+    "high_impact_claims_require_human_review": true
   }
 }
