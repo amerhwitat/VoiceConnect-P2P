@@ -1,4 +1,5 @@
-const { app, BrowserWindow, dialog, session, ipcMain } = require("electron");
+const { app, BrowserWindow, dialog, session, ipcMain, desktopCapturer } = require("electron");
+const os = require("node:os");
 const path = require("node:path");
 const fs = require("node:fs");
 const { pathToFileURL } = require("node:url");
@@ -246,6 +247,61 @@ async function startDesktop() {
       const screenAllowed = permission === "display-capture" && granted.has("screen");
       callback(trusted && (mediaAllowed || screenAllowed));
     });
+
+    // Chromium's getDisplayMedia API needs an Electron main-process handler.
+    // Use the OS picker when Electron exposes it (macOS 15+); otherwise show
+    // a native, explicit source-selection dialog. Never auto-select a source.
+    const supportsSystemAudioLoopback = () => {
+      if (process.platform === "win32") return true;
+      if (process.platform !== "darwin") return false;
+      const [major = 0, minor = 0] = os.release().split(".").map(Number);
+      return major > 23 || (major === 23 && minor >= 2); // macOS 14.2+
+    };
+    session.defaultSession.setDisplayMediaRequestHandler(async (request, callback) => {
+      try {
+        const frame = request.frame;
+        const trusted = Boolean(mainWindow && frame && frame === mainWindow.webContents.mainFrame &&
+          new URL(frame.url).origin === trustedOrigin());
+        const granted = mediaConsents.get(mainWindow?.webContents?.id) || new Set();
+        if (!trusted || !granted.has("screen")) {
+          callback(null);
+          return;
+        }
+        const sources = await desktopCapturer.getSources({
+          types: ["screen", "window"],
+          thumbnailSize: { width: 0, height: 0 },
+          fetchWindowIcons: true
+        });
+        if (!sources.length) {
+          callback(null);
+          return;
+        }
+        const choices = sources.slice(0, 7);
+        const buttons = choices.map(source => String(source.name || "Untitled source").slice(0, 64));
+        buttons.push("Cancel");
+        const selection = await dialog.showMessageBox(mainWindow, {
+          type: "question",
+          title: "Share your screen or a window",
+          message: "Choose exactly which display or application window to share.",
+          detail: "VoiceConnect will not choose a source automatically. You can stop sharing at any time.",
+          buttons,
+          defaultId: buttons.length - 1,
+          cancelId: buttons.length - 1,
+          noLink: true
+        });
+        const source = choices[selection.response];
+        if (!source) {
+          callback(null);
+          return;
+        }
+        const streams = { video: source };
+        if (request.audioRequested && supportsSystemAudioLoopback()) streams.audio = "loopback";
+        callback(streams);
+      } catch (error) {
+        log("Display capture request was denied or could not open a source picker", error);
+        callback(null);
+      }
+    }, { useSystemPicker: true });
 
     const dataDir = path.join(app.getPath("userData"), "data");
     fs.mkdirSync(dataDir, { recursive: true });
