@@ -96,3 +96,28 @@ These additions are foundations with unit-test coverage; they do not upgrade the
 - Android Keystore/iOS Keychain/OS vault persistence, ratchets, replay protection, group encryption, push/background calling, video/screen share and physical-device acceptance remain outstanding.
 
 Do not mark the feature-parity checklist complete until the actual transport paths, secure storage, deployed relay and external two-peer tests pass.
+
+
+## 2026-12-14 media implementation update
+
+### Electron/browser client
+- Restored the previous Electron/WebRTC application as a separately buildable client under `clients/electron-webrtc/`; it is not the native C++ transport.
+- Camera and microphone capture include independent consent prompts, device selection, mute/camera toggles, requested capture resolution/FPS, and browser/OS echo-cancellation, noise-suppression and automatic-gain preferences.
+- Screen sharing uses the browser/OS source picker. If the capture provider supplies system audio, the client adds it as a separate audio track; unsupported or unselected system audio is not fabricated.
+- Local video preview effects are separate from the outgoing camera pipeline. An explicit opt-in canvas path can process camera frames before transmission; screen-share video remains a distinct source.
+- Optional Web Audio presets are provided for voice clarity, warm voice, telephone-band and broadcast compression. These are DSP presets, not certified noise-removal or studio-quality effects.
+- Remote media tracks are aggregated so camera, screen and system-audio tracks do not overwrite one another in the peer preview.
+
+### Window management
+- Native GLFW desktop shell has explicit minimize, maximize and restore controls in its custom title bar.
+- Electron desktop windows use platform-native window decorations and OS window controls.
+- Android and iOS use their platform-managed lifecycle, app switcher and supported split-screen/windowing behavior; desktop maximize/minimize semantics are not portable mobile controls.
+
+### Open-source integration and licensing
+- `libdatachannel` is pinned as an optional MPL-2.0 native WebRTC/DTLS-SRTP build foundation. It is not yet connected to the native C++ call lifecycle.
+- FFmpeg/libavfilter is a researched future option for native media processing; it is not currently linked or vendored. Any future build must explicitly select a license-compatible LGPL-only configuration or document GPL obligations for enabled components.
+- OBS Studio is used only as a feature/reference project for capture and filter architecture; no OBS source or GPL-2.0 code is copied into VoiceConnect.
+- Preserve upstream notices and audit dependency licenses before distributing artifacts. The Electron legacy subtree has no separate project license, so redistribution rights must be resolved before publication.
+
+### Validation boundary
+The Electron/WebRTC workflow validates source syntax, tests, packaging, and screenshot capture. Native libdatachannel CI validates dependency/core compilation. Neither is a substitute for remote two-device calls, TURN-only relay tests, physical mobile tests, media-quality measurements, or signing/notarization.
