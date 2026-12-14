@@ -14,7 +14,8 @@ not WebViews and not the desktop GLFW UI.
 - Internet-discovered peers are explicitly shown as **Pending approval**;
   directory discovery does not authenticate or approve an identity.
 - Dark high-contrast interface carried forward from the earlier mobile UI.
-- Android launcher artwork, private app data storage and foreground multicast
+- Rounded neon VoiceConnect camera/network launcher artwork shared with the desktop brand; iOS AppIcon asset catalog is generated at build time from the same scalable SVG source.
+- Private app data storage and foreground multicast
   lock management while the app is active.
 
 The directory clients require an HTTPS endpoint and a bearer token entered at
