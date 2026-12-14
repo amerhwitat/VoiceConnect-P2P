@@ -23,7 +23,7 @@ let slots: [(String, Int, String, String)] = [
 var images: [[String: Any]] = []
 for (idiom, points, scale, pixels) in slots {
     let name = "AppIcon-\(pixels).png"
-    let size = NSSize(width: Int(pixels)!, height: Int(pixels)!)
+    let size = NSSize(width: Int(pixels.rounded()), height: Int(pixels.rounded()))
     let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: size.width, pixelsHigh: size.height, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
     NSGraphicsContext.saveGraphicsState()
     NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
