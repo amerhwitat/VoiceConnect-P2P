@@ -128,3 +128,10 @@ test("system audio is requested only when supported by the desktop host", () => 
   assert.ok(main.includes("macOS 14.2+"));
   assert.ok(main.includes('streams.audio = "loopback"'));
 });
+
+test("direct screen-audio renegotiation waits for a stable signaling state", () => {
+  const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
+  assert.ok(app.includes("directRenegotiationPending"));
+  assert.ok(app.includes('addEventListener("signalingstatechange", retry)'));
+  assert.ok(app.includes('removeEventListener("signalingstatechange", retry)'));
+});
