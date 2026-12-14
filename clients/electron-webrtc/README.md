@@ -387,4 +387,4 @@ See [REFERENCE_IMAGE_ACCEPTANCE.md](REFERENCE_IMAGE_ACCEPTANCE.md) for the suppl
 
 ### Desktop capture notes
 
-The Electron client uses an explicit native screen/window picker backed by Electron's desktopCapturer API. System-audio loopback is requested only on Windows and macOS 14.2+; Linux screen capture is video-only in this build. macOS requires the system audio recording permission and the package includes the corresponding usage description. The application never auto-selects a screen/window source.
+The Electron client uses an explicit native screen/window picker backed by Electron's desktopCapturer API. Electron's explicit loopback-audio option is requested only on Windows. The macOS 15+ native system picker may expose audio, but the app only reports system audio when the OS returns a live track. Linux screen capture is video-only in this build. The package includes macOS's system-audio usage description for native-picker support. The application never auto-selects a screen/window source.
