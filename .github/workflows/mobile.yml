@@ -69,6 +69,7 @@ jobs:
           ditto "$APP" Payload/voiceconnect_ios.app
           /usr/bin/zip -qry VoiceConnect-P2P-iOS-unsigned.ipa Payload
           test -s VoiceConnect-P2P-iOS-unsigned.ipa
+          shasum -a 256 VoiceConnect-P2P-iOS-unsigned.ipa > VoiceConnect-P2P-iOS-unsigned.ipa.sha256
       - uses: actions/upload-artifact@v4
         with:
           name: voiceconnect-ios-unsigned-ipa-candidate
