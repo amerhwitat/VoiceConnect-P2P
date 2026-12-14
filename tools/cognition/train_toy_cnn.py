@@ -101,7 +101,7 @@ def save_model(path,seed=19,epochs=30,per_class=90):
     encoded=json.dumps(payload,sort_keys=True,separators=(",",":")).encode()
     payload["checkpoint_sha256"]=hashlib.sha256(encoded).hexdigest()
     Path(path).parent.mkdir(parents=True,exist_ok=True)
-    Path(path).write_text(json.dumps(payload,indent=2)+"\\n",encoding="utf-8")
+    Path(path).write_text(json.dumps(payload,indent=2)+"\n",encoding="utf-8")
     return payload
 
 def main():
