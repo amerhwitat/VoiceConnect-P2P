@@ -2,7 +2,7 @@ name: native-mobile-builds
 
 on:
   push:
-    branches: [main, "integration/native-cpp-unified-20261212", "feat/native-discovery-cache-client-20261212", "feat/mobile-apk-ipa-rebuild-20261213"]
+    branches: [main, "integration/native-cpp-unified-20261212", "feat/native-discovery-cache-client-20261212", "feat/mobile-apk-ipa-rebuild-20261213", "integration/voiceconnect-past-work-consolidation-20261214"]
   pull_request:
   workflow_dispatch:
 
@@ -45,6 +45,8 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
+      - name: Generate shared iOS app icon catalog
+        run: swift mobile/ios/generate_app_icons.swift mobile/ios/Assets.xcassets/AppIcon.appiconset
       - name: Configure iOS device build
         run: |
           cmake -S . -B build-ios -G Xcode             -DCMAKE_SYSTEM_NAME=iOS             -DCMAKE_OSX_SYSROOT=iphoneos             -DCMAKE_OSX_ARCHITECTURES=arm64             -DVOICECONNECT_BUILD_APP=OFF             -DVOICECONNECT_BUILD_TESTS=OFF             -DVOICECONNECT_BUILD_IOS_APP=ON             -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=NO
