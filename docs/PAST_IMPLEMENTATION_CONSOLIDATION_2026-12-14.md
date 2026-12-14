@@ -39,3 +39,9 @@ Passing unit tests or packaging does not prove real external connectivity. Produ
 - signed Android/iOS releases and publisher-signed/notarized desktop packages where required.
 
 No production TURN endpoint, production secrets, signing keys, Apple provisioning profile, Windows publisher certificate, macOS Developer ID identity or physical-device acceptance evidence was created by this consolidation.
+
+## Imported-client security notes
+
+The older browser client's `chat-crypto.js` derives AES-GCM keys from a user-supplied passphrase using PBKDF2 and a fixed application salt. It does not implement an authenticated per-peer key exchange, peer-bound key confirmation, forward secrecy, replay protection or key rotation. Treat it as an experimental shared-passphrase feature, not the native `SecureChannel` and not a claim of end-to-end authenticated messaging. The Ed25519 signed peer-record helper is a separate module and is not yet wired into every browser signaling or media handshake.
+
+The prior source subtree did not contain its own license file, and its README asks maintainers to add a project license before redistribution. The import notes preserve this limitation. Confirm the rights-holder's intended license before distributing the Electron subproject or its installers.
