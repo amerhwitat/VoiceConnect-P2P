@@ -77,7 +77,8 @@
       "category": "public.app-category.social-networking",
       "extendInfo": {
         "NSCameraUsageDescription": "VoiceConnect accesses the camera only when you choose to enable video.",
-        "NSMicrophoneUsageDescription": "VoiceConnect accesses the microphone only when you choose to enable audio."
+        "NSMicrophoneUsageDescription": "VoiceConnect accesses the microphone only when you choose to enable audio.",
+        "NSAudioCaptureUsageDescription": "VoiceConnect captures system audio only when you explicitly choose to include it in a screen share."
       },
       "protocols": [
         {
