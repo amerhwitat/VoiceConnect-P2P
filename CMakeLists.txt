@@ -28,6 +28,31 @@ if(VOICECONNECT_USE_LIBJUICE)
     FetchContent_MakeAvailable(libjuice)
 endif()
 
+# Optional full WebRTC peer-connection/media stack. The current application
+# call lifecycle still uses the legacy VCHM UDP voice path; enabling this
+# dependency builds the reviewed native foundation but does not silently
+# switch live calls until signaling and media lifecycle acceptance is complete.
+option(VOICECONNECT_USE_LIBDATACHANNEL "Build libdatachannel DTLS-SRTP media transport foundation" OFF)
+if(VOICECONNECT_USE_LIBDATACHANNEL)
+    if(CMAKE_VERSION VERSION_LESS 3.21)
+        message(FATAL_ERROR "VOICECONNECT_USE_LIBDATACHANNEL requires CMake 3.21 or newer for media dependencies")
+    endif()
+    include(FetchContent)
+    set(BUILD_SHARED_LIBS OFF CACHE BOOL "Build static dependencies" FORCE)
+    set(NO_EXAMPLES ON CACHE BOOL "Disable libdatachannel examples" FORCE)
+    set(NO_TESTS ON CACHE BOOL "Disable dependency-owned test binaries" FORCE)
+    set(NO_WEBSOCKET ON CACHE BOOL "Use the existing authenticated rendezvous client" FORCE)
+    set(NO_MEDIA OFF CACHE BOOL "Enable DTLS-SRTP media transport" FORCE)
+    set(USE_NICE OFF CACHE BOOL "Use the libjuice ICE backend" FORCE)
+    set(WARNINGS_AS_ERRORS OFF CACHE BOOL "Do not promote dependency warnings" FORCE)
+    FetchContent_Declare(libdatachannel
+        GIT_REPOSITORY https://github.com/paullouisageneau/libdatachannel.git
+        GIT_TAG v0.24.6
+        GIT_SHALLOW TRUE
+        GIT_SUBMODULES_RECURSE TRUE)
+    FetchContent_MakeAvailable(libdatachannel)
+endif()
+
 add_library(voiceconnect_core
     src/core/audio.cpp
     src/core/engine.cpp
@@ -59,6 +84,10 @@ if(VOICECONNECT_USE_LIBJUICE)
     target_sources(voiceconnect_core PRIVATE src/core/ice_transport.cpp)
     target_link_libraries(voiceconnect_core PUBLIC LibJuice::LibJuiceStatic)
     target_compile_definitions(voiceconnect_core PUBLIC VOICECONNECT_HAS_LIBJUICE=1)
+endif()
+if(VOICECONNECT_USE_LIBDATACHANNEL)
+    target_link_libraries(voiceconnect_core PUBLIC LibDataChannel::LibDataChannelStatic)
+    target_compile_definitions(voiceconnect_core PUBLIC VOICECONNECT_HAS_LIBDATACHANNEL=1)
 endif()
 set_target_properties(voiceconnect_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
