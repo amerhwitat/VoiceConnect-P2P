@@ -16,7 +16,10 @@ find_package(Threads REQUIRED)
 # Portable ICE + TURN client. libjuice is pinned for reproducible builds;
 # coturn remains the separately operated production relay service.
 option(VOICECONNECT_USE_LIBJUICE "Build the libjuice ICE/STUN/TURN transport" ON)
-if(VOICECONNECT_USE_LIBJUICE)
+# When libdatachannel is enabled it builds its own pinned libjuice submodule.
+# Reuse that target for the existing ICE adapter instead of adding a second
+# copy of libjuice with duplicate CMake target names.
+if(VOICECONNECT_USE_LIBJUICE AND NOT VOICECONNECT_USE_LIBDATACHANNEL)
     include(FetchContent)
     set(BUILD_SHARED_LIBS OFF CACHE BOOL "Build static dependencies" FORCE)
     set(NO_TESTS ON CACHE BOOL "Do not build dependency-owned test binaries" FORCE)
