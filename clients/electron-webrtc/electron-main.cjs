@@ -208,6 +208,19 @@ async function createWindow(url) {
   await mainWindow.loadURL(url);
   await windowReady;
   log(`Desktop window loaded and visible: ${url}`);
+  if (process.env.VOICECONNECT_SCREENSHOT_PATH) {
+    try {
+      const screenshotPath = path.resolve(process.env.VOICECONNECT_SCREENSHOT_PATH);
+      fs.mkdirSync(path.dirname(screenshotPath), { recursive: true });
+      const screenshot = await mainWindow.webContents.capturePage();
+      fs.writeFileSync(screenshotPath, screenshot.toPNG());
+      log(`Desktop UI screenshot saved: ${screenshotPath}`);
+      if (process.env.VOICECONNECT_EXIT_AFTER_SCREENSHOT === "1") app.quit();
+    } catch (error) {
+      log("Desktop UI screenshot capture failed", error);
+      if (process.env.VOICECONNECT_EXIT_AFTER_SCREENSHOT === "1") app.exit(1);
+    }
+  }
 }
 
 async function startDesktop() {
