@@ -128,7 +128,7 @@ def main():
         corpus=select_training_sequences(corpus,a.max_sequences)
         chars=sorted(set("".join(corpus)+" \n"))
         model=CharRNN(chars,a.hidden,a.seed);loss=model.train(corpus,a.epochs)
-        model.save(a.output,{"sources":[str(x) for x in a.source],"training_sequences":len(corpus),"available_training_sequences":available_sequences,"max_sequences":a.max_sequences,"epochs":len(loss),"final_mean_nll":loss[-1],"seed":a.seed})
+        model.save(a.output,{"sources":[str(x) for x in a.source],"training_sequences":len(corpus),"available_training_sequences":available_sequences,"max_sequences":a.max_sequences,"epochs":len(loss),"initial_mean_nll":loss[0],"final_mean_nll":loss[-1],"seed":a.seed})
         print(json.dumps({"status":"trained","model_type":"trained-character-level-vanilla-RNN","training_sequences":len(corpus),"available_training_sequences":available_sequences,"vocabulary":len(chars),"hidden_size":a.hidden,"loss_first":loss[0],"loss_last":loss[-1],"model":str(a.output)}))
     else:
         model=CharRNN.load(a.model);print(json.dumps({"score":model.score(a.text),"model_type":"trained-character-level-vanilla-RNN"}))
