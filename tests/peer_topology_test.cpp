@@ -33,6 +33,10 @@ int main() {
     if (!vc::isSupportedDiscoveryEndpoint("udp://192.0.2.10:43100")) return 12;
     if (vc::isSupportedDiscoveryEndpoint("http://public.example.net/api")) return 13;
     if (!vc::isSupportedDiscoveryEndpoint("http://127.0.0.1:8080")) return 14;
+    if (!vc::isSupportedDiscoveryEndpoint("http://172.16.1.2:8080")) return 15;
+    if (vc::isSupportedDiscoveryEndpoint("http://localhost.evil:8080")) return 16;
+    if (vc::isSupportedDiscoveryEndpoint("http://10.evil.example:8080")) return 17;
+    if (vc::isSupportedDiscoveryEndpoint("http://172.16x.1.2:8080")) return 18;
 
     vc::PeerTopology expiry;
     o.peer_id = "pending-peer";
