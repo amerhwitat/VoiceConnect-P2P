@@ -97,3 +97,15 @@ test("Arabic and English chat content uses automatic text direction", () => {
   assert.ok(app.includes('body.dir="auto"'));
   assert.ok(app.includes('who.dir="auto"'));
 });
+test("media workspace exposes capture quality, audio enhancements and honest local display filters", () => {
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
+  for (const id of ["videoResolution", "videoFrameRate", "videoEffect", "echoCancellation", "noiseSuppression", "autoGainControl"]) {
+    assert.ok(html.includes(`id="${id}"`), `missing media control: ${id}`);
+  }
+  assert.ok(app.includes("echoCancellation:$(\"echoCancellation\")?.checked!==false"));
+  assert.ok(app.includes("noiseSuppression:$(\"noiseSuppression\")?.checked!==false"));
+  assert.ok(app.includes("autoGainControl:$(\"autoGainControl\")?.checked!==false"));
+  assert.ok(app.includes("applyDisplayVideoEffect"));
+  assert.ok(html.includes("they are not encoded into outgoing video"));
+});
