@@ -383,3 +383,8 @@ The committed lockfile was refreshed by CI without forcing a major Electron Buil
 
 
 See [REFERENCE_IMAGE_ACCEPTANCE.md](REFERENCE_IMAGE_ACCEPTANCE.md) for the supplied UI reference mapping and feature-by-feature implementation/release status.
+
+
+### Desktop capture notes
+
+The Electron client uses an explicit native screen/window picker backed by Electron's desktopCapturer API. System-audio loopback is requested only on Windows and macOS 14.2+; Linux screen capture is video-only in this build. macOS requires the system audio recording permission and the package includes the corresponding usage description. The application never auto-selects a screen/window source.
