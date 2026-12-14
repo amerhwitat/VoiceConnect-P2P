@@ -24,7 +24,7 @@ test("outgoing filter pipeline captures a processed canvas track", () => {
 test("camera filter track is used by direct and room peer senders", () => {
   assert.ok(app.includes("activeCameraTrack()"));
   assert.ok(app.includes("await sender.replaceTrack(nextTrack)"));
-  assert.ok(app.includes("pc.addTrack(videoTrack,localStream)"));
+  assert.ok(app.includes("pc.addTrack(outboundVideoTrack, screenStream || localStream)"));
 });
 
 test("screen sharing remains a separate, user-selected capture path", () => {
