@@ -6,6 +6,7 @@ Independent browser and desktop voice/video application inspired by the user exp
 
 - Automatic discovery of participants who join the same room.
 - WebRTC mesh audio/video, camera/microphone selection, preview, mute and camera toggle.
+- Audio capture preferences for browser/OS echo cancellation, noise suppression and automatic gain control; camera resolution/FPS requests and local-view video display filters (vivid, soft light, monochrome, sepia, cool/warm, high contrast and soft focus). The video display filters affect only the local renderer; they are not encoded into outgoing media.
 - Nicknames and avatars, stored locally in the browser profile and announced to room peers.
 - Optional consent-based server-side JSON peer registry at `data/peers.json`, including the signaling host's observed client IP, nickname, avatar, first-seen and last-seen timestamps. File permissions are restricted to the creating user where supported.
 - STUN and configurable TURN/TLS ICE servers, server-issued short-lived TURN REST credentials, relay-only diagnostic mode, ICE restart recovery and selected candidate-pair diagnostics.
@@ -104,7 +105,7 @@ To publish a versioned GitHub Release, push a tag named `voiceconnect-vX.Y.Z` (f
 
 The lobby is room-based and supports up to eight concurrent participants in a peer-to-peer mesh. Participants joining the same room are automatically introduced to one another. Each participant may enable their camera and microphone, mute audio, disable video, and send UTF-8 chat messages to the room. Use a room name known to the invitees; production deployments should add authenticated invitations and room access controls.
 
-The **Share screen** control uses the browser/Electron screen-capture permission prompt. A participant can share a display/window/tab, and the selected video track is renegotiated to each connected peer. Selecting **Stop sharing** or ending the operating-system share prompt restores the camera track when the camera is active. Screen audio capture is not included in this iteration. Screen capture requires a secure context (HTTPS or localhost) and explicit user permission.
+The **Share screen** control uses the browser/Electron screen-capture permission prompt. A participant can share a display/window/tab, and the selected video track is renegotiated to each connected peer. Selecting **Stop sharing** or ending the operating-system share prompt restores the camera track when the camera is active. Optional system-audio capture is requested where the browser/Electron host and operating system support it; availability varies by source and OS and is never guaranteed. Screen capture requires a secure context (HTTPS or localhost) and explicit user permission.
 
 This is a full-mesh design: each participant sends media to each other participant. Bandwidth and CPU use grow with room size; eight is a conservative demo cap, not an SFU-scale architecture. For larger meetings, deploy an SFU such as mediasoup, LiveKit or Janus, with authenticated signaling and TURN.
 
