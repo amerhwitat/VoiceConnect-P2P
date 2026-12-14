@@ -33,5 +33,13 @@
     ],
     "policy": "Record only runs with reproducible dataset provenance, checkpoint hashes, metrics, and validation. Do not synthesize training evidence.",
     "status_summary": "No local trained model artifacts or validated training runs found in this repository; all four model families remain untrained locally."
+  },
+  "shared_curated_dataset": {
+    "path": "data/neural/shared_curated_knowledge.json",
+    "dataset_id": "amerhwitat-cross-app-reference-knowledge-2026-12",
+    "records": 4,
+    "sources": 4,
+    "status": "added-as-reviewed-training-candidates-not-trained",
+    "note": "No new local checkpoint or training run is claimed. Training requires a repository-owned trainer, reproducible run, checkpoint, metrics and validation."
   }
 }
