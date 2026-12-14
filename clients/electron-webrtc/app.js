@@ -51,7 +51,7 @@ function stopOutgoingFilterPipeline() {
 async function rebuildOutgoingVideoTrack() {
   const sourceTrack = localStream?.getVideoTracks()[0] || null;
   const oldStream = outgoingVideoStream;
-  const oldTrack = outgoingVideoTrack;
+  const oldFrame = outgoingFilterFrame;
   let nextTrack = sourceTrack;
   let nextStream = null, nextCanvas = null, nextContext = null, nextFrame = 0;
   if (sourceTrack && $("applyVideoFilterToOutgoing")?.checked) {
