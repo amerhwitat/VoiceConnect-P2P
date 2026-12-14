@@ -549,12 +549,12 @@ void drawChat(ImDrawList* dl, Layout& L, Engine& engine, AppUi& ui, ImVec2 a, Im
     }
     bx -= 40.0f;
     if (iconButton("##video", V(bx, a.y + 17.0f), 34, 30, "▶", false)) {
-        ui.toast = "Video capture is not part of this build (voice only)";
+        ui.toast = "Native video is pending; use the Electron/WebRTC client for camera calls.";
         ui.toast_until = ImGui::GetTime() + 3.5;
     }
     bx -= 40.0f;
     if (iconButton("##screen", V(bx, a.y + 17.0f), 34, 30, "▣", false)) {
-        ui.toast = "Screen sharing is not part of this build (voice only)";
+        ui.toast = "Native screen sharing is pending; use the Electron/WebRTC client.";
         ui.toast_until = ImGui::GetTime() + 3.5;
     }
 
