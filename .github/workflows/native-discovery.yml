@@ -1,7 +1,7 @@
 name: Native discovery core
 on:
   push:
-    branches: ["feat/native-discovery-cache-client-20261212"]
+    branches: [main, "integration/voiceconnect-past-work-consolidation-20261214"]
     paths:
       - "src/core/**"
       - "tests/core_test.cpp"
