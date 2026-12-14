@@ -23,6 +23,21 @@
       "id": "nist-ssdf",
       "publisher": "NIST",
       "url": "https://csrc.nist.gov/pubs/sp/800/218/final"
+    },
+    {
+      "id": "ietf-rfc8827",
+      "publisher": "IETF",
+      "url": "https://www.rfc-editor.org/rfc/rfc8827.html"
+    },
+    {
+      "id": "ietf-rfc8835",
+      "publisher": "IETF",
+      "url": "https://www.rfc-editor.org/rfc/rfc8835.html"
+    },
+    {
+      "id": "ietf-rfc8656",
+      "publisher": "IETF",
+      "url": "https://www.rfc-editor.org/rfc/rfc8656.html"
     }
   ],
   "records": [
@@ -53,13 +68,34 @@
       "summary": "NIST SSDF groups secure development practices around preparing the organization, protecting software, producing well-secured software and responding to vulnerabilities. Controls include protected build environments, reviewable changes, dependency provenance, reproducible builds and vulnerability handling. A policy checklist is not evidence of implementation; retain test and audit evidence.",
       "source_id": "nist-ssdf",
       "review_status": "curated-source-summary"
+    },
+    {
+      "id": "webrtc:secure-media-and-data-channels",
+      "topic": "webrtc-security",
+      "summary": "WebRTC media protection uses DTLS-SRTP for keying and SRTP/SRTCP for media; data channels use DTLS-protected SCTP. Plain RTP/RTCP and unencrypted data channels are not acceptable substitutes. Peer authentication and user authorization remain separate application concerns, and the client should expose meaningful security characteristics to users.",
+      "source_id": "ietf-rfc8827",
+      "review_status": "curated-source-summary"
+    },
+    {
+      "id": "webrtc:transport-and-congestion-control",
+      "topic": "webrtc-transport",
+      "summary": "WebRTC transport combines ICE for connectivity, secure RTP for media, and SCTP over DTLS over ICE for data channels. Media transport also needs congestion control and retransmission behavior appropriate to the negotiated profile. Test direct, restricted-NAT and relay-only paths, packet loss, bandwidth changes and reconnection independently.",
+      "source_id": "ietf-rfc8835",
+      "review_status": "curated-source-summary"
+    },
+    {
+      "id": "networking:turn-relay-allocation",
+      "topic": "networking",
+      "summary": "TURN provides relayed transport addresses when direct peer connectivity is unavailable. A client must obtain and refresh allocations, permissions and channel bindings as required, handle expiry and errors, and verify the selected relay path in relay-only tests. Successful signaling or a gathered relay candidate alone does not prove end-to-end media delivery.",
+      "source_id": "ietf-rfc8656",
+      "review_status": "curated-source-summary"
     }
   ],
   "training_policy": {
     "no_personal_data": true,
     "no_unreviewed_crawler_text": true,
     "source_attribution_required": true,
-    "training_status": "not-trained-by-this-file",
+    "training_status": "curated-corpus-awaiting-local-training",
     "model_outputs_advisory_only": true,
     "no_privileged_execution_authority": true
   }
