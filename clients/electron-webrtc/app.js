@@ -395,7 +395,7 @@ async function createPeer(id, initiator, data = {}) {
   if(outboundVideoTrack) pc.addTrack(outboundVideoTrack, screenStream || localStream);
   const microphoneTrack = activeMicrophoneTrack();
   if(microphoneTrack) pc.addTrack(microphoneTrack, localStream);
-  if(screenStream) for(const track of screenStream.getAudioTracks()) pc.addTrack(track, screenStream);
+  if(screenStream) for(const track of screenStream.getAudioTracks().filter(track=>track.readyState==="live")) pc.addTrack(track, screenStream);
   record.remoteStream = new MediaStream();
   pc.ontrack=(event)=>{ if(event.track && !record.remoteStream.getTracks().some(track=>track.id===event.track.id)) record.remoteStream.addTrack(event.track); record.video.srcObject=record.remoteStream; };
   pc.onicecandidate=(event)=>{if(event.candidate)signal(id,{candidate:event.candidate});};
@@ -707,7 +707,7 @@ async function makeDirectPeer(initiator){
   const videoTransceiver=pc.addTransceiver("video",{direction:"sendrecv"});
   await videoTransceiver.sender.replaceTrack(screenStream?.getVideoTracks()[0] || activeCameraTrack());
   if(activeMicrophoneTrack())pc.addTrack(activeMicrophoneTrack(),localStream);
-  if(screenStream)for(const track of screenStream.getAudioTracks())pc.addTrack(track,screenStream);
+  if(screenStream)for(const track of screenStream.getAudioTracks().filter(track=>track.readyState==="live"))pc.addTrack(track,screenStream);
   return pc;
 }
 function watchDirectIceUpdates(pc){
@@ -887,19 +887,20 @@ async function startScreenShare() {
     throw error;
   }
   const track = screenStream.getVideoTracks()[0];
+  if(!track) { screenStream.getTracks().forEach(item=>item.stop()); screenStream=null; throw new Error("The selected source did not provide a video track."); }
   $("localScreenPreview").srcObject = screenStream;
   $("localScreenPreview").hidden = false;
-  if(directPeerConnection){const videoTransceiver=directPeerConnection.getTransceivers().find(t=>t.receiver.track.kind==="video");if(videoTransceiver)await videoTransceiver.sender.replaceTrack(track);else directPeerConnection.addTrack(track,screenStream);for(const audioTrack of screenStream.getAudioTracks())directPeerConnection.addTrack(audioTrack,screenStream);if(screenStream.getAudioTracks().length)await renegotiateDirectPeer();}
+  if(directPeerConnection){const videoTransceiver=directPeerConnection.getTransceivers().find(t=>t.receiver.track.kind==="video");if(videoTransceiver)await videoTransceiver.sender.replaceTrack(track);else directPeerConnection.addTrack(track,screenStream);for(const audioTrack of screenStream.getAudioTracks().filter(track=>track.readyState==="live"))directPeerConnection.addTrack(audioTrack,screenStream);if(screenStream.getAudioTracks().length)await renegotiateDirectPeer();}
   for (const [id, item] of peerConnections) {
     const sender = item.pc.getSenders().find(s => s.track?.kind === "video");
     if (sender) await sender.replaceTrack(track);
     else item.pc.addTrack(track, screenStream);
-    for(const audioTrack of screenStream.getAudioTracks()) item.pc.addTrack(audioTrack,screenStream);
+    for(const audioTrack of screenStream.getAudioTracks().filter(track=>track.readyState==="live")) item.pc.addTrack(audioTrack,screenStream);
     await renegotiatePeer(id, item.pc);
   }
   track.addEventListener("ended", stopScreenShare, { once: true });
   shareScreenBtn.textContent = "Stop sharing";
-  status(screenStream.getAudioTracks().length ? "Sharing screen with system audio" : "Sharing screen (system audio unavailable or not selected)", true);
+  status(screenStream.getAudioTracks().some(track=>track.readyState==="live") ? "Sharing screen with system audio" : "Sharing screen (system audio unavailable or not selected)", true);
 }
 async function stopScreenShare() {
   if (!screenStream) return;
