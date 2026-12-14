@@ -12,6 +12,27 @@ function safeAvatarSrc(value) {
 const roomInput = $("room"), joinBtn = $("joinBtn"), leaveBtn = $("leaveBtn");
 const startMediaBtn = $("startMediaBtn"), muteBtn = $("muteBtn"), cameraBtn = $("cameraBtn");
 const localVideo = $("localVideo"), peersNode = $("peers"), shareScreenBtn = $("shareScreenBtn");
+
+const VIDEO_DISPLAY_FILTERS = Object.freeze({
+  none: "none",
+  vivid: "saturate(1.35) contrast(1.08)",
+  soft: "brightness(1.06) saturate(0.88)",
+  mono: "grayscale(1)",
+  sepia: "sepia(0.82) saturate(0.9)",
+  cool: "saturate(0.92) hue-rotate(12deg) contrast(1.04)",
+  warm: "sepia(0.18) saturate(1.12)",
+  "high-contrast": "contrast(1.28) saturate(1.08)",
+  "soft-blur": "blur(1.2px) brightness(1.04)"
+});
+function selectedVideoFilter() {
+  return VIDEO_DISPLAY_FILTERS[$("videoEffect")?.value] || "none";
+}
+function applyDisplayVideoEffect() {
+  const filter = selectedVideoFilter();
+  document.querySelectorAll("#localVideo, #localScreenPreview, #peers video")
+    .forEach(video => { video.style.filter = filter; });
+}
+$("videoEffect")?.addEventListener("change", applyDisplayVideoEffect);
 const peerConnections = new Map(), peerProfiles = new Map(), pendingCandidates = new Map();
 let socket = null, myId = null, roomName = null, localStream = null, screenStream = null, avatarData = "";
 let reconnectTarget = null, reconnectTimer = null, reconnectAttempts = 0, manualLeave = false;
@@ -210,7 +231,7 @@ function makePeerCard(id, data = {}) {
   const label = document.createElement("div"); label.className = "peer-label"; label.textContent = (data.nickname || "Peer") + " · " + (data.userGuid || id).slice(0,8) + (knownPeers.has(data.userGuid) ? " · Known" : "") + (data.addressShared && data.observedIp ? " · " + data.observedIp : "");
   head.append(avatar,label);
   const state = document.createElement("span"); state.className = "peer-connection-state"; state.textContent = "Discovered · connecting";
-  const video = document.createElement("video"); video.autoplay = true; video.playsInline = true;
+  const video = document.createElement("video"); video.autoplay = true; video.playsInline = true; video.style.filter = selectedVideoFilter();
   const remember=document.createElement("button"); remember.type="button"; remember.className="secondary"; remember.textContent="Remember peer"; remember.disabled=!data.addressShared; remember.addEventListener("click",()=>rememberPeer(id).catch(error=>status(error.message)));
   card.append(head,state,video,remember); peersNode.append(card);
   return { card, video, label, avatar, remember, state };
@@ -708,10 +729,19 @@ async function startMedia(){
     if(allowMicrophone)await window.voiceConnectDesktop.requestMediaConsent("microphone");
   }
   const videoId=$("cameraSelect").value||undefined,audioId=$("micSelect").value||undefined;
-  const audio=allowMicrophone?(audioId?{deviceId:{exact:audioId},echoCancellation:true,noiseSuppression:true}:{echoCancellation:true,noiseSuppression:true}):false;
-  const video=allowCamera?(videoId?{deviceId:{exact:videoId},width:{ideal:1280},height:{ideal:720}}:{width:{ideal:1280},height:{ideal:720}}):false;
+  const audioPrefs={
+    echoCancellation:$("echoCancellation")?.checked!==false,
+    noiseSuppression:$("noiseSuppression")?.checked!==false,
+    autoGainControl:$("autoGainControl")?.checked!==false
+  };
+  const audio=allowMicrophone?(audioId?{deviceId:{exact:audioId},...audioPrefs}:audioPrefs):false;
+  const targetHeight=Math.max(480,Math.min(1080,Number($("videoResolution")?.value)||720));
+  const targetFps=Math.max(15,Math.min(60,Number($("videoFrameRate")?.value)||30));
+  const videoPrefs={width:{ideal:Math.round(targetHeight*16/9)},height:{ideal:targetHeight},frameRate:{ideal:targetFps,max:targetFps}};
+  const video=allowCamera?(videoId?{deviceId:{exact:videoId},...videoPrefs}:videoPrefs):false;
   localStream=await navigator.mediaDevices.getUserMedia({audio,video});
   localVideo.srcObject=localStream;
+  applyDisplayVideoEffect();
   if(directPeerConnection)for(const track of localStream.getTracks()){
     if(track.kind==="video"){
       const sender=directPeerConnection.getSenders().find(s=>s.track?.kind==="video"||s.track===null);
