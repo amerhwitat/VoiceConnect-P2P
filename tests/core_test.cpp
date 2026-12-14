@@ -587,6 +587,45 @@ static void testStore() {
     CHECK(st2.importContacts(exported, &err) == 1);
     CHECK(st2.contacts.size() == 1);
     CHECK(st2.contacts[0].ip == "10.0.0.5");
+
+    // Peer endpoint persistence is explicit opt-in and never grants trust.
+    setDataDir(dir);
+    st.settings.remember_peers = true;
+    st.settings.smart_learning_enabled = true;
+    CHECK(st.saveSettings());
+    Peer remembered;
+    remembered.guid = makeGuid();
+    remembered.nickname = "Remembered peer";
+    remembered.ip = "192.0.2.44";
+    remembered.voice_port = 43000;
+    remembered.presence_port = 43100;
+    remembered.lobby_id = 77;
+    CHECK(st.rememberPeer(remembered, true));
+    CHECK(st.peerCacheSnapshot(true).size() == 1);
+    CHECK(st.observeSmartEvent("chat_sent"));
+    CHECK(st.observeSmartEvent("call_started"));
+    CHECK(st.observeSmartEvent("room_hosted"));
+    CHECK(!st.observeSmartEvent("message_body_or_identity"));
+
+    Store st3;
+    setDataDir(dir);
+    CHECK(st3.load(&err));
+    CHECK(st3.settings.remember_peers);
+    const auto cachedPeers = st3.peerCacheSnapshot(st3.settings.remember_peers);
+    CHECK(cachedPeers.size() == 1);
+    if (!cachedPeers.empty()) {
+        CHECK(cachedPeers[0].guid == remembered.guid);
+        CHECK(cachedPeers[0].ip == "192.0.2.44");
+        CHECK(!cachedPeers[0].online);
+    }
+    const SmartProfile profile = st3.smartProfileSnapshot();
+    CHECK(profile.chat_sent == 1);
+    CHECK(profile.calls_started == 1);
+    CHECK(profile.rooms_hosted == 1);
+    CHECK(st3.resetSmartModel());
+    CHECK(st3.smartProfileSnapshot().chat_sent == 0);
+    CHECK(st3.clearPeerCache());
+    CHECK(st3.peerCacheSnapshot(true).empty());
 }
 
 static void testProxy() {
