@@ -28,8 +28,8 @@ jobs:
           if [[ -n "$ANDROID_KEYSTORE_BASE64" && -n "$VOICECONNECT_ANDROID_STORE_PASSWORD" && -n "$VOICECONNECT_ANDROID_KEY_ALIAS" && -n "$VOICECONNECT_ANDROID_KEY_PASSWORD" ]]; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
           else
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Android signing not configured. Set ANDROID_KEYSTORE_BASE64, ANDROID_STORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD in repository Actions secrets."
+            echo "::error::Android signing is required for this release workflow. Configure ANDROID_KEYSTORE_BASE64, ANDROID_STORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD in repository Actions secrets."
+            exit 1
           fi
       - uses: actions/setup-java@v4
         if: steps.signing.outputs.ready == 'true'
@@ -99,8 +99,8 @@ jobs:
           if [[ -n "$IOS_CERTIFICATE_BASE64" && -n "$IOS_CERTIFICATE_PASSWORD" && -n "$IOS_PROVISIONING_PROFILE_BASE64" && -n "$IOS_TEAM_ID" && -n "$KEYCHAIN_PASSWORD" ]]; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
           else
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::iOS signing not configured. Set IOS_DISTRIBUTION_CERTIFICATE_BASE64, IOS_DISTRIBUTION_CERTIFICATE_PASSWORD, IOS_APP_STORE_PROFILE_BASE64, IOS_TEAM_ID and IOS_CI_KEYCHAIN_PASSWORD in repository Actions secrets."
+            echo "::error::iOS signing is required for this release workflow. Configure IOS_DISTRIBUTION_CERTIFICATE_BASE64, IOS_DISTRIBUTION_CERTIFICATE_PASSWORD, IOS_APP_STORE_PROFILE_BASE64, IOS_TEAM_ID and IOS_CI_KEYCHAIN_PASSWORD in repository Actions secrets."
+            exit 1
           fi
       - name: Install Apple distribution identity and provisioning profile
         if: steps.signing.outputs.ready == 'true'
