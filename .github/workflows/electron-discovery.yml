@@ -1,7 +1,7 @@
 name: Electron discovery adapter
 on:
   push:
-    branches: ["feat/native-discovery-cache-client-20261212"]
+    branches: [main, "integration/voiceconnect-past-work-consolidation-20261214"]
     paths:
       - "electron/**"
       - ".github/workflows/electron-discovery.yml"
