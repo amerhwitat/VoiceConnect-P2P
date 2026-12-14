@@ -44,7 +44,7 @@
   },
   "training_pipeline": {
     "trainer": "tools/cognition/trainable_rnn_lm.py",
-    "epochs": 24,
+    "epochs": 12,
     "hidden_size": 16,
     "seed": 17,
     "objective": "next-character prediction",
@@ -55,7 +55,8 @@
       "checkpoint-roundtrip",
       "domain-score-smoke",
       "dataset-and-checkpoint-sha256"
-    ]
+    ],
+    "max_sequences": 64
   },
   "latest_training_attempt": {
     "run_id": 49399184573,
