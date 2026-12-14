@@ -52,7 +52,7 @@ jobs:
       - name: Validate packaged deep-link registration
         shell: bash
         run: |
-          node -e "const b=require('./package.json').build,s='clients/electron-webrtc';if(!b.mac.protocols?.some(x=>x.schemes?.includes(s)))throw Error('macOS URI scheme missing');if(!b.linux.protocols?.schemes?.includes(s))throw Error('Linux URI scheme missing');if(!b.linux.mimeTypes?.includes('x-scheme-handler/'+s))throw Error('Linux MIME handler missing');console.log('Windows runtime, macOS protocols and Linux MIME handler configured')"
+          node -e "const b=require('./package.json').build,s='voiceconnect-p2p';if(!b.mac.protocols?.some(x=>x.schemes?.includes(s)))throw Error('macOS URI scheme missing');if(!b.linux.protocols?.schemes?.includes(s))throw Error('Linux URI scheme missing');if(!b.linux.mimeTypes?.includes('x-scheme-handler/'+s))throw Error('Linux MIME handler missing');console.log('Windows runtime, macOS protocols and Linux MIME handler configured')"
       - run: node generate-icon.mjs
       - run: npm test
       - run: npm run ${{ matrix.script }}
