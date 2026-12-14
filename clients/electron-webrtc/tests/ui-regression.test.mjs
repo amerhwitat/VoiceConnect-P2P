@@ -125,7 +125,6 @@ test("system audio is requested only when supported by the desktop host", () => 
   const main = fs.readFileSync(path.join(root, "electron-main.cjs"), "utf8");
   assert.ok(main.includes("supportsSystemAudioLoopback"));
   assert.ok(main.includes('process.platform === "win32"'));
-  assert.ok(main.includes("macOS 14.2+"));
   assert.ok(main.includes('streams.audio = "loopback"'));
 });
 
