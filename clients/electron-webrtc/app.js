@@ -49,6 +49,12 @@ async function rebuildOutgoingAudioTrack() {
   const sourceTrack = localStream?.getAudioTracks()[0] || null;
   const oldContext = outgoingAudioContext;
   const oldStream = outgoingAudioStream;
+  if (!sourceTrack) {
+    if (oldStream) oldStream.getTracks().forEach(track => track.stop());
+    if (oldContext) await oldContext.close().catch(()=>{});
+    outgoingAudioTrack = null; outgoingAudioContext = null; outgoingAudioStream = null;
+    return null;
+  }
   let nextTrack = sourceTrack, nextContext = null, nextStream = null;
   const effect = $("audioEffect")?.value || "none";
   if (sourceTrack && effect !== "none") {
@@ -121,9 +127,9 @@ async function rebuildOutgoingVideoTrack() {
     };
     draw();
   }
-  const replace = async sender => { if (sender && sender.track?.kind === "video" || sender && sender.track === null) await sender.replaceTrack(nextTrack); };
-  if (directPeerConnection) await replace(directPeerConnection.getSenders().find(sender => sender.track?.kind === "video" || sender.track === null));
-  for (const item of peerConnections.values()) await replace(item.pc.getSenders().find(sender => sender.track?.kind === "video" || sender.track === null));
+  const replace = async sender => { if (sender && (sender.track?.kind === "video" || sender.track === null)) await sender.replaceTrack(nextTrack); };
+  if (!screenStream && directPeerConnection) await replace(directPeerConnection.getSenders().find(sender => sender.track?.kind === "video" || sender.track === null));
+  if (!screenStream) for (const item of peerConnections.values()) await replace(item.pc.getSenders().find(sender => sender.track?.kind === "video" || sender.track === null));
   if (oldStream) oldStream.getTracks().forEach(track => track.stop());
   if (oldFrame) cancelAnimationFrame(oldFrame);
   outgoingVideoTrack = nextTrack !== sourceTrack ? nextTrack : null;
