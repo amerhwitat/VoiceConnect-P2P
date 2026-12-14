@@ -1,12 +1,33 @@
 {
   "schema": "VOICECONNECT-NEURAL-TRAINING-RUNS-1",
   "repository": "amerhwitat/VoiceConnect-P2P",
-  "updated_utc": "2026-12-14",
-  "runs": [],
+  "updated_utc": "2026-12-15",
+  "runs": [
+    {
+      "run_id": 49401289186,
+      "run_url": "https://github.com/amerhwitat/VoiceConnect-P2P/actions/runs/49401289186",
+      "status": "trained-and-roundtrip-validated",
+      "model_family": "RNN",
+      "architecture": "character-level vanilla RNN",
+      "model_file": "data/neural/trained-knowledge-rnn.json",
+      "checkpoint_sha256": "62782a011d59daac2504e9278fdcb49f85166cf6f37d0a6f04381290e7b02f59",
+      "dataset_sha256": "095125fc5e2caaf220122b543fdec991cb46debdb879a8567d19112da7498841",
+      "training": {
+        "training_sequences": 64,
+        "vocabulary": 60,
+        "hidden_size": 16,
+        "epochs": 12,
+        "loss_first": 3.5027855273796,
+        "loss_last": 2.58635025269432,
+        "seed": 17
+      },
+      "scope": "advisory application knowledge-text scoring only; no execution authority"
+    }
+  ],
   "model_families": {
     "RNN": {
-      "status": "not-trained",
-      "notes": "No peer-topology or ICE RNN checkpoint, corpus, or measured training run verified."
+      "status": "trained-and-roundtrip-validated",
+      "notes": "Local application-specific character-level RNN; see latest_local_knowledge_rnn for run, corpus and checkpoint hashes."
     },
     "LLM": {
       "status": "not-trained",
@@ -66,5 +87,139 @@
     "checkpoint_created": false,
     "metrics": null,
     "updated_utc": "2026-12-15"
+  },
+  "cnn_runs": [
+    {
+      "run_id": 49401289186,
+      "run_url": "https://github.com/amerhwitat/VoiceConnect-P2P/actions/runs/49401289186",
+      "status": "trained-and-validation-checked",
+      "model_family": "CNN",
+      "architecture": "4-filter 2D convolution + ReLU + 2x2 max-pooling + dense classifier",
+      "checkpoint": "data/neural/trained-toy-cnn.json",
+      "checkpoint_sha256": "323476475e69483161d4d2dd631b9de77748e2a0e231fdb38797fccff3b8fcee",
+      "metrics": {
+        "seed": 19,
+        "epochs": 30,
+        "training_samples": 180,
+        "validation_samples": 90,
+        "classes": [
+          "horizontal-line",
+          "vertical-line",
+          "diagonal-line"
+        ],
+        "initial_loss": 1.084049595726861,
+        "final_loss": 0.09338318374421861,
+        "validation_accuracy": 1.0,
+        "loss_history": [
+          1.084049595726861,
+          1.0496825642055936,
+          1.0150100284152561,
+          0.9694339752197265,
+          0.9132515907287597,
+          0.8446828312344021,
+          0.760707081688775,
+          0.6776684231228298,
+          0.6034506532880995,
+          0.5297782950931125,
+          0.4656833118862576,
+          0.4121800422668457,
+          0.3674466609954834,
+          0.3259680218166775,
+          0.2925059742397732,
+          0.26440181467268203,
+          0.23941249052683514,
+          0.21814476648966472,
+          0.1994797945022583,
+          0.1830273469289144,
+          0.16926054954528807,
+          0.15611856513553196,
+          0.14506539901097615,
+          0.13529037104712593,
+          0.12630086872312757,
+          0.11816987991333008,
+          0.11112738053003947,
+          0.1046400162908766,
+          0.09878546396891276,
+          0.09338318374421861
+        ],
+        "dataset": "deterministically generated 8x8 synthetic geometric patterns",
+        "scope": "CNN pipeline smoke model only; not trained on application user data"
+      },
+      "scope": "synthetic geometric-pattern smoke task only; not application user-data training"
+    }
+  ],
+  "latest_cnn_training_attempt": {
+    "run_id": 49401289186,
+    "run_url": "https://github.com/amerhwitat/VoiceConnect-P2P/actions/runs/49401289186",
+    "status": "trained-and-validation-checked",
+    "checkpoint_sha256": "323476475e69483161d4d2dd631b9de77748e2a0e231fdb38797fccff3b8fcee",
+    "metrics": {
+      "seed": 19,
+      "epochs": 30,
+      "training_samples": 180,
+      "validation_samples": 90,
+      "classes": [
+        "horizontal-line",
+        "vertical-line",
+        "diagonal-line"
+      ],
+      "initial_loss": 1.084049595726861,
+      "final_loss": 0.09338318374421861,
+      "validation_accuracy": 1.0,
+      "loss_history": [
+        1.084049595726861,
+        1.0496825642055936,
+        1.0150100284152561,
+        0.9694339752197265,
+        0.9132515907287597,
+        0.8446828312344021,
+        0.760707081688775,
+        0.6776684231228298,
+        0.6034506532880995,
+        0.5297782950931125,
+        0.4656833118862576,
+        0.4121800422668457,
+        0.3674466609954834,
+        0.3259680218166775,
+        0.2925059742397732,
+        0.26440181467268203,
+        0.23941249052683514,
+        0.21814476648966472,
+        0.1994797945022583,
+        0.1830273469289144,
+        0.16926054954528807,
+        0.15611856513553196,
+        0.14506539901097615,
+        0.13529037104712593,
+        0.12630086872312757,
+        0.11816987991333008,
+        0.11112738053003947,
+        0.1046400162908766,
+        0.09878546396891276,
+        0.09338318374421861
+      ],
+      "dataset": "deterministically generated 8x8 synthetic geometric patterns",
+      "scope": "CNN pipeline smoke model only; not trained on application user data"
+    }
+  },
+  "latest_local_knowledge_rnn": {
+    "run_id": 49401289186,
+    "run_url": "https://github.com/amerhwitat/VoiceConnect-P2P/actions/runs/49401289186",
+    "status": "trained-and-roundtrip-validated",
+    "model_family": "RNN",
+    "architecture": "character-level vanilla RNN",
+    "model_file": "data/neural/trained-knowledge-rnn.json",
+    "checkpoint_sha256": "62782a011d59daac2504e9278fdcb49f85166cf6f37d0a6f04381290e7b02f59",
+    "dataset_sha256": "095125fc5e2caaf220122b543fdec991cb46debdb879a8567d19112da7498841",
+    "training": {
+      "training_sequences": 64,
+      "vocabulary": 60,
+      "hidden_size": 16,
+      "epochs": 12,
+      "loss_first": 3.5027855273796,
+      "loss_last": 2.58635025269432,
+      "seed": 17
+    },
+    "scope": "advisory application knowledge-text scoring only; no execution authority"
   }
 }
