@@ -1,0 +1,477 @@
+{
+  "schema": "CHIMERA-KNOWLEDGE-DATABASE-2",
+  "database_id": "chimera-global-knowledge",
+  "generated_at": "2026-12-14T20:30:00+03:00",
+  "canonical_repository": "amerhwitat/ChimeraIIOS",
+  "canonical_path": "data/neural/knowledge_database.json",
+  "description": "Versioned, provenance-preserving multi-domain knowledge index. Initial entries are concise source-grounded summaries; future crawler imports must preserve rights, hashes and review state.",
+  "categories": [
+    "technology",
+    "computing",
+    "economics",
+    "agriculture",
+    "space",
+    "physics",
+    "chemistry",
+    "programming-languages",
+    "natural-languages",
+    "history",
+    "data-quality"
+  ],
+  "sources": [
+    {
+      "id": "nasa-science-data",
+      "organization": "NASA",
+      "url": "https://science.data.nasa.gov/",
+      "topics": [
+        "space",
+        "astrophysics",
+        "earth-science",
+        "heliophysics",
+        "planetary-science",
+        "physics"
+      ],
+      "license_status": "source-specific terms must be checked before redistribution"
+    },
+    {
+      "id": "nasa-open-apis",
+      "organization": "NASA",
+      "url": "https://api.nasa.gov/",
+      "topics": [
+        "space",
+        "science",
+        "earth-observation"
+      ],
+      "license_status": "API-specific terms and rate limits apply"
+    },
+    {
+      "id": "world-bank-indicators",
+      "organization": "World Bank",
+      "url": "https://datahelpdesk.worldbank.org/knowledgebase/articles/889392-about-the-indicators-api-documentation",
+      "topics": [
+        "economics",
+        "development",
+        "statistics"
+      ],
+      "license_status": "verify dataset-specific license and attribution"
+    },
+    {
+      "id": "faostat",
+      "organization": "FAO",
+      "url": "https://www.fao.org/faostat/",
+      "topics": [
+        "agriculture",
+        "food-security",
+        "economics",
+        "environment"
+      ],
+      "license_status": "verify dataset-specific license and attribution"
+    },
+    {
+      "id": "fao-agroinformatics",
+      "organization": "FAO",
+      "url": "https://www.fao.org/agroinformatics/training-and-resources/data-sets/en",
+      "topics": [
+        "agriculture",
+        "soil-science",
+        "land-cover",
+        "geospatial"
+      ],
+      "license_status": "verify dataset-specific license and attribution"
+    },
+    {
+      "id": "nist-publications",
+      "organization": "NIST",
+      "url": "https://www.nist.gov/publications",
+      "topics": [
+        "physics",
+        "chemistry",
+        "computing",
+        "metrology",
+        "cybersecurity"
+      ],
+      "license_status": "publication-specific; verify before reuse"
+    },
+    {
+      "id": "nist-standard-reference-data",
+      "organization": "NIST",
+      "url": "https://www.nist.gov/srd",
+      "topics": [
+        "chemistry",
+        "physics",
+        "materials-science",
+        "engineering"
+      ],
+      "license_status": "database-specific; verify before reuse"
+    },
+    {
+      "id": "unicode-cldr",
+      "organization": "Unicode Consortium",
+      "url": "https://cldr.unicode.org/",
+      "topics": [
+        "languages",
+        "localization",
+        "linguistics",
+        "computing"
+      ],
+      "license_status": "Unicode data license applies; preserve notices"
+    },
+    {
+      "id": "unicode-tr35",
+      "organization": "Unicode Consortium",
+      "url": "https://www.unicode.org/reports/tr35/",
+      "topics": [
+        "languages",
+        "locale-data",
+        "internationalization"
+      ],
+      "license_status": "Unicode terms apply; preserve notices"
+    },
+    {
+      "id": "python-language-reference",
+      "organization": "Python Software Foundation",
+      "url": "https://docs.python.org/3/reference/",
+      "topics": [
+        "programming-languages",
+        "computing",
+        "software-engineering"
+      ],
+      "license_status": "Python documentation license applies"
+    },
+    {
+      "id": "iso-c-standard",
+      "organization": "ISO",
+      "url": "https://www.iso.org/standard/82075.html",
+      "topics": [
+        "programming-languages",
+        "C",
+        "software-standards"
+      ],
+      "license_status": "copyrighted standard; metadata/abstract only"
+    },
+    {
+      "id": "library-of-congress",
+      "organization": "Library of Congress",
+      "url": "https://www.loc.gov/collections/",
+      "topics": [
+        "history",
+        "primary-sources",
+        "culture"
+      ],
+      "license_status": "item-specific rights; verify per item"
+    }
+  ],
+  "entries": [
+    {
+      "id": "sha256:computing:computing-systems-and-computer-science",
+      "category": "computing",
+      "title": "Computing systems and computer science",
+      "summary": "Computer science spans algorithms, data structures, computer architecture, operating systems, networking, databases, security, programming languages and human-computer interaction. Distinguish theoretical models from implementation-specific behavior; record versions, platforms and test evidence.",
+      "content": "Computer science spans algorithms, data structures, computer architecture, operating systems, networking, databases, security, programming languages and human-computer interaction. Distinguish theoretical models from implementation-specific behavior; record versions, platforms and test evidence.",
+      "source_id": "nist-publications",
+      "source_url": "https://www.nist.gov/publications",
+      "publisher": "NIST",
+      "retrieved_at": "2026-12-14T20:30:00+03:00",
+      "language": "en",
+      "license_status": "publication-specific; verify before reuse",
+      "tags": [
+        "computer-science",
+        "systems",
+        "software"
+      ],
+      "confidence": 0.88,
+      "evidence_type": "curated_source_summary",
+      "review_status": "seeded-reviewed"
+    },
+    {
+      "id": "sha256:economics:world-bank-development-indicators",
+      "category": "economics",
+      "title": "World Bank development indicators",
+      "summary": "The World Bank Indicators API exposes thousands of time-series indicators and metadata across development datasets. Queries should retain indicator code, country, period, unit, source organization and revision context; version 2 is the supported API generation.",
+      "content": "The World Bank Indicators API exposes thousands of time-series indicators and metadata across development datasets. Queries should retain indicator code, country, period, unit, source organization and revision context; version 2 is the supported API generation.",
+      "source_id": "world-bank-indicators",
+      "source_url": "https://datahelpdesk.worldbank.org/knowledgebase/articles/889392-about-the-indicators-api-documentation",
+      "publisher": "World Bank",
+      "retrieved_at": "2026-12-14T20:30:00+03:00",
+      "language": "en",
+      "license_status": "verify dataset-specific license and attribution",
+      "tags": [
+        "economics",
+        "statistics",
+        "development",
+        "api"
+      ],
+      "confidence": 0.88,
+      "evidence_type": "curated_source_summary",
+      "review_status": "seeded-reviewed"
+    },
+    {
+      "id": "sha256:agriculture:faostat-food-and-agriculture-statistics",
+      "category": "agriculture",
+      "title": "FAOSTAT food and agriculture statistics",
+      "summary": "FAOSTAT provides food and agriculture statistics for more than 245 countries and territories, with historical series beginning in 1961 for many measures. Preserve commodity, unit, geography, year, methodology and dataset revision when using observations.",
+      "content": "FAOSTAT provides food and agriculture statistics for more than 245 countries and territories, with historical series beginning in 1961 for many measures. Preserve commodity, unit, geography, year, methodology and dataset revision when using observations.",
+      "source_id": "faostat",
+      "source_url": "https://www.fao.org/faostat/",
+      "publisher": "FAO",
+      "retrieved_at": "2026-12-14T20:30:00+03:00",
+      "language": "en",
+      "license_status": "verify dataset-specific license and attribution",
+      "tags": [
+        "agriculture",
+        "food-security",
+        "statistics"
+      ],
+      "confidence": 0.88,
+      "evidence_type": "curated_source_summary",
+      "review_status": "seeded-reviewed"
+    },
+    {
+      "id": "sha256:agriculture:fao-soil-and-land-datasets",
+      "category": "agriculture",
+      "title": "FAO soil and land datasets",
+      "summary": "FAO agro-informatics publishes geospatial datasets and metadata, including soil properties, land cover and agricultural indicators. Spatial resolution, coordinate reference system, classification schema, observation year and validation method are essential provenance fields.",
+      "content": "FAO agro-informatics publishes geospatial datasets and metadata, including soil properties, land cover and agricultural indicators. Spatial resolution, coordinate reference system, classification schema, observation year and validation method are essential provenance fields.",
+      "source_id": "fao-agroinformatics",
+      "source_url": "https://www.fao.org/agroinformatics/training-and-resources/data-sets/en",
+      "publisher": "FAO",
+      "retrieved_at": "2026-12-14T20:30:00+03:00",
+      "language": "en",
+      "license_status": "verify dataset-specific license and attribution",
+      "tags": [
+        "soil",
+        "land-cover",
+        "geospatial",
+        "agriculture"
+      ],
+      "confidence": 0.88,
+      "evidence_type": "curated_source_summary",
+      "review_status": "seeded-reviewed"
+    },
+    {
+      "id": "sha256:space:nasa-science-data-repositories",
+      "category": "space",
+      "title": "NASA science data repositories",
+      "summary": "NASA science data are organized across astrophysics, biological and physical sciences, Earth science, heliophysics and planetary science. Select discipline-specific repositories and retain dataset identifiers, instrument, observation interval, units and calibration metadata.",
+      "content": "NASA science data are organized across astrophysics, biological and physical sciences, Earth science, heliophysics and planetary science. Select discipline-specific repositories and retain dataset identifiers, instrument, observation interval, units and calibration metadata.",
+      "source_id": "nasa-science-data",
+      "source_url": "https://science.data.nasa.gov/",
+      "publisher": "NASA",
+      "retrieved_at": "2026-12-14T20:30:00+03:00",
+      "language": "en",
+      "license_status": "source-specific terms must be checked before redistribution",
+      "tags": [
+        "space",
+        "astronomy",
+        "earth-science",
+        "physics"
+      ],
+      "confidence": 0.88,
+      "evidence_type": "curated_source_summary",
+      "review_status": "seeded-reviewed"
+    },
+    {
+      "id": "sha256:space:nasa-apis-and-rate-limits",
+      "category": "space",
+      "title": "NASA APIs and rate limits",
+      "summary": "NASA's API portal provides developer-facing access to selected NASA data services. API usage must observe endpoint-specific authentication and rate limits; store endpoint version, request parameters, retrieval timestamp and response provenance.",
+      "content": "NASA's API portal provides developer-facing access to selected NASA data services. API usage must observe endpoint-specific authentication and rate limits; store endpoint version, request parameters, retrieval timestamp and response provenance.",
+      "source_id": "nasa-open-apis",
+      "source_url": "https://api.nasa.gov/",
+      "publisher": "NASA",
+      "retrieved_at": "2026-12-14T20:30:00+03:00",
+      "language": "en",
+      "license_status": "API-specific terms and rate limits apply",
+      "tags": [
+        "space",
+        "api",
+        "data"
+      ],
+      "confidence": 0.88,
+      "evidence_type": "curated_source_summary",
+      "review_status": "seeded-reviewed"
+    },
+    {
+      "id": "sha256:physics:si-units-and-measurement",
+      "category": "physics",
+      "title": "SI units and measurement",
+      "summary": "The International System of Units is based on seven defining constants. Scientific records should store quantities with explicit units, uncertainty, measurement conditions and conversion provenance; never treat a bare numeric value as a complete physical measurement.",
+      "content": "The International System of Units is based on seven defining constants. Scientific records should store quantities with explicit units, uncertainty, measurement conditions and conversion provenance; never treat a bare numeric value as a complete physical measurement.",
+      "source_id": "nist-publications",
+      "source_url": "https://www.nist.gov/publications",
+      "publisher": "NIST",
+      "retrieved_at": "2026-12-14T20:30:00+03:00",
+      "language": "en",
+      "license_status": "publication-specific; verify before reuse",
+      "tags": [
+        "physics",
+        "metrology",
+        "units"
+      ],
+      "confidence": 0.88,
+      "evidence_type": "curated_source_summary",
+      "review_status": "seeded-reviewed"
+    },
+    {
+      "id": "sha256:chemistry:standard-reference-data-in-chemistry",
+      "category": "chemistry",
+      "title": "Standard reference data in chemistry",
+      "summary": "NIST Standard Reference Data includes evaluated databases for chemistry, fluids, materials and related disciplines. Record the dataset edition, identifiers, measurement conditions and evaluation status; distinguish reference values from estimates and raw observations.",
+      "content": "NIST Standard Reference Data includes evaluated databases for chemistry, fluids, materials and related disciplines. Record the dataset edition, identifiers, measurement conditions and evaluation status; distinguish reference values from estimates and raw observations.",
+      "source_id": "nist-standard-reference-data",
+      "source_url": "https://www.nist.gov/srd",
+      "publisher": "NIST",
+      "retrieved_at": "2026-12-14T20:30:00+03:00",
+      "language": "en",
+      "license_status": "database-specific; verify before reuse",
+      "tags": [
+        "chemistry",
+        "reference-data",
+        "materials"
+      ],
+      "confidence": 0.88,
+      "evidence_type": "curated_source_summary",
+      "review_status": "seeded-reviewed"
+    },
+    {
+      "id": "sha256:programming-languages:python-language-reference",
+      "category": "programming-languages",
+      "title": "Python language reference",
+      "summary": "The Python Language Reference specifies the syntax and core semantics of Python. Training examples should record the target Python version and distinguish language semantics from standard-library APIs, implementation details and third-party package behavior.",
+      "content": "The Python Language Reference specifies the syntax and core semantics of Python. Training examples should record the target Python version and distinguish language semantics from standard-library APIs, implementation details and third-party package behavior.",
+      "source_id": "python-language-reference",
+      "source_url": "https://docs.python.org/3/reference/",
+      "publisher": "Python Software Foundation",
+      "retrieved_at": "2026-12-14T20:30:00+03:00",
+      "language": "en",
+      "license_status": "Python documentation license applies",
+      "tags": [
+        "python",
+        "programming-language",
+        "semantics"
+      ],
+      "confidence": 0.88,
+      "evidence_type": "curated_source_summary",
+      "review_status": "seeded-reviewed"
+    },
+    {
+      "id": "sha256:programming-languages:c-language-standard",
+      "category": "programming-languages",
+      "title": "C language standard",
+      "summary": "ISO/IEC 9899:2024 specifies the form and interpretation of C programs, including syntax, constraints and semantic rules. Standards metadata and abstracts can be indexed, but copyrighted full standard text must not be redistributed without permission.",
+      "content": "ISO/IEC 9899:2024 specifies the form and interpretation of C programs, including syntax, constraints and semantic rules. Standards metadata and abstracts can be indexed, but copyrighted full standard text must not be redistributed without permission.",
+      "source_id": "iso-c-standard",
+      "source_url": "https://www.iso.org/standard/82075.html",
+      "publisher": "ISO",
+      "retrieved_at": "2026-12-14T20:30:00+03:00",
+      "language": "en",
+      "license_status": "copyrighted standard; metadata/abstract only",
+      "tags": [
+        "c",
+        "iso",
+        "programming-language",
+        "standard"
+      ],
+      "confidence": 0.88,
+      "evidence_type": "curated_source_summary",
+      "review_status": "seeded-reviewed"
+    },
+    {
+      "id": "sha256:languages:unicode-cldr-locale-data",
+      "category": "languages",
+      "title": "Unicode CLDR locale data",
+      "summary": "Unicode CLDR supplies structured locale data and rules used for dates, numbers, currencies, calendars, sorting and other internationalization behavior. Preserve CLDR release identifiers and locale tags because data and conventions evolve between releases.",
+      "content": "Unicode CLDR supplies structured locale data and rules used for dates, numbers, currencies, calendars, sorting and other internationalization behavior. Preserve CLDR release identifiers and locale tags because data and conventions evolve between releases.",
+      "source_id": "unicode-cldr",
+      "source_url": "https://cldr.unicode.org/",
+      "publisher": "Unicode Consortium",
+      "retrieved_at": "2026-12-14T20:30:00+03:00",
+      "language": "en",
+      "license_status": "Unicode data license applies; preserve notices",
+      "tags": [
+        "unicode",
+        "cldr",
+        "localization",
+        "languages"
+      ],
+      "confidence": 0.88,
+      "evidence_type": "curated_source_summary",
+      "review_status": "seeded-reviewed"
+    },
+    {
+      "id": "sha256:languages:unicode-technical-standard-35",
+      "category": "languages",
+      "title": "Unicode Technical Standard 35",
+      "summary": "Unicode UTS #35 documents the structure and interpretation of Common Locale Data Repository data, including locale identifiers, numbering systems, calendars, formatting, sorting and search rules. Use the current version and retain version metadata.",
+      "content": "Unicode UTS #35 documents the structure and interpretation of Common Locale Data Repository data, including locale identifiers, numbering systems, calendars, formatting, sorting and search rules. Use the current version and retain version metadata.",
+      "source_id": "unicode-tr35",
+      "source_url": "https://www.unicode.org/reports/tr35/",
+      "publisher": "Unicode Consortium",
+      "retrieved_at": "2026-12-14T20:30:00+03:00",
+      "language": "en",
+      "license_status": "Unicode terms apply; preserve notices",
+      "tags": [
+        "unicode",
+        "specification",
+        "linguistics"
+      ],
+      "confidence": 0.88,
+      "evidence_type": "curated_source_summary",
+      "review_status": "seeded-reviewed"
+    },
+    {
+      "id": "sha256:history:historical-primary-source-research",
+      "category": "history",
+      "title": "Historical primary-source research",
+      "summary": "Historical research should distinguish primary sources, contemporary records, later scholarship and interpretation. Preserve creator, date, place, collection identifier, archival description, digitization context and item-specific rights; corroborate claims across independent sources.",
+      "content": "Historical research should distinguish primary sources, contemporary records, later scholarship and interpretation. Preserve creator, date, place, collection identifier, archival description, digitization context and item-specific rights; corroborate claims across independent sources.",
+      "source_id": "library-of-congress",
+      "source_url": "https://www.loc.gov/collections/",
+      "publisher": "Library of Congress",
+      "retrieved_at": "2026-12-14T20:30:00+03:00",
+      "language": "en",
+      "license_status": "item-specific rights; verify per item",
+      "tags": [
+        "history",
+        "archives",
+        "primary-sources"
+      ],
+      "confidence": 0.88,
+      "evidence_type": "curated_source_summary",
+      "review_status": "seeded-reviewed"
+    },
+    {
+      "id": "sha256:data-quality:knowledge-provenance-and-evidence-quality",
+      "category": "data-quality",
+      "title": "Knowledge provenance and evidence quality",
+      "summary": "A reusable knowledge record should retain source URL, publisher, retrieval time, content hash, license status, language, version, topic tags and confidence. Separate direct source statements from model-generated summaries and flag unresolved contradictions for review.",
+      "content": "A reusable knowledge record should retain source URL, publisher, retrieval time, content hash, license status, language, version, topic tags and confidence. Separate direct source statements from model-generated summaries and flag unresolved contradictions for review.",
+      "source_id": "nist-publications",
+      "source_url": "https://www.nist.gov/publications",
+      "publisher": "NIST",
+      "retrieved_at": "2026-12-14T20:30:00+03:00",
+      "language": "en",
+      "license_status": "publication-specific; verify before reuse",
+      "tags": [
+        "provenance",
+        "data-quality",
+        "research"
+      ],
+      "confidence": 0.88,
+      "evidence_type": "curated_source_summary",
+      "review_status": "seeded-reviewed"
+    }
+  ],
+  "statistics": {
+    "entry_count": 14,
+    "source_count": 12,
+    "seeded_reviewed_count": 14,
+    "crawler_imported_count": 0
+  },
+  "training_policy": {
+    "retrieval_database_is_not_model_weights": true,
+    "train_only_reviewed_records": true,
+    "remote_code_execution": false,
+    "human_review_for_high_impact_claims": true
+  }
+}
