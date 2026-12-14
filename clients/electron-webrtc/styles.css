@@ -108,3 +108,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .enhancement-checks{display:grid;gap:7px}
 .enhancement-checks label{display:flex;align-items:center;gap:8px;margin:0;color:#c7dce8;font-size:12px}
 .enhancement-checks input{width:auto;margin:0;accent-color:var(--cyan)}
+
+/* VoiceConnect rounded neon icon system */
+.brand-mark{font-size:0;background:url("/assets/brand/voiceconnect-app-icon.svg") center/cover no-repeat;border:1px solid #54e9ff;border-radius:13px;box-shadow:0 0 18px #16bfff55;width:44px;height:44px;flex:0 0 44px}
+.studio-nav{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 8px;padding:10px;background:linear-gradient(110deg,#081b31dd,#0a2540dd);border:1px solid #1a4567;border-radius:18px;box-shadow:0 10px 30px #0004}
+.studio-nav a{display:inline-flex;align-items:center;gap:8px;padding:9px 13px;border:1px solid transparent;border-radius:12px;color:#ccefff;text-decoration:none;font-size:13px;font-weight:700;transition:background .18s,border-color .18s,transform .18s}
+.studio-nav a:hover,.studio-nav a:focus-visible{background:#123c5c;border-color:#2a9fdb;transform:translateY(-1px);outline:none}
+.studio-nav svg{width:21px;height:21px;flex:0 0 21px;filter:drop-shadow(0 0 5px #2dbfff77)}
+.actions button{display:inline-flex;align-items:center;gap:8px;border-radius:12px;box-shadow:inset 0 1px #ffffff12,0 5px 14px #0003}
+.actions button:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+@media(max-width:650px){.studio-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.studio-nav a{padding:10px}.studio-nav svg{width:19px;height:19px}}
