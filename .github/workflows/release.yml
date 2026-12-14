@@ -34,6 +34,7 @@ jobs:
           name: voiceconnect-linux
           path: |
             build/*.deb
+            build/*.rpm
             build/*.tar.gz
             screenshots/ci-linux.png
 
@@ -67,11 +68,10 @@ jobs:
             build/*.zip
 
   macos:
-    runs-on: macos-14
-    # macOS runner minutes are not available on every account; the job is
-    # informational so Linux/Windows results are still reported. Build the DMG
-    # locally with packaging/macos/build-dmg.sh when the runner is unavailable.
-    continue-on-error: true
+    # Keep this a required, visible release gate. A cancelled/unavailable
+    # runner must not be reported as a successful multi-platform release.
+    runs-on: macos-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Configure
@@ -83,7 +83,18 @@ jobs:
         run: ctest --test-dir build --output-on-failure
       - name: Package (DMG)
         run: cd build && cpack -G DragNDrop
+      - name: Verify package and write checksum
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          packages=(build/*.dmg)
+          test "${#packages[@]}" -eq 1
+          test -s "${packages[0]}"
+          shasum -a 256 "${packages[0]}" > build/SHA256SUMS
+          cat build/SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: voiceconnect-macos
-          path: build/*.dmg
+          path: |
+            build/*.dmg
+            build/SHA256SUMS
