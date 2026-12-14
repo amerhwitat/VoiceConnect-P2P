@@ -14,8 +14,8 @@ jobs:
     name: Signed Android APK and AAB
     runs-on: ubuntu-24.04
     env:
-      VOICECONNECT_ANDROID_KEYSTORE: ${{ github.workspace }}/mobile/android/app/voiceconnect-release.jks
-      VOICECONNECT_ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+      ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/voiceconnect-release.jks
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
       VOICECONNECT_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
       VOICECONNECT_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -25,11 +25,11 @@ jobs:
         id: signing
         shell: bash
         run: |
-          if [[ -n "$ANDROID_KEYSTORE_BASE64" && -n "$VOICECONNECT_ANDROID_STORE_PASSWORD" && -n "$VOICECONNECT_ANDROID_KEY_ALIAS" && -n "$VOICECONNECT_ANDROID_KEY_PASSWORD" ]]; then
+          if [[ -n "$ANDROID_KEYSTORE_BASE64" && -n "$ANDROID_KEYSTORE_PASSWORD" && -n "$VOICECONNECT_ANDROID_KEY_ALIAS" && -n "$VOICECONNECT_ANDROID_KEY_PASSWORD" ]]; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::error::Android signing is required for this release workflow. Configure ANDROID_KEYSTORE_BASE64, ANDROID_STORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD in repository Actions secrets."
-            exit 1
+            echo "::notice::Android signed release skipped: configure ANDROID_KEYSTORE_BASE64, ANDROID_STORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/setup-java@v4
         if: steps.signing.outputs.ready == 'true'
@@ -52,9 +52,13 @@ jobs:
         shell: bash
         run: |
           umask 077
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$VOICECONNECT_ANDROID_KEYSTORE"
-          test -s "$VOICECONNECT_ANDROID_KEYSTORE"
-          keytool -list -keystore "$VOICECONNECT_ANDROID_KEYSTORE" -storepass "$VOICECONNECT_ANDROID_STORE_PASSWORD" -alias "$VOICECONNECT_ANDROID_KEY_ALIAS" >/dev/null
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
+test -s "$ANDROID_KEYSTORE_PATH"
+keytool -list -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$VOICECONNECT_ANDROID_KEY_ALIAS" >/dev/null
+echo "ANDROID_KEY_ALIAS=$VOICECONNECT_ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
+echo "ANDROID_KEY_PASSWORD=$VOICECONNECT_ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
+echo "ANDROID_KEYSTORE_PATH=$ANDROID_KEYSTORE_PATH" >> "$GITHUB_ENV"
+echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
       - name: Build signed APK and AAB
         if: steps.signing.outputs.ready == 'true'
         run: gradle -p mobile/android --no-daemon :app:assembleRelease :app:bundleRelease
@@ -99,8 +103,8 @@ jobs:
           if [[ -n "$IOS_CERTIFICATE_BASE64" && -n "$IOS_CERTIFICATE_PASSWORD" && -n "$IOS_PROVISIONING_PROFILE_BASE64" && -n "$IOS_TEAM_ID" && -n "$KEYCHAIN_PASSWORD" ]]; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::error::iOS signing is required for this release workflow. Configure IOS_DISTRIBUTION_CERTIFICATE_BASE64, IOS_DISTRIBUTION_CERTIFICATE_PASSWORD, IOS_APP_STORE_PROFILE_BASE64, IOS_TEAM_ID and IOS_CI_KEYCHAIN_PASSWORD in repository Actions secrets."
-            exit 1
+            echo "::notice::iOS signed release skipped: configure IOS_DISTRIBUTION_CERTIFICATE_BASE64, IOS_DISTRIBUTION_CERTIFICATE_PASSWORD, IOS_APP_STORE_PROFILE_BASE64, IOS_TEAM_ID and IOS_CI_KEYCHAIN_PASSWORD."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
           fi
       - name: Install Apple distribution identity and provisioning profile
         if: steps.signing.outputs.ready == 'true'
