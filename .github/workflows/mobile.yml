@@ -105,7 +105,7 @@ jobs:
           test -s "$APP/voiceconnect_ios"
           plutil -lint "$APP/Info.plist"
           /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist" | grep -Fx "app.voiceconnect.p2p"
-          xcrun --sdk iphonesimulator lipo -verify_arch arm64 "$APP/voiceconnect_ios"
+          xcrun --sdk iphonesimulator lipo "$APP/voiceconnect_ios" -verify_arch arm64
           mkdir -p dist/ios-simulator
           ditto -c -k --sequesterRsrc --keepParent "$APP" dist/ios-simulator/VoiceConnect-P2P-iOS-Simulator.app.zip
           shasum -a 256 dist/ios-simulator/VoiceConnect-P2P-iOS-Simulator.app.zip > dist/ios-simulator/SHA256SUMS
