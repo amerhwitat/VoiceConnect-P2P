@@ -126,3 +126,10 @@ The TURN REST credential endpoint and coturn deployment template are present
 under `services/rendezvous` and `services/turn`; no relay host is deployed by
 the build workflow. Production TURN tests require an operator-owned server,
 TLS certificate, DNS, firewall rules and protected shared secret.
+
+
+## Media feature parity status (important)
+
+The native Android/iOS applications currently provide the native peer list, discovery, messaging, and the existing native audio-call control path. They do **not** yet expose camera capture, remote video tracks, desktop/window broadcasting, or the Electron client's video/audio filter presets. The Electron/WebRTC client is the current implementation of camera/video, desktop sharing, and media effects. Do not describe the current APK or unsigned IPA as having full media-feature parity.
+
+The next native-mobile media milestone is tracked in [MOBILE_MEDIA_PARITY.md](../docs/MOBILE_MEDIA_PARITY.md). It requires platform capture/encoding, WebRTC media-track transport, OS-specific screen broadcasting, audio/video effect pipelines, lifecycle handling, and physical-device acceptance before those controls should be exposed in the native mobile GUI.
