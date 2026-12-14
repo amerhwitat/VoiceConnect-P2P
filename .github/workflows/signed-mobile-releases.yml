@@ -1,0 +1,149 @@
+name: Signed Android and iOS releases
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  signing-preflight:
+    runs-on: ubuntu-24.04
+    outputs:
+      android_ready: ${{ steps.check.outputs.android_ready }}
+      ios_ready: ${{ steps.check.outputs.ios_ready }}
+    steps:
+      - id: check
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          IOS_CERTIFICATE_BASE64: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+          IOS_SIGNING_IDENTITY: ${{ secrets.IOS_SIGNING_IDENTITY }}
+          IOS_PROVISIONING_PROFILE_UUID: ${{ secrets.IOS_PROVISIONING_PROFILE_UUID }}
+          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+        run: |
+          android_ready=true
+          ios_ready=true
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then echo "::notice::Missing required signing secret: $name"; android_ready=false; fi
+          done
+          for name in IOS_CERTIFICATE_BASE64 IOS_CERTIFICATE_PASSWORD IOS_PROVISIONING_PROFILE_BASE64 IOS_TEAM_ID IOS_SIGNING_IDENTITY IOS_PROVISIONING_PROFILE_UUID KEYCHAIN_PASSWORD; do
+            if [ -z "${!name}" ]; then echo "::notice::Missing required signing secret: $name"; ios_ready=false; fi
+          done
+          echo "android_ready=$android_ready" >> "$GITHUB_OUTPUT"
+          echo "ios_ready=$ios_ready" >> "$GITHUB_OUTPUT"
+          echo "Signing readiness recorded; secret values are never printed."
+  android-signed:
+    needs: signing-preflight
+    if: needs.signing-preflight.outputs.android_ready == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+      - name: Install Android SDK and NDK
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.30.5"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Configure signing material
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/voiceconnect-signing"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/voiceconnect-signing/release.keystore"
+          test -s "$RUNNER_TEMP/voiceconnect-signing/release.keystore"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/voiceconnect-signing/release.keystore" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
+      - name: Build signed APK and AAB
+        run: |
+          gradle -p mobile/android --no-daemon :app:assembleRelease :app:bundleRelease
+          APK=mobile/android/app/build/outputs/apk/release/app-release.apk
+          AAB=mobile/android/app/build/outputs/bundle/release/app-release.aab
+          test -s "$APK"
+          test -s "$AAB"
+          jarsigner -verify -strict -certs "$APK"
+          mkdir -p dist/android
+          cp "$APK" "$AAB" dist/android/
+          sha256sum dist/android/* > dist/android/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voiceconnect-android-signed-release
+          path: dist/android/
+          if-no-files-found: error
+          retention-days: 30
+  ios-signed:
+    needs: signing-preflight
+    if: needs.signing-preflight.outputs.ios_ready == 'true'
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import Apple signing identity and profile
+        env:
+          IOS_CERTIFICATE_BASE64: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+        run: |
+          security create-keychain -p "$KEYCHAIN_PASSWORD" voiceconnect-build.keychain
+          security set-keychain-settings -lut 21600 voiceconnect-build.keychain
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" voiceconnect-build.keychain
+          printf '%s' "$IOS_CERTIFICATE_BASE64" | base64 --decode > "$RUNNER_TEMP/voiceconnect.p12"
+          security import "$RUNNER_TEMP/voiceconnect.p12" -k voiceconnect-build.keychain -P "$IOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" voiceconnect-build.keychain
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          printf '%s' "$IOS_PROVISIONING_PROFILE_BASE64" | base64 --decode > "$RUNNER_TEMP/voiceconnect.mobileprovision"
+          cp "$RUNNER_TEMP/voiceconnect.mobileprovision" "$HOME/Library/MobileDevice/Provisioning Profiles/voiceconnect.mobileprovision"
+          security list-keychains -d user -s voiceconnect-build.keychain
+      - name: Build signed iOS app
+        env:
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+          IOS_SIGNING_IDENTITY: ${{ secrets.IOS_SIGNING_IDENTITY }}
+          IOS_PROVISIONING_PROFILE_UUID: ${{ secrets.IOS_PROVISIONING_PROFILE_UUID }}
+        run: |
+          cmake -S . -B build-ios-signed -G Xcode \
+            -DCMAKE_SYSTEM_NAME=iOS \
+            -DCMAKE_OSX_SYSROOT=iphoneos \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DVOICECONNECT_BUILD_APP=OFF \
+            -DVOICECONNECT_BUILD_TESTS=OFF \
+            -DVOICECONNECT_BUILD_IOS_APP=ON \
+            -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=YES \
+            -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_REQUIRED=YES \
+            -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY="$IOS_SIGNING_IDENTITY" \
+            -DCMAKE_XCODE_ATTRIBUTE_DEVELOPMENT_TEAM="$IOS_TEAM_ID" \
+            -DCMAKE_XCODE_ATTRIBUTE_PROVISIONING_PROFILE_SPECIFIER="$IOS_PROVISIONING_PROFILE_UUID" \
+            -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGN_STYLE=Manual
+          cmake --build build-ios-signed --config Release --target voiceconnect_ios --parallel 2
+          APP="$(find build-ios-signed -type d -name 'voiceconnect_ios.app' -path '*/Release-iphoneos/*' -print -quit)"
+          test -n "$APP"
+          codesign --verify --deep --strict "$APP"
+          mkdir -p Payload dist/ios
+          ditto "$APP" Payload/voiceconnect_ios.app
+          /usr/bin/zip -qry dist/ios/VoiceConnect-P2P-iOS-signed.ipa Payload
+          test -s dist/ios/VoiceConnect-P2P-iOS-signed.ipa
+          shasum -a 256 dist/ios/VoiceConnect-P2P-iOS-signed.ipa > dist/ios/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voiceconnect-ios-signed-release
+          path: dist/ios/
+          if-no-files-found: error
+          retention-days: 30
