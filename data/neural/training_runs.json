@@ -56,5 +56,14 @@
       "domain-score-smoke",
       "dataset-and-checkpoint-sha256"
     ]
+  },
+  "latest_training_attempt": {
+    "run_id": 49399184573,
+    "run_url": "https://github.com/amerhwitat/VoiceConnect-P2P/actions/runs/49399184573",
+    "status": "pending",
+    "source_commit": "37c95e1b4868e4074c6778a2bc20c8345ed40b2a",
+    "checkpoint_created": false,
+    "metrics": null,
+    "updated_utc": "2026-12-15"
   }
 }
