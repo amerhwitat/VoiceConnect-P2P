@@ -94,12 +94,39 @@ jobs:
             data/neural/training_run_latest.json
           if-no-files-found: error
           retention-days: 30
-      - name: Commit checkpoint and training record to this branch
+      - name: Commit checkpoint and training record safely to this branch
         run: |
+          mkdir -p "$RUNNER_TEMP/rnn-result"
+          cp data/neural/trained-knowledge-rnn.json "$RUNNER_TEMP/rnn-result/checkpoint.json"
+          cp data/neural/training_run_latest.json "$RUNNER_TEMP/rnn-result/run.json"
+          git fetch origin "$GITHUB_REF_NAME"
+          git reset --hard "origin/$GITHUB_REF_NAME"
+          cp "$RUNNER_TEMP/rnn-result/checkpoint.json" data/neural/trained-knowledge-rnn.json
+          cp "$RUNNER_TEMP/rnn-result/run.json" data/neural/training_run_latest.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root=Path("data/neural")
+          run=json.loads((root/"training_run_latest.json").read_text())
+          path=root/"training_runs.json"
+          registry=json.loads(path.read_text())
+          registry.setdefault("runs",[])
+          if not any(x.get("run_id")==run["run_id"] for x in registry["runs"]):
+            registry["runs"].append(run)
+          registry["latest_local_knowledge_rnn"]=run
+          family=registry.setdefault("model_families",{}).get("RNN")
+          if isinstance(family,dict):
+            family["status"]="trained-and-roundtrip-validated"
+            family["notes"]="Local application-specific character-level RNN; see latest_local_knowledge_rnn for run, corpus and checkpoint hashes."
+          else:
+            registry["model_families"]["RNN"]={"status":"trained-and-roundtrip-validated","notes":"Local application-specific character-level RNN; see latest_local_knowledge_rnn for run, corpus and checkpoint hashes."}
+          registry["updated_utc"]="2026-12-15"
+          path.write_text(json.dumps(registry,indent=2)+"\n")
+          PY
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.email "41898282+amerhwitat@users.noreply.github.com"
           git add data/neural/trained-knowledge-rnn.json data/neural/training_run_latest.json data/neural/training_runs.json
           if ! git diff --cached --quiet; then
             git commit -m "chore(ai): save validated application RNN checkpoint"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
+            git push origin "HEAD:$GITHUB_REF_NAME"
           fi
