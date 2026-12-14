@@ -102,3 +102,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   #networkWorkspace input,
   #networkWorkspace select { min-width: 0; }
 }
+
+.media-enhancements{display:grid;gap:12px;margin:16px 0;padding:14px;border:1px solid #24475d;border-radius:12px;background:#06152299}
+.media-enhancements .device-grid{margin:0}
+.enhancement-checks{display:grid;gap:7px}
+.enhancement-checks label{display:flex;align-items:center;gap:8px;margin:0;color:#c7dce8;font-size:12px}
+.enhancement-checks input{width:auto;margin:0;accent-color:var(--cyan)}
