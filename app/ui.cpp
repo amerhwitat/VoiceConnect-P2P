@@ -884,6 +884,11 @@ void drawSettings(ImDrawList* dl, Layout& L, Engine& engine, AppUi& ui, ImVec2 a
         hintAt("Local counts: " + std::to_string(profile.chat_sent) + " chats · " +
                std::to_string(profile.calls_started) + " calls · " +
                std::to_string(profile.rooms_hosted) + " rooms", cy, w, kTextFaint);
+        cy += 26.0f;
+        const int predictedEvent = engine.store().predictNextSmartEvent();
+        const std::string predictedLabel = predictedEvent == 0 ? "chat" :
+            (predictedEvent == 1 ? "call" : (predictedEvent == 2 ? "host a room" : "not enough opt-in events yet"));
+        hintAt("Local next-action hint: " + predictedLabel, cy, w, kTextFaint);
         cy += 28.0f;
         anchor(cy);
         if (ImGui::Button("Reset local smart profile", V(w, 26.0f))) {
