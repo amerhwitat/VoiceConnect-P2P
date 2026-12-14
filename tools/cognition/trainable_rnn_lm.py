@@ -36,7 +36,7 @@ class CharRNN:
         sequences=[]
         for line in corpus:
             seq=[self.index[c] for c in line if c in self.index]
-            if len(seq)>=2: sequences.append(seq[:160])
+            if len(seq)>=2: sequences.append(seq[:96])
         if not sequences: raise ValueError("no usable training sequences")
         history=[]
         for _epoch in range(max(1,min(epochs,100))):
@@ -92,6 +92,13 @@ class CharRNN:
         if len(obj.Wxh)!=obj.h or len(obj.Why)!=obj.v: raise ValueError("model dimensions invalid")
         return obj
 
+def select_training_sequences(corpus, limit=64):
+    """Select a deterministic, evenly distributed subset for bounded CPU training."""
+    values=list(dict.fromkeys(x for x in corpus if isinstance(x,str) and len(x)>=2))
+    if limit<2: raise ValueError("max sequences must be at least 2")
+    if len(values)<=limit: return values
+    return [values[round(i*(len(values)-1)/(limit-1))] for i in range(limit)]
+
 def extract_strings(value, out, depth=0):
     if depth>8 or len(out)>=20000: return
     if isinstance(value,str):
@@ -106,7 +113,7 @@ def extract_strings(value, out, depth=0):
 
 def main():
     p=argparse.ArgumentParser(); sub=p.add_subparsers(dest="command",required=True)
-    t=sub.add_parser("train");t.add_argument("--source",type=Path,action="append",required=True);t.add_argument("--output",type=Path,required=True);t.add_argument("--epochs",type=int,default=12);t.add_argument("--hidden",type=int,default=16);t.add_argument("--seed",type=int,default=7)
+    t=sub.add_parser("train");t.add_argument("--source",type=Path,action="append",required=True);t.add_argument("--output",type=Path,required=True);t.add_argument("--epochs",type=int,default=12);t.add_argument("--hidden",type=int,default=16);t.add_argument("--seed",type=int,default=7);t.add_argument("--max-sequences",type=int,default=64)
     s=sub.add_parser("score");s.add_argument("--model",type=Path,required=True);s.add_argument("--text",required=True)
     a=p.parse_args()
     if a.command=="train":
@@ -117,10 +124,12 @@ def main():
             try: extract_strings(json.loads(raw),corpus)
             except json.JSONDecodeError: corpus.extend(x.strip() for x in raw.splitlines() if x.strip())
         corpus=list(dict.fromkeys(corpus))
+        available_sequences=len(corpus)
+        corpus=select_training_sequences(corpus,a.max_sequences)
         chars=sorted(set("".join(corpus)+" \n"))
         model=CharRNN(chars,a.hidden,a.seed);loss=model.train(corpus,a.epochs)
-        model.save(a.output,{"sources":[str(x) for x in a.source],"training_sequences":len(corpus),"epochs":len(loss),"final_mean_nll":loss[-1],"seed":a.seed})
-        print(json.dumps({"status":"trained","model_type":"trained-character-level-vanilla-RNN","training_sequences":len(corpus),"vocabulary":len(chars),"hidden_size":a.hidden,"loss_first":loss[0],"loss_last":loss[-1],"model":str(a.output)}))
+        model.save(a.output,{"sources":[str(x) for x in a.source],"training_sequences":len(corpus),"available_training_sequences":available_sequences,"max_sequences":a.max_sequences,"epochs":len(loss),"final_mean_nll":loss[-1],"seed":a.seed})
+        print(json.dumps({"status":"trained","model_type":"trained-character-level-vanilla-RNN","training_sequences":len(corpus),"available_training_sequences":available_sequences,"vocabulary":len(chars),"hidden_size":a.hidden,"loss_first":loss[0],"loss_last":loss[-1],"model":str(a.output)}))
     else:
         model=CharRNN.load(a.model);print(json.dumps({"score":model.score(a.text),"model_type":"trained-character-level-vanilla-RNN"}))
 if __name__=="__main__": main()
