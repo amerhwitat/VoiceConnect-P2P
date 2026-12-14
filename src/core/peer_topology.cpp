@@ -62,10 +62,11 @@ bool localHttpEndpoint(const std::string& endpoint) {
         const size_t start = 11;
         const size_t dot = endpoint.find('.', start);
         if (dot == std::string::npos) return false;
-        try {
-            const int second = std::stoi(endpoint.substr(start, dot - start));
-            return second >= 16 && second <= 31;
-        } catch (...) { return false; }
+        const std::string secondOctet = endpoint.substr(start, dot - start);
+        if (secondOctet.empty() || !std::all_of(secondOctet.begin(), secondOctet.end(),
+                [](unsigned char c) { return std::isdigit(c); })) return false;
+        const int second = std::stoi(secondOctet);
+        return second >= 16 && second <= 31;
     }
     return false;
 }
