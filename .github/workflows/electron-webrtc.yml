@@ -5,7 +5,7 @@ on:
       - "clients/electron-webrtc/**"
       - ".github/workflows/electron-webrtc.yml"
   push:
-    branches: [main, 'integration/voiceconnect-past-work-consolidation-20261214']
+    branches: [main]
     tags: ["voiceconnect-v*"]
     paths:
       - "clients/electron-webrtc/**"
@@ -14,7 +14,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: voiceconnect-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: voiceconnect-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 jobs:
   desktop:
