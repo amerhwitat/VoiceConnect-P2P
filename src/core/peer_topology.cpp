@@ -54,21 +54,52 @@ bool validHostPort(const std::string& value) {
 }
 
 bool localHttpEndpoint(const std::string& endpoint) {
-    if (endpoint.rfind("http://localhost", 0) == 0 ||
-        endpoint.rfind("http://127.0.0.1", 0) == 0 ||
-        endpoint.rfind("http://192.168.", 0) == 0 ||
-        endpoint.rfind("http://10.", 0) == 0) return true;
-    if (endpoint.rfind("http://172.", 0) == 0) {
-        const size_t start = 11;
-        const size_t dot = endpoint.find('.', start);
-        if (dot == std::string::npos) return false;
-        const std::string secondOctet = endpoint.substr(start, dot - start);
-        if (secondOctet.empty() || !std::all_of(secondOctet.begin(), secondOctet.end(),
-                [](unsigned char c) { return std::isdigit(c); })) return false;
-        const int second = std::stoi(secondOctet);
-        return second >= 16 && second <= 31;
+    if (endpoint.rfind("http://", 0) != 0) return false;
+    const size_t start = 7;
+    const size_t end = endpoint.find_first_of("/?#", start);
+    std::string authority = endpoint.substr(start,
+        end == std::string::npos ? std::string::npos : end - start);
+    if (authority.empty() || authority.find('@') != std::string::npos) return false;
+
+    std::string host;
+    if (authority.front() == '[') {
+        const size_t close = authority.find(']');
+        if (close == std::string::npos) return false;
+        host = authority.substr(0, close + 1);
+        const std::string port = authority.substr(close + 1);
+        if (!port.empty() && (port.front() != ':' || !validPort(port.substr(1)))) return false;
+    } else {
+        const size_t colon = authority.find_last_of(':');
+        if (colon != std::string::npos) {
+            host = authority.substr(0, colon);
+            if (!validPort(authority.substr(colon + 1))) return false;
+        } else host = authority;
     }
-    return false;
+    std::transform(host.begin(), host.end(), host.begin(),
+        [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    if (host == "localhost" || host == "127.0.0.1" || host == "[::1]") return true;
+
+    // Accept only syntactically valid RFC1918 IPv4 literals; prefix matches
+    // such as "10.attacker.example" must not be treated as local addresses.
+    unsigned octets[4] = {0, 0, 0, 0};
+    size_t pos = 0;
+    for (size_t i = 0; i < 4; ++i) {
+        const size_t dot = host.find('.', pos);
+        const size_t stop = (i == 3) ? std::string::npos : dot;
+        if (i != 3 && dot == std::string::npos) return false;
+        const std::string part = host.substr(pos, stop == std::string::npos ? stop : stop - pos);
+        if (part.empty() || part.size() > 3 ||
+            !std::all_of(part.begin(), part.end(), [](unsigned char c) { return std::isdigit(c); })) return false;
+        unsigned value = 0;
+        for (unsigned char c : part) value = value * 10 + static_cast<unsigned>(c - '0');
+        if (value > 255) return false;
+        octets[i] = value;
+        pos = (i == 3) ? host.size() : dot + 1;
+    }
+    if (pos != host.size()) return false;
+    return octets[0] == 10 ||
+        (octets[0] == 192 && octets[1] == 168) ||
+        (octets[0] == 172 && octets[1] >= 16 && octets[1] <= 31);
 }
 
 }  // namespace
