@@ -135,3 +135,13 @@ test("direct screen-audio renegotiation waits for a stable signaling state", () 
   assert.ok(app.includes('addEventListener("signalingstatechange", retry)'));
   assert.ok(app.includes('removeEventListener("signalingstatechange", retry)'));
 });
+
+test("workspace navigation and media actions use the shared accessible SVG icon sprite", () => {
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  const sprite = fs.readFileSync(path.resolve(root, "../../assets/brand/ui-icons.svg"), "utf8");
+  assert.ok(html.includes('class="brand-mark"'));
+  for (const symbol of ["video", "users", "shield", "camera", "chat", "settings", "help", "call-end", "mic", "screen"]) {
+    assert.ok(sprite.includes(`id="${symbol}"`), `missing shared icon symbol: ${symbol}`);
+    assert.ok(html.includes(`ui-icons.svg#${symbol}`), `missing UI icon use: ${symbol}`);
+  }
+});
