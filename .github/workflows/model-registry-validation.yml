@@ -1,0 +1,45 @@
+name: Model registry validation
+on:
+  pull_request:
+    paths:
+      - 'data/ml/model-registry.json'
+      - '.github/workflows/model-registry-validation.yml'
+  push:
+    paths:
+      - 'data/ml/model-registry.json'
+      - '.github/workflows/model-registry-validation.yml'
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Validate provenance, metrics and model status
+        env:
+          REGISTRY_PATH: 'data/ml/model-registry.json'
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib
+          p = pathlib.Path(os.environ["REGISTRY_PATH"])
+          d = json.loads(p.read_text(encoding="utf-8"))
+          assert isinstance(d.get("schema"), str) and d["schema"].endswith("-1")
+          models = d.get("models")
+          assert isinstance(models, list) and models
+          ids = [m["model_id"] for m in models]
+          assert len(ids) == len(set(ids)), "duplicate model_id"
+          for m in models:
+              status = m.get("status", "")
+              if status.startswith("trained"):
+                  t = m.get("training")
+                  assert isinstance(t, dict), f"{m['model_id']}: missing training evidence"
+                  assert int(t.get("sequences", 0)) > 0
+                  assert int(t.get("epochs", 0)) > 0
+                  assert len(t.get("corpus_sha256", "")) == 64
+                  assert float(t.get("loss_last", 1e99)) < float(t.get("loss_first", -1))
+              else:
+                  assert "training" not in m or not m["training"], f"{m['model_id']}: untrained status has training claim"
+          print(f"validated {len(models)} models in {p}")
+          PY
