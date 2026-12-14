@@ -29,7 +29,7 @@
     "png-to-ico": "3.0.2"
   },
   "build": {
-    "appId": "org.voiceconnect.p2p",
+    "appId": "org.voiceconnect.p2p.webrtc",
     "productName": "VoiceConnect P2P",
     "files": [
       "**/*",
