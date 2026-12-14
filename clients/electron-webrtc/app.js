@@ -33,15 +33,52 @@ function applyDisplayVideoEffect() {
     .forEach(video => { video.style.filter = filter; });
 }
 $("videoEffect")?.addEventListener("change", applyDisplayVideoEffect);
+$("audioEffect")?.addEventListener("change", async () => { try { await rebuildOutgoingAudioTrack(); status("Outgoing audio effect updated", !!roomName); } catch (error) { $("audioEffect").value="none"; try { await rebuildOutgoingAudioTrack(); } catch {} status(error.message, !!roomName); } });
 $("applyVideoFilterToOutgoing")?.addEventListener("change", async () => {
   try { await rebuildOutgoingVideoTrack(); status($("applyVideoFilterToOutgoing").checked ? "Outgoing video filter enabled" : "Outgoing video filter disabled", !!roomName); }
   catch (error) { $("applyVideoFilterToOutgoing").checked = false; try { await rebuildOutgoingVideoTrack(); } catch {} status(error.message, !!roomName); }
 });
-window.addEventListener("pagehide", () => { if (outgoingFilterFrame) cancelAnimationFrame(outgoingFilterFrame); if (outgoingVideoStream) outgoingVideoStream.getTracks().forEach(track => track.stop()); });
+window.addEventListener("pagehide", () => { if (outgoingFilterFrame) cancelAnimationFrame(outgoingFilterFrame); if (outgoingVideoStream) outgoingVideoStream.getTracks().forEach(track => track.stop()); if (outgoingAudioStream) outgoingAudioStream.getTracks().forEach(track => track.stop()); if (outgoingAudioContext) outgoingAudioContext.close().catch(()=>{}); });
 const peerConnections = new Map(), peerProfiles = new Map(), pendingCandidates = new Map();
 let socket = null, myId = null, roomName = null, localStream = null, screenStream = null, avatarData = "";
 let outgoingVideoTrack = null, outgoingVideoStream = null, outgoingFilterCanvas = null, outgoingFilterContext = null, outgoingFilterFrame = 0;
+let outgoingAudioTrack = null, outgoingAudioContext = null, outgoingAudioStream = null;
 function activeCameraTrack() { return outgoingVideoTrack || localStream?.getVideoTracks()[0] || null; }
+function activeMicrophoneTrack() { return outgoingAudioTrack || localStream?.getAudioTracks()[0] || null; }
+async function rebuildOutgoingAudioTrack() {
+  const sourceTrack = localStream?.getAudioTracks()[0] || null;
+  const oldContext = outgoingAudioContext;
+  const oldStream = outgoingAudioStream;
+  let nextTrack = sourceTrack, nextContext = null, nextStream = null;
+  const effect = $("audioEffect")?.value || "none";
+  if (sourceTrack && effect !== "none") {
+    const AudioContextType = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextType) throw new Error("This browser does not support the Web Audio processing pipeline.");
+    nextContext = new AudioContextType();
+    await nextContext.resume();
+    const source = nextContext.createMediaStreamSource(new MediaStream([sourceTrack]));
+    const nodes = [];
+    const highpass = (frequency) => { const node=nextContext.createBiquadFilter(); node.type="highpass"; node.frequency.value=frequency; nodes.push(node); };
+    const lowpass = (frequency) => { const node=nextContext.createBiquadFilter(); node.type="lowpass"; node.frequency.value=frequency; nodes.push(node); };
+    const shelf = (type, frequency, gain) => { const node=nextContext.createBiquadFilter(); node.type=type; node.frequency.value=frequency; node.gain.value=gain; nodes.push(node); };
+    const compressor = (threshold, ratio) => { const node=nextContext.createDynamicsCompressor(); node.threshold.value=threshold; node.knee.value=18; node.ratio.value=ratio; node.attack.value=0.004; node.release.value=0.18; nodes.push(node); };
+    if (effect === "voice-clarity") { highpass(85); const presence=nextContext.createBiquadFilter(); presence.type="peaking"; presence.frequency.value=2800; presence.Q.value=1.1; presence.gain.value=2.5; nodes.push(presence); compressor(-25,3); }
+    else if (effect === "warm") { highpass(65); shelf("lowshelf",160,2.5); shelf("highshelf",6500,-1.5); compressor(-23,2.5); }
+    else if (effect === "telephone") { highpass(300); lowpass(3400); compressor(-26,3); }
+    else if (effect === "broadcast") { highpass(75); compressor(-19,4); }
+    let previous=source; for (const node of nodes) { previous.connect(node); previous=node; }
+    nextStream=nextContext.createMediaStreamDestination(); previous.connect(nextStream);
+    nextTrack=nextStream.stream.getAudioTracks()[0] || sourceTrack;
+  }
+  const replace = async sender => { if (sender && (sender.track?.kind === "audio" || sender.track === null)) await sender.replaceTrack(nextTrack); };
+  if (directPeerConnection) await replace(directPeerConnection.getSenders().find(sender => sender.track?.kind === "audio" || sender.track === null));
+  for (const item of peerConnections.values()) await replace(item.pc.getSenders().find(sender => sender.track?.kind === "audio" || sender.track === null));
+  if (oldStream) oldStream.getTracks().forEach(track => track.stop());
+  if (oldContext && oldContext !== nextContext) await oldContext.close().catch(()=>{});
+  outgoingAudioTrack = nextTrack !== sourceTrack ? nextTrack : null;
+  outgoingAudioContext = nextContext; outgoingAudioStream = nextStream;
+  return nextTrack;
+}
 function stopOutgoingFilterPipeline() {
   if (outgoingFilterFrame) cancelAnimationFrame(outgoingFilterFrame);
   outgoingFilterFrame = 0;
@@ -348,7 +385,8 @@ async function createPeer(id, initiator, data = {}) {
   peerConnections.set(id,record);
   pc.ondatachannel=event=>{if(event.channel.label==="voiceconnect-files"){record.fileChannel=event.channel;attachFileChannel(event.channel,id,data.nickname||"Room peer");}};
   if(initiator){record.fileChannel=pc.createDataChannel("voiceconnect-files");attachFileChannel(record.fileChannel,id,data.nickname||"Room peer");}
-  if(localStream) for(const track of localStream.getTracks()) { if(track.kind === "video") { const videoTrack = activeCameraTrack(); if(videoTrack) pc.addTrack(videoTrack,localStream); } else pc.addTrack(track,localStream); }
+  if(localStream) for(const track of localStream.getTracks()) { if(track.kind === "video") { const videoTrack = activeCameraTrack(); if(videoTrack) pc.addTrack(videoTrack,localStream); } else if(track.kind === "audio") { const audioTrack=activeMicrophoneTrack(); if(audioTrack) pc.addTrack(audioTrack,localStream); } }
+  if(screenStream) for(const track of screenStream.getTracks()) pc.addTrack(track,screenStream);
   if(screenStream) for(const track of screenStream.getVideoTracks()) pc.addTrack(track,screenStream);
   pc.ontrack=(event)=>{record.video.srcObject=event.streams[0];};
   pc.onicecandidate=(event)=>{if(event.candidate)signal(id,{candidate:event.candidate});};
@@ -658,9 +696,9 @@ async function makeDirectPeer(initiator){
   const videoTransceiver=pc.addTransceiver("video",{direction:"sendrecv"});
   if(localStream)for(const track of localStream.getTracks()){
     if(track.kind==="video")await videoTransceiver.sender.replaceTrack(activeCameraTrack());
-    else pc.addTrack(track,localStream);
+    else if(track.kind==="audio")pc.addTrack(activeMicrophoneTrack(),localStream);
   }
-  if(screenStream)for(const track of screenStream.getVideoTracks())await videoTransceiver.sender.replaceTrack(track);
+  if(screenStream)for(const track of screenStream.getTracks())pc.addTrack(track,screenStream);
   return pc;
 }
 function watchDirectIceUpdates(pc){
@@ -803,13 +841,14 @@ async function startMedia(){
   await localVideo.play().catch(()=>{});
   applyDisplayVideoEffect();
   await rebuildOutgoingVideoTrack();
+  await rebuildOutgoingAudioTrack();
   if(directPeerConnection)for(const track of localStream.getTracks()){
     if(track.kind==="video"){
       const sender=directPeerConnection.getSenders().find(s=>s.track?.kind==="video"||s.track===null);
       if(sender)await sender.replaceTrack(activeCameraTrack());else if(activeCameraTrack())directPeerConnection.addTrack(activeCameraTrack(),localStream);
-    }else directPeerConnection.addTrack(track,localStream);
+    }else if(track.kind==="audio")directPeerConnection.addTrack(activeMicrophoneTrack(),localStream);
   }
-  for(const [id,{pc}] of peerConnections){for(const track of localStream.getTracks()){if(track.kind==="video"){if(activeCameraTrack())pc.addTrack(activeCameraTrack(),localStream);}else pc.addTrack(track,localStream);}await sendPeerOffer(id,pc);}
+  for(const [id,{pc}] of peerConnections){for(const track of localStream.getTracks()){if(track.kind==="video"){if(activeCameraTrack())pc.addTrack(activeCameraTrack(),localStream);}else if(track.kind==="audio"){if(activeMicrophoneTrack())pc.addTrack(activeMicrophoneTrack(),localStream);}}await sendPeerOffer(id,pc);}
   $("mediaState").textContent=[allowCamera?"Camera":"",allowMicrophone?"microphone":""].filter(Boolean).join(" & ")+" active";muteBtn.disabled=!allowMicrophone;cameraBtn.disabled=!allowCamera;shareScreenBtn.disabled=false;startMediaBtn.disabled=true;await refreshDevices();
 }
 async function refreshDevices(){if(!navigator.mediaDevices?.enumerateDevices)return;const devices=await navigator.mediaDevices.enumerateDevices();for(const[kind,id]of[["videoinput","cameraSelect"],["audioinput","micSelect"]]){const select=$(id),selected=select.value;select.replaceChildren(new Option(kind==="videoinput"?"Default camera":"Default microphone",""));devices.filter(d=>d.kind===kind).forEach((d,i)=>select.add(new Option(d.label||kind+" "+(i+1),d.deviceId)));if([...select.options].some(o=>o.value===selected))select.value=selected;}}
@@ -835,11 +874,12 @@ async function startScreenShare() {
   const track = screenStream.getVideoTracks()[0];
   $("localScreenPreview").srcObject = screenStream;
   $("localScreenPreview").hidden = false;
-  if(directPeerConnection){const videoTransceiver=directPeerConnection.getTransceivers().find(t=>t.receiver.track.kind==="video");if(videoTransceiver)await videoTransceiver.sender.replaceTrack(track);else directPeerConnection.addTrack(track,screenStream);}
+  if(directPeerConnection){const videoTransceiver=directPeerConnection.getTransceivers().find(t=>t.receiver.track.kind==="video");if(videoTransceiver)await videoTransceiver.sender.replaceTrack(track);else directPeerConnection.addTrack(track,screenStream);for(const audioTrack of screenStream.getAudioTracks())directPeerConnection.addTrack(audioTrack,screenStream);}
   for (const [id, item] of peerConnections) {
     const sender = item.pc.getSenders().find(s => s.track?.kind === "video");
     if (sender) await sender.replaceTrack(track);
     else item.pc.addTrack(track, screenStream);
+    for(const audioTrack of screenStream.getAudioTracks()) item.pc.addTrack(audioTrack,screenStream);
     await renegotiatePeer(id, item.pc);
   }
   track.addEventListener("ended", stopScreenShare, { once: true });
@@ -850,6 +890,8 @@ async function stopScreenShare() {
   if (!screenStream) return;
   const old = screenStream;
   screenStream = null;
+  if(directPeerConnection) for(const sender of directPeerConnection.getSenders()) if(old.getTracks().includes(sender.track)) directPeerConnection.removeTrack(sender);
+  for(const item of peerConnections.values()) for(const sender of item.pc.getSenders()) if(old.getTracks().includes(sender.track)) item.pc.removeTrack(sender);
   old.getTracks().forEach(t => t.stop());
   if(window.voiceConnectDesktop?.revokeMediaConsent)await window.voiceConnectDesktop.revokeMediaConsent("screen");
   $("localScreenPreview").srcObject = null;
