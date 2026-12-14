@@ -3,7 +3,7 @@ name: signed-mobile-releases
 on:
   workflow_dispatch:
   push:
-    branches: [main, "merge/voiceconnect-integration-main-20261213"]
+    branches: [main, "merge/voiceconnect-integration-main-20261213", "integration/voiceconnect-past-work-consolidation-20261214"]
     tags: ["v*"]
 
 permissions:
