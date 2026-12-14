@@ -18,13 +18,13 @@ jobs:
         with:
           repository: amerhwitat/ChimeraIIOS
           ref: main
-          path: /tmp/chimera-source
+          path: chimera-source
           persist-credentials: false
       - name: Sync shared database and model checkpoint
         run: |
           mkdir -p data/neural
-          cp /tmp/chimera-source/data/neural/knowledge_database.json data/neural/
-          cp /tmp/chimera-source/data/neural/trained-knowledge-rnn.json data/neural/
+          cp chimera-source/data/neural/knowledge_database.json data/neural/
+          cp chimera-source/data/neural/trained-knowledge-rnn.json data/neural/
           python -m json.tool data/neural/knowledge_database.json >/dev/null
           python -m json.tool data/neural/trained-knowledge-rnn.json >/dev/null
       - name: Commit synchronized bundle
