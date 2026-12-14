@@ -39,3 +39,7 @@ The parent repository workflow `.github/workflows/electron-webrtc.yml` runs test
 - The DirectX 11 variant selects Chromium's ANGLE D3D11 backend; it is not a native Direct3D renderer rewrite.
 
 Use the current repository's release evidence and workflows for current status. The historical `RELEASE_GATE_STATUS.md` below is preserved as provenance only and is not current acceptance evidence.
+
+## License provenance
+
+The source subproject README states that the earlier VoiceConnect project had no project license and asks maintainers to add one before redistribution. No separate license file was present in the imported `voiceconnect-p2p` subtree. Confirm the rights-holder's intended license and add an explicit license before redistributing this subproject or shipping it to third parties. The parent repository's license, if any, should not be assumed to automatically relicense separately authored historical code.
