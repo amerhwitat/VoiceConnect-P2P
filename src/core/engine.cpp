@@ -59,6 +59,16 @@ bool Engine::init(std::string* error) {
         std::lock_guard<std::mutex> lock(settings_mutex_);
         settings_ = store_.settings;
     }
+    {
+        const auto cached = store_.peerCacheSnapshot(settings().remember_peers);
+        std::lock_guard<std::mutex> lock(mutex_);
+        for (auto peer : cached) {
+            peer.online = false;
+            peer.in_call = false;
+            peer.last_seen_ms = 0;
+            if (!peer.guid.empty()) peers_[peer.guid] = std::move(peer);
+        }
+    }
     seq_.store(static_cast<uint32_t>(nowMs() & 0x7FFFFFFF));
     addLog("info", "VoiceConnect P2P engine ready · build " __DATE__);
     return true;
@@ -76,13 +86,16 @@ Settings Engine::settings() const {
 
 void Engine::applySettings(const Settings& s) {
     const bool needsRestart = servicesRunning();
+    bool clearPeerMemory = false;
     {
         std::lock_guard<std::mutex> lock(settings_mutex_);
+        clearPeerMemory = settings_.remember_peers && !s.remember_peers;
         settings_ = s;
         settings_.presence_port = s.discovery_port;
         store_.settings = settings_;
     }
     store_.saveSettings();
+    if (clearPeerMemory) store_.clearPeerCache();
     if (needsRestart) restartServices();
     addLog("info", "Settings applied · voice " + std::to_string(s.voice_port) + " · discovery " +
                        std::to_string(s.discovery_port) + " · lobby " + std::to_string(s.lobby_port));
@@ -145,6 +158,22 @@ void Engine::startServices() {
                       (disco_sock_.dualStack() ? " · IPv4/IPv6" : " · IPv4 only"));
     addLog("info", "ICE gathering started (IPv4 first, " + std::to_string(iceCfg.stun_servers.size()) + " STUN servers)");
     tickDiscovery(nowMs());
+    if (cfg.remember_peers) {
+        Account* me = store_.activeAccount();
+        const auto cached = store_.peerCacheSnapshot(true);
+        if (me && !cached.empty()) {
+            const auto probe = buildDiscover(*me, cfg, my_lobby_id_.load(), myLobbyName(),
+                                              1, 16, seq_.fetch_add(1), PKT_DISCOVER);
+            size_t attempted = 0;
+            for (const auto& peer : cached) {
+                if (peer.ip.empty()) continue;
+                const uint16_t port = peer.presence_port ? peer.presence_port : cfg.discovery_port;
+                if (disco_sock_.sendTo(peer.ip, port, probe.data(), probe.size())) ++attempted;
+            }
+            addLog("net", "Startup reconnect probes sent to " + std::to_string(attempted) +
+                          " explicitly remembered peer endpoint(s)");
+        }
+    }
 }
 
 void Engine::stopServices() {
@@ -939,25 +968,38 @@ void Engine::requestAvatarIfNeeded(const std::string& guid, const Peer& peer) {
 }
 
 void Engine::mergePeer(const Peer& p) {
-    std::lock_guard<std::mutex> lock(mutex_);
-    auto it = peers_.find(p.guid);
-    if (it == peers_.end()) {
-        if (peers_.size() >= 512) return;
-        Peer fresh = p;
-        if (fresh.nickname.empty()) fresh.nickname = "Peer";
-        peers_[p.guid] = fresh;
-        return;
+    Peer snapshot = p;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        auto it = peers_.find(p.guid);
+        if (it == peers_.end()) {
+            if (peers_.size() >= 512) return;
+            Peer fresh = p;
+            if (fresh.nickname.empty()) fresh.nickname = "Peer";
+            fresh.online = true;
+            fresh.last_seen_ms = nowMs();
+            fresh.contact = store_.findContact(fresh.guid) != nullptr;
+            peers_[p.guid] = fresh;
+            snapshot = fresh;
+        } else {
+            Peer& e = it->second;
+            e.ip = p.ip;
+            if (!p.nickname.empty()) e.nickname = p.nickname;
+            if (p.voice_port) e.voice_port = p.voice_port;
+            if (p.presence_port) e.presence_port = p.presence_port;
+            e.lobby_id = p.lobby_id;
+            e.online = true;
+            e.last_seen_ms = nowMs();
+            e.contact = p.contact || store_.findContact(e.guid) != nullptr;
+            if (!p.avatar_b64.empty()) e.avatar_b64 = p.avatar_b64;
+            snapshot = e;
+        }
     }
-    Peer& e = it->second;
-    e.ip = p.ip;
-    if (!p.nickname.empty()) e.nickname = p.nickname;
-    if (p.voice_port) e.voice_port = p.voice_port;
-    if (p.presence_port) e.presence_port = p.presence_port;
-    e.lobby_id = p.lobby_id;
-    e.online = true;
-    e.last_seen_ms = nowMs();
-    e.contact = p.contact || store_.findContact(e.guid) != nullptr;
-    if (!p.avatar_b64.empty()) e.avatar_b64 = p.avatar_b64;
+    // Persist only a bounded endpoint hint when the user explicitly enabled
+    // peer memory. The cache is not identity proof or authorization.
+    snapshot.online = false;
+    snapshot.in_call = false;
+    store_.rememberPeer(snapshot, settings().remember_peers);
 }
 
 void Engine::sendText(const std::string& text, const std::string& targetGuid) {
@@ -969,6 +1011,7 @@ void Engine::sendText(const std::string& text, const std::string& targetGuid) {
     }
     Account* me = store_.activeAccount();
     if (!me) return;
+    store_.observeSmartEvent("chat_sent");
     const auto pkt = buildText(*me, body, seq_.fetch_add(1));
     const std::string thread = targetGuid.empty() ? "global" : "dm:" + targetGuid;
     if (targetGuid.empty()) {
@@ -1076,6 +1119,7 @@ bool Engine::hostLobby(const std::string& name, int maxMembers, bool open) {
         lobbies_[id] = l;
     }
     my_lobby_id_.store(id);
+    store_.observeSmartEvent("room_hosted");
     hosting_.store(true);
     call_active_.store(false);
     {
@@ -1158,6 +1202,7 @@ bool Engine::callPeer(const std::string& guid) {
         call_peers_.insert(guid);
     }
     call_active_.store(true);
+    store_.observeSmartEvent("call_started");
     Account* me = store_.activeAccount();
     if (me) sendToPeer(guid, buildPing(*me, seq_.fetch_add(1), PKT_PING));
     addLog("call", "Calling " + ellipsize(guid, 8));
