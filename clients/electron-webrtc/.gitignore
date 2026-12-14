@@ -1,0 +1,9 @@
+node_modules/
+.env
+.DS_Store
+npm-debug.log*
+data/
+
+.env.production
+turn-certs/*
+!turn-certs/README.md
