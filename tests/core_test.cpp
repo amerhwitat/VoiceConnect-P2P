@@ -622,7 +622,9 @@ static void testStore() {
     CHECK(profile.chat_sent == 1);
     CHECK(profile.calls_started == 1);
     CHECK(profile.rooms_hosted == 1);
+    CHECK(st3.predictNextSmartEvent() >= 0 && st3.predictNextSmartEvent() < 3);
     CHECK(st3.resetSmartModel());
+    CHECK(st3.predictNextSmartEvent() == -1);
     CHECK(st3.smartProfileSnapshot().chat_sent == 0);
     CHECK(st3.clearPeerCache());
     CHECK(st3.peerCacheSnapshot(true).empty());
