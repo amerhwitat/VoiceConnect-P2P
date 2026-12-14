@@ -53,12 +53,12 @@ jobs:
         run: |
           umask 077
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
-test -s "$ANDROID_KEYSTORE_PATH"
-keytool -list -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$VOICECONNECT_ANDROID_KEY_ALIAS" >/dev/null
-echo "ANDROID_KEY_ALIAS=$VOICECONNECT_ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
-echo "ANDROID_KEY_PASSWORD=$VOICECONNECT_ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
-echo "ANDROID_KEYSTORE_PATH=$ANDROID_KEYSTORE_PATH" >> "$GITHUB_ENV"
-echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          test -s "$ANDROID_KEYSTORE_PATH"
+          keytool -list -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$VOICECONNECT_ANDROID_KEY_ALIAS" >/dev/null
+          echo "ANDROID_KEY_ALIAS=$VOICECONNECT_ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_PASSWORD=$VOICECONNECT_ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYSTORE_PATH=$ANDROID_KEYSTORE_PATH" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
       - name: Build signed APK and AAB
         if: steps.signing.outputs.ready == 'true'
         run: gradle -p mobile/android --no-daemon :app:assembleRelease :app:bundleRelease
