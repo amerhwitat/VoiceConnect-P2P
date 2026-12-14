@@ -163,7 +163,7 @@
   ],
   "entries": [
     {
-      "id": "sha256:computing:computing-systems-and-computer-science",
+      "id": "computing:computing-systems-and-computer-science",
       "category": "computing",
       "title": "Computing systems and computer science",
       "summary": "Computer science spans algorithms, data structures, computer architecture, operating systems, networking, databases, security, programming languages and human-computer interaction. Distinguish theoretical models from implementation-specific behavior; record versions, platforms and test evidence.",
@@ -192,7 +192,7 @@
       "content_hash": "646b4662581adbaff500bbe8b0cbc288f644e0c1053edd14ec22bb6920fb4c6f"
     },
     {
-      "id": "sha256:economics:world-bank-development-indicators",
+      "id": "economics:world-bank-development-indicators",
       "category": "economics",
       "title": "World Bank development indicators",
       "summary": "The World Bank Indicators API exposes thousands of time-series indicators and metadata across development datasets. Queries should retain indicator code, country, period, unit, source organization and revision context; version 2 is the supported API generation.",
@@ -223,7 +223,7 @@
       "content_hash": "f623167f27eccfdacc81bc727fe64226c1ddf55c96810b0403571266531cc4be"
     },
     {
-      "id": "sha256:agriculture:faostat-food-and-agriculture-statistics",
+      "id": "agriculture:faostat-food-and-agriculture-statistics",
       "category": "agriculture",
       "title": "FAOSTAT food and agriculture statistics",
       "summary": "FAOSTAT provides food and agriculture statistics for more than 245 countries and territories, with historical series beginning in 1961 for many measures. Preserve commodity, unit, geography, year, methodology and dataset revision when using observations.",
@@ -252,7 +252,7 @@
       "content_hash": "5c95e97bbbe72e670d6791fccc196b13220557e484865211f39f6b1e753e074f"
     },
     {
-      "id": "sha256:agriculture:fao-soil-and-land-datasets",
+      "id": "agriculture:fao-soil-and-land-datasets",
       "category": "agriculture",
       "title": "FAO soil and land datasets",
       "summary": "FAO agro-informatics publishes geospatial datasets and metadata, including soil properties, land cover and agricultural indicators. Spatial resolution, coordinate reference system, classification schema, observation year and validation method are essential provenance fields.",
@@ -283,7 +283,7 @@
       "content_hash": "ede3d84c08fc1a59606c251e44f6549a9814e6b6d5911ddf5c03d2be1b51ae85"
     },
     {
-      "id": "sha256:space:nasa-science-data-repositories",
+      "id": "space:nasa-science-data-repositories",
       "category": "space",
       "title": "NASA science data repositories",
       "summary": "NASA science data are organized across astrophysics, biological and physical sciences, Earth science, heliophysics and planetary science. Select discipline-specific repositories and retain dataset identifiers, instrument, observation interval, units and calibration metadata.",
@@ -314,7 +314,7 @@
       "content_hash": "cd9e2ad3e19ad6cdfbabd6ac79b7e3e40ecc48bef9b929a31390f262045fe59"
     },
     {
-      "id": "sha256:space:nasa-apis-and-rate-limits",
+      "id": "space:nasa-apis-and-rate-limits",
       "category": "space",
       "title": "NASA APIs and rate limits",
       "summary": "NASA's API portal provides developer-facing access to selected NASA data services. API usage must observe endpoint-specific authentication and rate limits; store endpoint version, request parameters, retrieval timestamp and response provenance.",
@@ -343,7 +343,7 @@
       "content_hash": "c7219905dfa3eafc51b4c4f169a51b8d7c601586687444d92fefdfe64ea75dd4"
     },
     {
-      "id": "sha256:physics:si-units-and-measurement",
+      "id": "physics:si-units-and-measurement",
       "category": "physics",
       "title": "SI units and measurement",
       "summary": "The International System of Units is based on seven defining constants. Scientific records should store quantities with explicit units, uncertainty, measurement conditions and conversion provenance; never treat a bare numeric value as a complete physical measurement.",
@@ -372,7 +372,7 @@
       "content_hash": "8730ec73c135d1cce5639bedf07854b1bfddff30c023d6953d75b72e3b272235"
     },
     {
-      "id": "sha256:chemistry:standard-reference-data-in-chemistry",
+      "id": "chemistry:standard-reference-data-in-chemistry",
       "category": "chemistry",
       "title": "Standard reference data in chemistry",
       "summary": "NIST Standard Reference Data includes evaluated databases for chemistry, fluids, materials and related disciplines. Record the dataset edition, identifiers, measurement conditions and evaluation status; distinguish reference values from estimates and raw observations.",
@@ -401,7 +401,7 @@
       "content_hash": "96a993d0069eb30b016f2f1b99a754f94656e04de6ccf95aa0dd2dd95b0a249a"
     },
     {
-      "id": "sha256:programming-languages:python-language-reference",
+      "id": "programming-languages:python-language-reference",
       "category": "programming-languages",
       "title": "Python language reference",
       "summary": "The Python Language Reference specifies the syntax and core semantics of Python. Training examples should record the target Python version and distinguish language semantics from standard-library APIs, implementation details and third-party package behavior.",
@@ -430,7 +430,7 @@
       "content_hash": "6dc5e0b898f69d5765703ebfc07899799c5801e1db65ef2d4b60134350c519c1"
     },
     {
-      "id": "sha256:programming-languages:c-language-standard",
+      "id": "programming-languages:c-language-standard",
       "category": "programming-languages",
       "title": "C language standard",
       "summary": "ISO/IEC 9899:2024 specifies the form and interpretation of C programs, including syntax, constraints and semantic rules. Standards metadata and abstracts can be indexed, but copyrighted full standard text must not be redistributed without permission.",
@@ -461,7 +461,7 @@
       "content_hash": "770ea86457488bd0ba7d5d9d6a06fda0893656babd72b86bfa647d233394205f"
     },
     {
-      "id": "sha256:languages:unicode-cldr-locale-data",
+      "id": "languages:unicode-cldr-locale-data",
       "category": "languages",
       "title": "Unicode CLDR locale data",
       "summary": "Unicode CLDR supplies structured locale data and rules used for dates, numbers, currencies, calendars, sorting and other internationalization behavior. Preserve CLDR release identifiers and locale tags because data and conventions evolve between releases.",
@@ -492,7 +492,7 @@
       "content_hash": "eefff3c032923ac316f9b8443bd2a384021da0c474e5760e7c9b86a3260644e6"
     },
     {
-      "id": "sha256:languages:unicode-technical-standard-35",
+      "id": "languages:unicode-technical-standard-35",
       "category": "languages",
       "title": "Unicode Technical Standard 35",
       "summary": "Unicode UTS #35 documents the structure and interpretation of Common Locale Data Repository data, including locale identifiers, numbering systems, calendars, formatting, sorting and search rules. Use the current version and retain version metadata.",
@@ -521,7 +521,7 @@
       "content_hash": "b8375987fe2e7e65cbc48c252e98f737988483d656d095a0f526709ffa67b8fd"
     },
     {
-      "id": "sha256:history:historical-primary-source-research",
+      "id": "history:historical-primary-source-research",
       "category": "history",
       "title": "Historical primary-source research",
       "summary": "Historical research should distinguish primary sources, contemporary records, later scholarship and interpretation. Preserve creator, date, place, collection identifier, archival description, digitization context and item-specific rights; corroborate claims across independent sources.",
@@ -550,7 +550,7 @@
       "content_hash": "8c5438f65cb35c933453e44bfb7ecb0390a33c996efa6899e3e521de9962397a"
     },
     {
-      "id": "sha256:data-quality:knowledge-provenance-and-evidence-quality",
+      "id": "data-quality:knowledge-provenance-and-evidence-quality",
       "category": "data-quality",
       "title": "Knowledge provenance and evidence quality",
       "summary": "A reusable knowledge record should retain source URL, publisher, retrieval time, content hash, license status, language, version, topic tags and confidence. Separate direct source statements from model-generated summaries and flag unresolved contradictions for review.",
