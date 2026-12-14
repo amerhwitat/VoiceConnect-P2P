@@ -39,3 +39,24 @@ test("filter changes retain the local preview path and lifecycle cleanup", () =>
   assert.ok(app.includes("window.addEventListener(\"pagehide\""));
   assert.ok(app.includes("cancelAnimationFrame(outgoingFilterFrame)"));
 });
+
+test("audio presets use Web Audio processing and retain browser capture enhancements", () => {
+  assert.ok(html.includes('id="audioEffect"'));
+  assert.ok(app.includes("new AudioContextType()"));
+  assert.ok(app.includes("createMediaStreamDestination()"));
+  for (const preset of ["voice-clarity", "warm", "telephone", "broadcast"]) assert.ok(app.includes('effect === "' + preset + '"'));
+  for (const preference of ["echoCancellation", "noiseSuppression", "autoGainControl"]) assert.ok(app.includes(preference));
+});
+
+test("desktop sharing forwards available system audio separately from microphone audio", () => {
+  assert.ok(app.includes('getDisplayMedia({ video: { frameRate: { ideal: 15, max: 30 } }, audio: true })'));
+  assert.ok(app.includes("screenStream.getAudioTracks()"));
+  assert.ok(app.includes("old.getAudioTracks().includes(sender.track)"));
+  assert.ok(app.includes("Sharing screen with system audio"));
+});
+
+test("remote tracks from camera, screen and system audio are aggregated instead of overwriting one another", () => {
+  assert.ok(app.includes("record.remoteStream = new MediaStream()"));
+  assert.ok(app.includes("directRemoteStream = new MediaStream()"));
+  assert.ok(app.includes("record.remoteStream.addTrack(event.track)"));
+});
