@@ -1,6 +1,6 @@
 import tempfile, unittest
 from pathlib import Path
-from tools.cognition.trainable_rnn_lm import CharRNN, extract_strings
+from tools.cognition.trainable_rnn_lm import CharRNN, extract_strings, select_training_sequences
 class TrainableRNNTests(unittest.TestCase):
  def test_training_changes_weights_and_scores_text(self):
   corpus=["echo list files","riscv add instruction","echo list files","riscv add instruction"]
@@ -23,6 +23,13 @@ class TrainableRNNTests(unittest.TestCase):
   extract_strings({"records":[{"title":"ICE connectivity","summary":"Candidate pairs are checked and nominated.","source_url":"https://example.invalid"}]},out)
   self.assertIn("Candidate pairs are checked and nominated.",out)
   self.assertNotIn("https://example.invalid",out)
+ def test_selects_deterministic_evenly_spaced_sequences(self):
+  corpus=[f"record-{i}" for i in range(200)]
+  selected=select_training_sequences(corpus,64)
+  self.assertEqual(len(selected),64)
+  self.assertEqual(selected[0],"record-0")
+  self.assertEqual(selected[-1],"record-199")
+  self.assertEqual(selected,select_training_sequences(corpus,64))
  def test_rejects_unknown_schema(self):
   with tempfile.TemporaryDirectory() as td:
    path=Path(td)/"bad.json";path.write_text('{"schema":"wrong"}')
