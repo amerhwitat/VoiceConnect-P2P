@@ -1,0 +1,25 @@
+{
+  "schema": "VOICECONNECT-NEURAL-TRAINING-RUNS-1",
+  "repository": "amerhwitat/VoiceConnect-P2P",
+  "updated_utc": "2026-12-14",
+  "runs": [],
+  "model_families": {
+    "RNN": {
+      "status": "not-trained",
+      "notes": "No peer-topology or ICE RNN checkpoint, corpus, or measured training run verified."
+    },
+    "LLM": {
+      "status": "not-trained",
+      "notes": "No bundled LLM weights or fine-tuning run verified."
+    },
+    "deep_learning": {
+      "status": "not-trained",
+      "notes": "WebRTC and Electron client implementations are not trained deep-learning models."
+    },
+    "reinforcement_learning": {
+      "status": "not-trained",
+      "notes": "No reviewed network simulation environment, reward function, training dataset, or validated policy verified."
+    }
+  },
+  "evidence_boundary": "Peer discovery, ICE/STUN/TURN and WebRTC features must be validated as networking functionality; do not describe them as trained AI models."
+}
