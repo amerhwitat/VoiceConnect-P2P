@@ -102,7 +102,7 @@ jobs:
           p=Path("data/neural/trained-toy-cnn.json")
           model=json.loads(p.read_text())
           run={"run_id":int(os.environ["GITHUB_RUN_ID"]),"run_url":f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}","status":"trained-and-validation-checked","model_family":"CNN","architecture":"4-filter 2D convolution + ReLU + 2x2 max-pooling + dense classifier","checkpoint":"data/neural/trained-toy-cnn.json","checkpoint_sha256":hashlib.sha256(p.read_bytes()).hexdigest(),"metrics":model["metrics"],"scope":"synthetic geometric-pattern smoke task only; not application user-data training"}
-          Path("data/neural/cnn_training_run_latest.json").write_text(json.dumps(run,indent=2)+"\\n")
+          Path("data/neural/cnn_training_run_latest.json").write_text(json.dumps(run,indent=2)+"\n")
           print(json.dumps(run))
           PY
           python -m json.tool data/neural/trained-toy-cnn.json >/dev/null
