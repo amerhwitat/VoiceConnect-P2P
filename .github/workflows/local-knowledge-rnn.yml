@@ -8,6 +8,8 @@ on:
       - "data/neural/shared_curated_knowledge.json"
       - "tools/cognition/trainable_rnn_lm.py"
       - "tests/test_trainable_rnn_lm.py"
+      - "tools/cognition/train_toy_cnn.py"
+      - "tests/test_toy_cnn.py"
       - ".github/workflows/local-knowledge-rnn.yml"
 permissions:
   contents: write
