@@ -109,3 +109,22 @@ test("media workspace exposes capture quality, audio enhancements and honest loc
   assert.ok(app.includes("applyDisplayVideoEffect"));
   assert.ok(html.includes("they are not encoded into outgoing video"));
 });
+
+test("Electron desktop sharing uses an explicit consent-gated native source picker", () => {
+  const main = fs.readFileSync(path.join(root, "electron-main.cjs"), "utf8");
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+  assert.ok(main.includes("setDisplayMediaRequestHandler"));
+  assert.ok(main.includes("desktopCapturer.getSources"));
+  assert.ok(main.includes('granted.has("screen")'));
+  assert.ok(main.includes('callback(null)'));
+  assert.ok(main.includes("useSystemPicker: true"));
+  assert.ok(pkg.build.mac.extendInfo.NSAudioCaptureUsageDescription);
+});
+
+test("system audio is requested only when supported by the desktop host", () => {
+  const main = fs.readFileSync(path.join(root, "electron-main.cjs"), "utf8");
+  assert.ok(main.includes("supportsSystemAudioLoopback"));
+  assert.ok(main.includes('process.platform === "win32"'));
+  assert.ok(main.includes("macOS 14.2+"));
+  assert.ok(main.includes('streams.audio = "loopback"'));
+});
