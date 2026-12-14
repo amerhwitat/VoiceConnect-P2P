@@ -32,7 +32,7 @@ jobs:
       - name: Train application-specific knowledge RNN
         run: |
           set -euo pipefail
-          python tools/cognition/trainable_rnn_lm.py train --source data/neural/knowledge_database.json --source data/neural/shared_curated_knowledge.json --output data/neural/trained-knowledge-rnn.json --epochs 24 --hidden 16 --seed 17
+          python tools/cognition/trainable_rnn_lm.py train --source data/neural/knowledge_database.json --source data/neural/shared_curated_knowledge.json --output data/neural/trained-knowledge-rnn.json --epochs 12 --hidden 16 --seed 17 --max-sequences 64
           python tools/cognition/trainable_rnn_lm.py score --model data/neural/trained-knowledge-rnn.json --text "WebRTC ICE STUN TURN DTLS-SRTP secure media data channel"
           test -s data/neural/trained-knowledge-rnn.json
       - name: Record reproducible training provenance
