@@ -730,9 +730,24 @@ async function gatherDirectDescription(pc, label){
   }
   return result;
 }
+let directRenegotiationPending = false;
 async function renegotiateDirectPeer() {
   const pc=directPeerConnection;
-  if(!pc || pc.signalingState!=="stable") return;
+  if(!pc) return;
+  if(pc.signalingState!=="stable") {
+    if(!directRenegotiationPending) {
+      directRenegotiationPending = true;
+      const retry = () => {
+        if(pc.signalingState!=="stable") return;
+        pc.removeEventListener("signalingstatechange", retry);
+        directRenegotiationPending = false;
+        renegotiateDirectPeer();
+      };
+      pc.addEventListener("signalingstatechange", retry);
+    }
+    directStatus("Media track added. Waiting for the current negotiation to finish before creating an updated offer…");
+    return;
+  }
   try { await pc.setLocalDescription(await pc.createOffer()); await gatherDirectDescription(pc,"Updated direct offer"); directStatus("Updated direct offer ready. Exchange the new connection text with your peer to apply the media change."); }
   catch(error) { directStatus("Could not renegotiate direct media: "+error.message); }
 }
