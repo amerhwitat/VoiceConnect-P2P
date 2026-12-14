@@ -2,7 +2,7 @@ name: build-and-package
 
 on:
   push:
-    branches: [main]
+    branches: [main, "merge/voiceconnect-integration-main-20261213"]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
@@ -67,11 +67,8 @@ jobs:
             build/*.zip
 
   macos:
-    runs-on: macos-14
-    # macOS runner minutes are not available on every account; the job is
-    # informational so Linux/Windows results are still reported. Build the DMG
-    # locally with packaging/macos/build-dmg.sh when the runner is unavailable.
-    continue-on-error: true
+    runs-on: macos-15
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Configure
