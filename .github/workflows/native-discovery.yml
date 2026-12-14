@@ -1,0 +1,28 @@
+name: Native discovery core
+on:
+  push:
+    branches: ["feat/native-discovery-cache-client-20261212"]
+    paths:
+      - "src/core/**"
+      - "tests/core_test.cpp"
+      - "CMakeLists.txt"
+      - ".github/workflows/native-discovery.yml"
+  pull_request:
+    paths:
+      - "src/core/**"
+      - "tests/core_test.cpp"
+      - "CMakeLists.txt"
+      - ".github/workflows/native-discovery.yml"
+permissions:
+  contents: read
+jobs:
+  linux-core:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure core and tests
+        run: cmake -S . -B build -DVOICECONNECT_BUILD_APP=OFF -DVOICECONNECT_BUILD_TESTS=ON
+      - name: Build
+        run: cmake --build build --parallel 2
+      - name: Run tests
+        run: ctest --test-dir build --output-on-failure
