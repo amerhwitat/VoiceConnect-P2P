@@ -43,3 +43,5 @@ Use the current repository's release evidence and workflows for current status. 
 ## License provenance
 
 The source subproject README states that the earlier VoiceConnect project had no project license and asks maintainers to add one before redistribution. No separate license file was present in the imported `voiceconnect-p2p` subtree. Confirm the rights-holder's intended license and add an explicit license before redistributing this subproject or shipping it to third parties. The parent repository's license, if any, should not be assumed to automatically relicense separately authored historical code.
+
+CI validation is tracked by the parent repository's Electron/WebRTC cross-platform workflow; this note is intentionally kept inside the subproject so changes to its source trigger that workflow.
