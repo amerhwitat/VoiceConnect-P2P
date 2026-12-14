@@ -37,9 +37,24 @@
   "shared_curated_dataset": {
     "path": "data/neural/shared_curated_knowledge.json",
     "dataset_id": "amerhwitat-cross-app-reference-knowledge-2026-12",
-    "records": 4,
-    "sources": 4,
-    "status": "added-as-reviewed-training-candidates-not-trained",
-    "note": "No new local checkpoint or training run is claimed. Training requires a repository-owned trainer, reproducible run, checkpoint, metrics and validation."
+    "records": 7,
+    "sources": 7,
+    "status": "expanded-app-domain-corpus-awaiting-local-training",
+    "note": "Local training workflow added; only its completed run and checkpoint hashes may be recorded as trained."
+  },
+  "training_pipeline": {
+    "trainer": "tools/cognition/trainable_rnn_lm.py",
+    "epochs": 24,
+    "hidden_size": 16,
+    "seed": 17,
+    "objective": "next-character prediction",
+    "scope": "small character-level vanilla RNN; advisory scoring only; not an LLM, semantic reasoner, or command authority",
+    "checkpoint_path": "data/neural/trained-knowledge-rnn.json",
+    "validation": [
+      "unit-tests",
+      "checkpoint-roundtrip",
+      "domain-score-smoke",
+      "dataset-and-checkpoint-sha256"
+    ]
   }
 }
