@@ -1,5 +1,4 @@
 const { app, BrowserWindow, dialog, session, ipcMain, desktopCapturer } = require("electron");
-const os = require("node:os");
 const path = require("node:path");
 const fs = require("node:fs");
 const { pathToFileURL } = require("node:url");
@@ -251,12 +250,7 @@ async function startDesktop() {
     // Chromium's getDisplayMedia API needs an Electron main-process handler.
     // Use the OS picker when Electron exposes it (macOS 15+); otherwise show
     // a native, explicit source-selection dialog. Never auto-select a source.
-    const supportsSystemAudioLoopback = () => {
-      if (process.platform === "win32") return true;
-      if (process.platform !== "darwin") return false;
-      const [major = 0, minor = 0] = os.release().split(".").map(Number);
-      return major > 23 || (major === 23 && minor >= 2); // macOS 14.2+
-    };
+    const supportsSystemAudioLoopback = () => process.platform === "win32";
     session.defaultSession.setDisplayMediaRequestHandler(async (request, callback) => {
       try {
         const frame = request.frame;
