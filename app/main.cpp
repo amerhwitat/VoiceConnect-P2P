@@ -342,6 +342,15 @@ int main(int argc, char** argv) {
             ui.request_minimize = false;
             glfwIconifyWindow(window);
         }
+        if (ui.request_toggle_maximize) {
+            ui.request_toggle_maximize = false;
+            if (glfwGetWindowAttrib(window, GLFW_MAXIMIZED) == GLFW_TRUE) {
+                glfwRestoreWindow(window);
+            } else {
+                glfwMaximizeWindow(window);
+            }
+        }
+        ui.window_maximized = glfwGetWindowAttrib(window, GLFW_MAXIMIZED) == GLFW_TRUE;
         if (ui.request_close) {
             ui.request_close = false;
             running = false;
