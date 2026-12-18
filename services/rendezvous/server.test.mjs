@@ -172,7 +172,8 @@ test("peer directory publishes the observed IP only after explicit discovery opt
     method: "POST",
     headers: { Authorization: `Bearer ${TOKEN}`, "content-type": "application/json" },
     body: JSON.stringify({
-      peerId: "peer-a", clientId: "peer-a", displayName: "Peer A", discoverable: true
+      peerId: "peer-a", clientId: "peer-a", displayName: "Peer A", discoverable: true,
+      shareLocation: true, latitude: 50.85, longitude: 4.35
     })
   });
   assert.equal(publish.status, 200);
@@ -185,7 +186,16 @@ test("peer directory publishes the observed IP only after explicit discovery opt
   assert.equal(directory.peers[0].peerId, "peer-a");
   assert.equal(directory.peers[0].displayName, "Peer A");
   assert.equal(directory.peers[0].endpoint, "127.0.0.1");
+  assert.equal(directory.peers[0].latitude, 50.85);
+  assert.equal(directory.peers[0].longitude, 4.35);
   assert.equal(typeof directory.peers[0].lastSeenAt, "number");
+
+  const invalidLocation = await fetch(`http://127.0.0.1:${address.port}/v1/discovery/peers`, {
+    method: "POST", headers: { Authorization: `Bearer ${TOKEN}`, "content-type": "application/json" },
+    body: JSON.stringify({ peerId: "peer-b", clientId: "peer-b", discoverable: true,
+      shareLocation: true, latitude: 120, longitude: 0 })
+  });
+  assert.equal(invalidLocation.status, 400);
 
   const withdraw = await fetch(`http://127.0.0.1:${address.port}/v1/discovery/peers`, {
     method: "POST",
