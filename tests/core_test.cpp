@@ -467,6 +467,9 @@ static void testRoomDirectoryAndDiscoveryCache() {
     CHECK(restoredCache.peers[0].endpoint == "203.0.113.44");
     CHECK(restoredCache.peers[0].has_location);
     CHECK(restoredCache.peers[0].latitude == 50.85);
+    CHECK(restored.mergePeerDirectory(
+        R"({"version":1,"peers":[{"peerId":"internet-peer-1","displayName":"Remote Peer","endpoint":"203.0.113.44","lastSeenAt":1800000000000,"expiresAt":1800000120000}]})", &error));
+    CHECK(!restored.discoveryCacheSnapshot().peers[0].has_location);
 }
 
 
