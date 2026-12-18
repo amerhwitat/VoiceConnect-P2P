@@ -1,4 +1,5 @@
 #include "discovery.h"
+#include "net.h"
 
 #include <algorithm>
 #include <cctype>
@@ -424,6 +425,11 @@ bool RoomDirectoryClient::parsePeerDirectory(const std::string& body,
         DiscoveredPeer peer;
         peer.peer_id = item.getString("peerId");
         peer.display_name = item.getString("displayName");
+        peer.endpoint = item.getString("endpoint");
+        if (!peer.endpoint.empty() && !isIpv4Literal(peer.endpoint) && !isIpv6Literal(peer.endpoint)) {
+            if (error) *error = "invalid peer endpoint address";
+            return false;
+        }
         peer.source = "authenticated-rendezvous";
         peer.trust = DiscoveryTrust::Pending;
         peer.last_seen_at = positiveInt(item, "lastSeenAt");
