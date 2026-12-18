@@ -117,6 +117,7 @@ bool Store::mergePeerDirectory(const std::string& responseJson, std::string* err
             discovery_cache_.peers.push_back(peer);
         } else {
             it->display_name = peer.display_name;
+            if (!peer.endpoint.empty()) it->endpoint = peer.endpoint;
             it->source = "authenticated-rendezvous";
             it->last_seen_at = std::max(it->last_seen_at, peer.last_seen_at);
             it->expires_at = std::max(it->expires_at, peer.expires_at);
