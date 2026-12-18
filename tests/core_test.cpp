@@ -328,10 +328,14 @@ static void testRoomDirectoryAndDiscoveryCache() {
 
     std::vector<DiscoveredPeer> internetPeers;
     const std::string peerBody =
-        R"({"version":1,"peers":[{"peerId":"internet-peer-1","displayName":"Remote Peer","lastSeenAt":1800000000000,"expiresAt":1800000120000}]})";
+        R"({"version":1,"peers":[{"peerId":"internet-peer-1","displayName":"Remote Peer","endpoint":"203.0.113.44","latitude":50.85,"longitude":4.35,"lastSeenAt":1800000000000,"expiresAt":1800000120000}]})";
     CHECK(RoomDirectoryClient::parsePeerDirectory(peerBody, internetPeers, &error));
     CHECK(internetPeers.size() == 1);
     CHECK(internetPeers[0].trust == DiscoveryTrust::Pending);
+    CHECK(internetPeers[0].endpoint == "203.0.113.44");
+    CHECK(internetPeers[0].has_location);
+    CHECK(internetPeers[0].latitude == 50.85);
+    CHECK(internetPeers[0].longitude == 4.35);
 
     // Trust is opt-in, bound to the presented key fingerprint, and revocation
     // survives cache serialization and later rediscovery.
@@ -368,6 +372,12 @@ static void testRoomDirectoryAndDiscoveryCache() {
     CHECK(!restoredTrust.revokePeer("bad peer"));
     CHECK(!RoomDirectoryClient::parsePeerDirectory(
         R"({"version":1,"peers":[{"peerId":"bad peer","displayName":"Bad","lastSeenAt":1800000000000,"expiresAt":1800000120000}]})",
+        internetPeers, &error));
+    CHECK(!RoomDirectoryClient::parsePeerDirectory(
+        R"({"version":1,"peers":[{"peerId":"peer-bad-ip","endpoint":"not-an-ip","lastSeenAt":1800000000000,"expiresAt":1800000120000}]})",
+        internetPeers, &error));
+    CHECK(!RoomDirectoryClient::parsePeerDirectory(
+        R"({"version":1,"peers":[{"peerId":"peer-bad-geo","latitude":91,"longitude":0,"lastSeenAt":1800000000000,"expiresAt":1800000120000}]})",
         internetPeers, &error));
 
     bool transport_called = false;
@@ -454,6 +464,12 @@ static void testRoomDirectoryAndDiscoveryCache() {
     CHECK(restoredCache.rooms[0].room_id == "team-room_1");
     CHECK(restoredCache.peers.size() == 1);
     CHECK(restoredCache.peers[0].trust == DiscoveryTrust::Pending);
+    CHECK(restoredCache.peers[0].endpoint == "203.0.113.44");
+    CHECK(restoredCache.peers[0].has_location);
+    CHECK(restoredCache.peers[0].latitude == 50.85);
+    CHECK(restored.mergePeerDirectory(
+        R"({"version":1,"peers":[{"peerId":"internet-peer-1","displayName":"Remote Peer","endpoint":"203.0.113.44","lastSeenAt":1800000000000,"expiresAt":1800000120000}]})", &error));
+    CHECK(!restored.discoveryCacheSnapshot().peers[0].has_location);
 }
 
 

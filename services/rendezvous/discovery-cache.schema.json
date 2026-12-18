@@ -18,6 +18,8 @@
           "peerId": { "type": "string", "minLength": 1, "maxLength": 64 },
           "displayName": { "type": "string", "maxLength": 128 },
           "endpoint": { "type": "string", "maxLength": 256 },
+          "latitude": { "type": "number", "minimum": -90, "maximum": 90 },
+          "longitude": { "type": "number", "minimum": -180, "maximum": 180 },
           "lastSeenAt": { "type": "integer", "minimum": 0 },
           "source": { "enum": ["lan", "configured-peer", "authenticated-rendezvous", "user-import"] },
           "trustState": { "enum": ["unknown", "pending", "approved", "blocked"] },

@@ -16,6 +16,10 @@ struct DiscoveredPeer {
     std::string peer_id;
     std::string display_name;
     std::string endpoint;
+    // Approximate coordinates are shared explicitly by the peer; never inferred from raw IP locally.
+    double latitude = 0.0;
+    double longitude = 0.0;
+    bool has_location = false;
     std::string source = "authenticated-rendezvous";
     std::string public_key_fingerprint;
     DiscoveryTrust trust = DiscoveryTrust::Pending;

@@ -323,6 +323,10 @@ void drawTopBar(ImDrawList* dl, Layout& L, Engine& engine, AppUi& ui) {
                              8.0f, 12.5f, true})) {
         ui.show_settings = !ui.show_settings;
     }
+    x -= 78.0f;
+    if (uiButton("##globeToggle", V(x, 14), 70, 28, "Globe",
+                 ButtonStyle{ui.show_globe ? gAccentSoft : kCard, ui.show_globe ? gAccent : kText, kStrokeSoft,
+                             8.0f, 12.0f, true})) ui.show_globe = !ui.show_globe;
 
     if (closeHover && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) ui.request_close = true;
     if (minHover && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) ui.request_minimize = true;
@@ -522,6 +526,79 @@ void drawMessage(ImDrawList* dl, Layout& L, AppUi& ui, const UiMessage& m, float
     text(dl, gFontRegular, 13.0f, V(a.x + 12.0f, a.y + 10.0f), kText, uiText(m.body, ui.lang), bw - 24.0f);
     text(dl, gFontRegular, 9.8f, V(a.x + bw + 8.0f, a.y + bh - 12.0f), kTextFaint, m.time);
     y += bh + 24.0f;
+}
+
+
+void drawGlobeMap(ImDrawList* dl, Engine& engine, AppUi& ui, ImVec2 a, ImVec2 b) {
+    const float pad = 22.0f;
+    text(dl, gFontBold, 16.0f, V(a.x + pad, a.y + 16.0f), kText, "Peer globe");
+    text(dl, gFontRegular, 10.8f, V(a.x + pad, a.y + 40.0f), kTextFaint,
+         "Approximate positions shared by peers; IP addresses are routing hints, not geographic coordinates.");
+    dl->AddLine(V(a.x + pad, a.y + 62.0f), V(b.x - pad, a.y + 62.0f), kStrokeSoft, 1.0f);
+
+    const auto cache = engine.store().discoveryCacheSnapshot();
+    size_t located = 0;
+    for (const auto& peer : cache.peers) if (peer.has_location && peer.trust != DiscoveryTrust::Blocked) ++located;
+    const float panelTop = a.y + 76.0f;
+    const float panelBottom = b.y - 18.0f;
+    const float mapCx = a.x + (b.x - a.x) * 0.43f;
+    const float mapCy = (panelTop + panelBottom) * 0.5f + 4.0f;
+    const float radius = std::max(54.0f, std::min((b.x - a.x) * 0.31f, (panelBottom - panelTop) * 0.43f));
+    dl->AddCircleFilled(V(mapCx, mapCy), radius, IM_COL32(13, 34, 57, 255), 96);
+    dl->AddCircle(V(mapCx, mapCy), radius, alpha(gAccent, 210), 96, 2.0f);
+    for (int i = -2; i <= 2; ++i) {
+        const float k = static_cast<float>(i) / 3.0f;
+        const float rr = radius * std::sqrt(std::max(0.0f, 1.0f - k * k));
+        dl->AddEllipse(V(mapCx, mapCy), V(radius, rr), alpha(gAccent, 48), 0.0f, 64, 1.0f);
+        dl->AddEllipse(V(mapCx, mapCy), V(rr, radius), alpha(gAccent, 40), 0.0f, 64, 1.0f);
+    }
+    // Approximate continent silhouettes are deliberately schematic, not a navigation map.
+    dl->AddBezierCubic(V(mapCx - radius * 0.78f, mapCy - radius * 0.28f),
+        V(mapCx - radius * 0.54f, mapCy - radius * 0.70f), V(mapCx - radius * 0.12f, mapCy - radius * 0.48f),
+        V(mapCx - radius * 0.18f, mapCy - radius * 0.12f), alpha(kGreen, 45), 5.0f);
+    dl->AddBezierCubic(V(mapCx - radius * 0.18f, mapCy + radius * 0.02f),
+        V(mapCx - radius * 0.04f, mapCy + radius * 0.26f), V(mapCx - radius * 0.26f, mapCy + radius * 0.52f),
+        V(mapCx - radius * 0.10f, mapCy + radius * 0.78f), alpha(kGreen, 45), 5.0f);
+    dl->AddBezierCubic(V(mapCx + radius * 0.08f, mapCy - radius * 0.48f),
+        V(mapCx + radius * 0.64f, mapCy - radius * 0.72f), V(mapCx + radius * 0.76f, mapCy - radius * 0.18f),
+        V(mapCx + radius * 0.46f, mapCy + radius * 0.10f), alpha(kGreen, 45), 5.0f);
+
+    const float listX = a.x + (b.x - a.x) * 0.72f;
+    text(dl, gFontBold, 12.0f, V(listX, panelTop + 8.0f), kText, "Discovered peers");
+    text(dl, gFontRegular, 10.0f, V(listX, panelTop + 27.0f), kTextFaint,
+         std::to_string(cache.peers.size()) + " saved  ·  " + std::to_string(located) + " mapped");
+    float rowY = panelTop + 52.0f;
+    int row = 0;
+    for (const auto& peer : cache.peers) {
+        if (peer.trust == DiscoveryTrust::Blocked || row >= 10 || rowY + 36.0f > panelBottom) continue;
+        const std::string label = peer.display_name.empty() ? peer.peer_id : peer.display_name;
+        text(dl, gFontBold, 10.5f, V(listX, rowY), kText, label);
+        text(dl, gFontRegular, 9.5f, V(listX, rowY + 15.0f), kTextFaint,
+             (peer.endpoint.empty() ? "IP unavailable" : peer.endpoint) +
+             (peer.has_location ? "  ·  " + std::to_string(peer.latitude).substr(0, 6) + ", " +
+                 std::to_string(peer.longitude).substr(0, 7) : "  ·  location not shared"));
+        if (peer.has_location) {
+            const double lat = peer.latitude * 3.14159265358979323846 / 180.0;
+            const double lon = peer.longitude * 3.14159265358979323846 / 180.0;
+            const double px = std::cos(lat) * std::sin(lon);
+            const double py = -std::sin(lat);
+            const double pz = std::cos(lat) * std::cos(lon);
+            if (pz >= 0.0) {
+                const ImVec2 marker(mapCx + static_cast<float>(px) * radius * 0.88f,
+                                    mapCy + static_cast<float>(py) * radius * 0.88f);
+                dl->AddCircleFilled(marker, 5.0f, peer.trust == DiscoveryTrust::Approved ? kGreen : kAmber, 16);
+                dl->AddCircle(marker, 8.0f, alpha(kWhite, 170), 16, 1.0f);
+            }
+        }
+        rowY += 38.0f;
+        ++row;
+    }
+    if (located == 0) {
+        text(dl, gFontBold, 12.0f, V(mapCx - radius * 0.65f, mapCy + radius + 24.0f), kAmber,
+             "No peers have shared map coordinates yet.");
+    }
+    text(dl, gFontRegular, 9.5f, V(a.x + pad, b.y - 16.0f), kTextFaint,
+         "IP-only records are listed but not plotted. No third-party IP geolocation lookup is performed.");
 }
 
 void drawChat(ImDrawList* dl, Layout& L, Engine& engine, AppUi& ui, ImVec2 a, ImVec2 b) {
@@ -1111,7 +1188,8 @@ void uiDraw(Engine& engine, AppUi& ui) {
     (void)contentH;
 
     drawSidebar(dl, L, engine, ui, sideA, sideB);
-    drawChat(dl, L, engine, ui, chatA, chatB);
+    if (ui.show_globe) drawGlobeMap(dl, engine, ui, chatA, chatB);
+    else drawChat(dl, L, engine, ui, chatA, chatB);
     if (ui.show_settings) drawSettings(dl, L, engine, ui, setA, setB);
     drawStatusBar(dl, L, engine, ui);
 

@@ -1,4 +1,5 @@
 import http from "node:http";
+import { isIP } from "node:net";
 import crypto from "node:crypto";
 import { WebSocketServer, WebSocket } from "ws";
 
@@ -89,6 +90,8 @@ export function createRendezvousServer({ token, host = "0.0.0.0", port = 8080,
       }
       const peers = [...directoryPeers.values()]
         .map(peer => ({ peerId: peer.peerId, displayName: peer.displayName,
+          ...(peer.endpoint ? { endpoint: peer.endpoint } : {}),
+          ...(peer.shareLocation ? { latitude: peer.latitude, longitude: peer.longitude } : {}),
           lastSeenAt: peer.lastSeenAt, expiresAt: peer.expiresAt }))
         .sort((a, b) => a.peerId.localeCompare(b.peerId));
       res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
@@ -148,7 +151,9 @@ export function createRendezvousServer({ token, host = "0.0.0.0", port = 8080,
       }
       if (!body || !ID.test(body.peerId ?? "") || body.peerId !== body.clientId ||
           typeof body.discoverable !== "boolean" ||
-          (body.displayName !== undefined && (typeof body.displayName !== "string" || body.displayName.length > 128))) {
+          (body.displayName !== undefined && (typeof body.displayName !== "string" || body.displayName.length > 128)) ||
+          (body.shareLocation === true && (!Number.isFinite(body.latitude) || !Number.isFinite(body.longitude) ||
+            body.latitude < -90 || body.latitude > 90 || body.longitude < -180 || body.longitude > 180))) {
         res.writeHead(400, { "content-type": "application/json", "cache-control": "no-store" });
         res.end(JSON.stringify({ error: "invalid_peer_registration" }));
         return;
@@ -168,6 +173,13 @@ export function createRendezvousServer({ token, host = "0.0.0.0", port = 8080,
         directoryPeers.set(body.peerId, {
           peerId: body.peerId,
           displayName: (body.displayName || body.peerId).trim().slice(0, 128),
+          // Observe the TCP source address; ignore forwarded headers so clients cannot
+          // spoof another peer IP. This is disclosed only for opted-in directory entries.
+          endpoint: isIP(req.socket.remoteAddress || "") === 6 && (req.socket.remoteAddress || "").startsWith("::ffff:")
+            ? (req.socket.remoteAddress || "").slice(7) : (isIP(req.socket.remoteAddress || "") ? req.socket.remoteAddress : ""),
+          shareLocation: body.shareLocation === true,
+          latitude: body.shareLocation === true ? body.latitude : undefined,
+          longitude: body.shareLocation === true ? body.longitude : undefined,
           lastSeenAt: now,
           expiresAt
         });
