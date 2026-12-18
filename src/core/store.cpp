@@ -118,7 +118,9 @@ bool Store::mergePeerDirectory(const std::string& responseJson, std::string* err
         } else {
             it->display_name = peer.display_name;
             if (!peer.endpoint.empty()) it->endpoint = peer.endpoint;
-            if (peer.has_location) { it->latitude = peer.latitude; it->longitude = peer.longitude; it->has_location = true; }
+            it->has_location = peer.has_location;
+            if (peer.has_location) { it->latitude = peer.latitude; it->longitude = peer.longitude; }
+            else { it->latitude = 0.0; it->longitude = 0.0; }
             it->source = "authenticated-rendezvous";
             it->last_seen_at = std::max(it->last_seen_at, peer.last_seen_at);
             it->expires_at = std::max(it->expires_at, peer.expires_at);
@@ -202,10 +204,12 @@ bool Store::rememberDiscoveredPeer(const DiscoveredPeer& peer) {
         discovery_cache_.peers.push_back(std::move(pending));
         changed = true;
     } else if (peer.last_seen_at - it->last_seen_at >= 60000 || it->endpoint != peer.endpoint || it->display_name != peer.display_name ||
-               (peer.has_location && (!it->has_location || it->latitude != peer.latitude || it->longitude != peer.longitude))) {
+               (peer.has_location != it->has_location || (peer.has_location && (it->latitude != peer.latitude || it->longitude != peer.longitude)))) {
         it->display_name = peer.display_name.empty() ? it->display_name : peer.display_name;
         it->endpoint = peer.endpoint;
-        if (peer.has_location) { it->latitude = peer.latitude; it->longitude = peer.longitude; it->has_location = true; }
+        it->has_location = peer.has_location;
+        if (peer.has_location) { it->latitude = peer.latitude; it->longitude = peer.longitude; }
+        else { it->latitude = 0.0; it->longitude = 0.0; }
         it->source = peer.source;
         it->last_seen_at = peer.last_seen_at;
         it->expires_at = peer.expires_at;
