@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <utility>
 
 namespace vc {
@@ -56,6 +57,7 @@ Json DiscoveredPeer::toJson() const {
     j.set("peerId", peer_id);
     j.set("displayName", display_name);
     j.set("endpoint", endpoint);
+    if (has_location) { j.set("latitude", latitude); j.set("longitude", longitude); }
     j.set("source", source);
     j.set("publicKeyFingerprint", public_key_fingerprint);
     j.set("trustState", discoveryTrustName(trust));
@@ -69,6 +71,13 @@ DiscoveredPeer DiscoveredPeer::fromJson(const Json& j) {
     p.peer_id = j.getString("peerId");
     p.display_name = j.getString("displayName");
     p.endpoint = j.getString("endpoint");
+    if (j.has("latitude") && j.has("longitude")) {
+        const double lat = j.getDouble("latitude", 999.0);
+        const double lon = j.getDouble("longitude", 999.0);
+        if (std::isfinite(lat) && std::isfinite(lon) && lat >= -90.0 && lat <= 90.0 && lon >= -180.0 && lon <= 180.0) {
+            p.latitude = lat; p.longitude = lon; p.has_location = true;
+        }
+    }
     p.source = j.getString("source", "authenticated-rendezvous");
     p.public_key_fingerprint = j.getString("publicKeyFingerprint");
     p.trust = parseDiscoveryTrust(j.getString("trustState", "pending"));
@@ -426,6 +435,15 @@ bool RoomDirectoryClient::parsePeerDirectory(const std::string& body,
         peer.peer_id = item.getString("peerId");
         peer.display_name = item.getString("displayName");
         peer.endpoint = item.getString("endpoint");
+        if (item.has("latitude") && item.has("longitude")) {
+            const double lat = item.getDouble("latitude", 999.0);
+            const double lon = item.getDouble("longitude", 999.0);
+            if (!std::isfinite(lat) || !std::isfinite(lon) || lat < -90.0 || lat > 90.0 || lon < -180.0 || lon > 180.0) {
+                if (error) *error = "invalid peer location coordinates";
+                return false;
+            }
+            peer.latitude = lat; peer.longitude = lon; peer.has_location = true;
+        }
         if (!peer.endpoint.empty() && !isIpv4Literal(peer.endpoint) && !isIpv6Literal(peer.endpoint)) {
             if (error) *error = "invalid peer endpoint address";
             return false;
