@@ -164,7 +164,7 @@ test("one-time tickets authenticate and relay Aurora chm-vc-signal-1 messages", 
 });
 
 
-test("peer directory requires explicit publication and exposes no network address", async () => {
+test("peer directory publishes the observed IP only after explicit discovery opt-in", async () => {
   const denied = await fetch(`http://127.0.0.1:${address.port}/v1/discovery/peers`);
   assert.equal(denied.status, 401);
 
@@ -184,8 +184,8 @@ test("peer directory requires explicit publication and exposes no network addres
   assert.equal(directory.peers.length, 1);
   assert.equal(directory.peers[0].peerId, "peer-a");
   assert.equal(directory.peers[0].displayName, "Peer A");
-  assert.equal("address" in directory.peers[0], false);
-  assert.equal("ip" in directory.peers[0], false);
+  assert.equal(directory.peers[0].endpoint, "127.0.0.1");
+  assert.equal(typeof directory.peers[0].lastSeenAt, "number");
 
   const withdraw = await fetch(`http://127.0.0.1:${address.port}/v1/discovery/peers`, {
     method: "POST",
