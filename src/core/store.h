@@ -2,10 +2,12 @@
 #pragma once
 
 #include <map>
+#include <mutex>
 #include <string>
 #include <vector>
 
 #include "model.h"
+#include "discovery.h"
 
 namespace vc {
 
@@ -20,6 +22,11 @@ public:
     bool saveSmartModel();
     bool observeSmartEvent(const std::string& event);
     bool resetSmartModel();
+    bool saveDiscoveryCache();
+    bool rememberDiscoveredPeer(const DiscoveredPeer& peer);
+    DiscoveryCache discoveryCacheSnapshot() const;
+    bool mergeRoomDirectory(const std::string& responseJson, std::string* error = nullptr);
+    bool mergePeerDirectory(const std::string& responseJson, std::string* error = nullptr);
 
     // accounts
     std::vector<Account> accounts;
@@ -59,8 +66,12 @@ public:
     std::string historyPath() const;
     std::string peerCachePath() const;
     std::string smartModelPath() const;
+    std::string discoveryCachePath() const;
 
 private:
+    mutable std::mutex discovery_mutex_;
+    DiscoveryCache discovery_cache_;
+    bool writeDiscoveryCacheLocked();
     bool writeJson(const std::string& path, const Json& j);
     Json readJson(const std::string& path);
 };

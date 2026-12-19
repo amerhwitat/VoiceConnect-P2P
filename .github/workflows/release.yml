@@ -1,5 +1,10 @@
 name: build-and-package
 
+# Keep the platform matrix alive when rapid pushes supersede older commits.
+concurrency:
+  group: voiceconnect-release-${{ github.ref }}
+  cancel-in-progress: false
+
 on:
   push:
     branches: [main]
@@ -30,8 +35,10 @@ jobs:
       - name: Package
         run: cd build && cpack
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: voiceconnect-linux
+          name: voiceconnect-linux-${{ github.sha }}
+          if-no-files-found: warn
           path: |
             build/*.deb
             build/*.tar.gz
@@ -60,8 +67,10 @@ jobs:
           }
         shell: pwsh
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: voiceconnect-windows
+          name: voiceconnect-windows-${{ github.sha }}
+          if-no-files-found: warn
           path: |
             build/*.msi
             build/*.zip
@@ -84,6 +93,8 @@ jobs:
       - name: Package (DMG)
         run: cd build && cpack -G DragNDrop
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: voiceconnect-macos
+          name: voiceconnect-macos-${{ github.sha }}
+          if-no-files-found: warn
           path: build/*.dmg

@@ -1,0 +1,166 @@
+name: Train local reviewed knowledge RNN
+on:
+  workflow_dispatch:
+  push:
+    branches: [ai/training-audit-20261215]
+    paths:
+      - "data/neural/knowledge_database.json"
+      - "data/neural/shared_curated_knowledge.json"
+      - "tools/cognition/trainable_rnn_lm.py"
+      - "tests/test_trainable_rnn_lm.py"
+      - "tools/cognition/train_toy_cnn.py"
+      - "tests/test_toy_cnn.py"
+      - ".github/workflows/local-knowledge-rnn.yml"
+permissions:
+  contents: write
+concurrency:
+  group: local-knowledge-rnn-${{ github.repository }}
+  cancel-in-progress: false
+jobs:
+  train:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install NumPy for CNN smoke training
+        run: python -m pip install --disable-pip-version-check numpy
+      - name: Unit tests and source validation
+        run: |
+          python -m py_compile tools/cognition/trainable_rnn_lm.py
+          python -m unittest discover -s tests -p "test_trainable_rnn_lm.py" -v
+          python -m json.tool data/neural/knowledge_database.json >/dev/null
+          python -m json.tool data/neural/shared_curated_knowledge.json >/dev/null
+      - name: Validate CNN trainer and tests
+        run: |
+          python -m py_compile tools/cognition/train_toy_cnn.py
+          python -m unittest discover -s tests -p "test_toy_cnn.py" -v
+      - name: Train application-specific knowledge RNN
+        run: |
+          set -euo pipefail
+          python tools/cognition/trainable_rnn_lm.py train --source data/neural/knowledge_database.json --source data/neural/shared_curated_knowledge.json --output data/neural/trained-knowledge-rnn.json --epochs 12 --hidden 16 --seed 17 --max-sequences 64
+          python tools/cognition/trainable_rnn_lm.py score --model data/neural/trained-knowledge-rnn.json --text "WebRTC ICE STUN TURN DTLS-SRTP secure media data channel"
+          test -s data/neural/trained-knowledge-rnn.json
+      - name: Record reproducible training provenance
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: |
+          python - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          root=Path("data/neural")
+          model=json.loads((root/"trained-knowledge-rnn.json").read_text())
+          source_paths=[root/"knowledge_database.json",root/"shared_curated_knowledge.json"]
+          dataset_hash=hashlib.sha256(b"".join(p.read_bytes() for p in source_paths)).hexdigest()
+          checkpoint_hash=hashlib.sha256((root/"trained-knowledge-rnn.json").read_bytes()).hexdigest()
+          meta=model.get("metadata",{})
+          run_id=int(os.environ["GITHUB_RUN_ID"])
+          run={
+            "run_id":run_id,
+            "run_url":f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{run_id}",
+            "status":"trained-and-roundtrip-validated",
+            "model_family":"RNN",
+            "architecture":"character-level vanilla RNN",
+            "model_file":"data/neural/trained-knowledge-rnn.json",
+            "checkpoint_sha256":checkpoint_hash,
+            "dataset_sha256":dataset_hash,
+            "training":{
+              "training_sequences":meta.get("training_sequences"),
+              "vocabulary":len(model.get("vocabulary",[])),
+              "hidden_size":model.get("hidden_size"),
+              "epochs":meta.get("epochs"),
+              "loss_first":meta.get("initial_mean_nll"),
+              "loss_last":meta.get("final_mean_nll"),
+              "seed":meta.get("seed")
+            },
+            "scope":"advisory application knowledge-text scoring only; no execution authority"
+          }
+          (root/"training_run_latest.json").write_text(json.dumps(run,indent=2)+"\n")
+          registry_path=root/"training_runs.json"
+          registry=json.loads(registry_path.read_text())
+          registry.setdefault("runs",[])
+          if not any(x.get("run_id")==run_id for x in registry["runs"]):
+            registry["runs"].append(run)
+          registry["latest_local_knowledge_rnn"]=run
+          registry["latest_training_attempt"]={"run_id":run.get("run_id"),"run_url":run.get("run_url"),"status":"completed","checkpoint_created":True,"metrics":run.get("training"),"checkpoint_sha256":run.get("checkpoint_sha256")}
+          family=registry.setdefault("model_families",{}).get("RNN")
+          if isinstance(family,dict):
+            family["status"]="trained-and-roundtrip-validated"
+            family["notes"]="Local application-specific character-level RNN; see latest_local_knowledge_rnn for run, corpus and checkpoint hashes."
+          else:
+            registry["model_families"]["RNN"]={"status":"trained-and-roundtrip-validated","notes":"Local application-specific character-level RNN; see latest_local_knowledge_rnn for run, corpus and checkpoint hashes."}
+          registry["updated_utc"]="2026-12-15"
+          registry_path.write_text(json.dumps(registry,indent=2)+"\n")
+          print(json.dumps(run))
+          PY
+      - name: Train CNN smoke model on deterministic synthetic image patterns
+        run: |
+          python tools/cognition/train_toy_cnn.py --output data/neural/trained-toy-cnn.json --epochs 30 --seed 19
+          python - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          p=Path("data/neural/trained-toy-cnn.json")
+          model=json.loads(p.read_text())
+          run={"run_id":int(os.environ["GITHUB_RUN_ID"]),"run_url":f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}","status":"trained-and-validation-checked","model_family":"CNN","architecture":"4-filter 2D convolution + ReLU + 2x2 max-pooling + dense classifier","checkpoint":"data/neural/trained-toy-cnn.json","checkpoint_sha256":hashlib.sha256(p.read_bytes()).hexdigest(),"metrics":model["metrics"],"scope":"synthetic geometric-pattern smoke task only; not application user-data training"}
+          Path("data/neural/cnn_training_run_latest.json").write_text(json.dumps(run,indent=2)+"\n")
+          print(json.dumps(run))
+          PY
+          python -m json.tool data/neural/trained-toy-cnn.json >/dev/null
+          python -m json.tool data/neural/cnn_training_run_latest.json >/dev/null
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ github.event.repository.name }}-trained-knowledge-rnn
+          path: |
+            data/neural/trained-knowledge-rnn.json
+            data/neural/training_run_latest.json
+            data/neural/trained-toy-cnn.json
+            data/neural/cnn_training_run_latest.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Commit checkpoint and training record safely to this branch
+        run: |
+          mkdir -p "$RUNNER_TEMP/rnn-result"
+          cp data/neural/trained-knowledge-rnn.json "$RUNNER_TEMP/rnn-result/checkpoint.json"
+          cp data/neural/training_run_latest.json "$RUNNER_TEMP/rnn-result/run.json"
+          cp data/neural/trained-toy-cnn.json "$RUNNER_TEMP/cnn-result-checkpoint.json"
+          cp data/neural/cnn_training_run_latest.json "$RUNNER_TEMP/cnn-result-run.json"
+          git fetch origin "$GITHUB_REF_NAME"
+          git reset --hard "origin/$GITHUB_REF_NAME"
+          cp "$RUNNER_TEMP/cnn-result-checkpoint.json" data/neural/trained-toy-cnn.json
+          cp "$RUNNER_TEMP/cnn-result-run.json" data/neural/cnn_training_run_latest.json
+          cp "$RUNNER_TEMP/rnn-result/checkpoint.json" data/neural/trained-knowledge-rnn.json
+          cp "$RUNNER_TEMP/rnn-result/run.json" data/neural/training_run_latest.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root=Path("data/neural")
+          run=json.loads((root/"training_run_latest.json").read_text())
+          path=root/"training_runs.json"
+          registry=json.loads(path.read_text())
+          cnn_run=json.loads((root/"cnn_training_run_latest.json").read_text())
+          registry.setdefault("cnn_runs",[])
+          if not any(x.get("run_id")==cnn_run["run_id"] for x in registry["cnn_runs"]):
+            registry["cnn_runs"].append(cnn_run)
+          registry["latest_cnn_training_attempt"]={"run_id":cnn_run["run_id"],"run_url":cnn_run["run_url"],"status":cnn_run["status"],"checkpoint_sha256":cnn_run["checkpoint_sha256"],"metrics":cnn_run["metrics"]}
+          registry.setdefault("runs",[])
+          if not any(x.get("run_id")==run["run_id"] for x in registry["runs"]):
+            registry["runs"].append(run)
+          registry["latest_local_knowledge_rnn"]=run
+          family=registry.setdefault("model_families",{}).get("RNN")
+          if isinstance(family,dict):
+            family["status"]="trained-and-roundtrip-validated"
+            family["notes"]="Local application-specific character-level RNN; see latest_local_knowledge_rnn for run, corpus and checkpoint hashes."
+          else:
+            registry["model_families"]["RNN"]={"status":"trained-and-roundtrip-validated","notes":"Local application-specific character-level RNN; see latest_local_knowledge_rnn for run, corpus and checkpoint hashes."}
+          registry["updated_utc"]="2026-12-15"
+          path.write_text(json.dumps(registry,indent=2)+"\n")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+amerhwitat@users.noreply.github.com"
+          git add data/neural/trained-knowledge-rnn.json data/neural/training_run_latest.json data/neural/training_runs.json data/neural/trained-toy-cnn.json data/neural/cnn_training_run_latest.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(ai): save validated application RNN checkpoint"
+            git push origin "HEAD:$GITHUB_REF_NAME"
+          fi

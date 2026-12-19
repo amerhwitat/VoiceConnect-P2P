@@ -1,0 +1,60 @@
+name: iOS core build (device + simulator)
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  ios-core:
+    runs-on: macos-15
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - name: ios-device-arm64
+            sysroot: iphoneos
+            arch: arm64
+          - name: ios-simulator-arm64
+            sysroot: iphonesimulator
+            arch: arm64
+    name: ${{ matrix.target.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Apple toolchain
+        run: |
+          xcodebuild -version
+          xcrun --sdk ${{ matrix.target.sysroot }} --show-sdk-version
+      - name: Configure static core library
+        run: |
+          cmake -S . -B "build/${{ matrix.target.name }}" -G Xcode \
+            -DCMAKE_SYSTEM_NAME=iOS \
+            -DCMAKE_OSX_SYSROOT=${{ matrix.target.sysroot }} \
+            -DCMAKE_OSX_ARCHITECTURES=${{ matrix.target.arch }} \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 \
+            -DVOICECONNECT_BUILD_APP=OFF \
+            -DVOICECONNECT_BUILD_TESTS=OFF
+      - name: Build
+        run: cmake --build "build/${{ matrix.target.name }}" --config Release --parallel 2
+      - name: Stage library and toolchain manifest
+        run: |
+          mkdir -p "dist/${{ matrix.target.name }}"
+          find "build/${{ matrix.target.name }}" -name 'libvoiceconnect_core.a' -exec cp {} "dist/${{ matrix.target.name }}/" \;
+          test -s "dist/${{ matrix.target.name }}/libvoiceconnect_core.a"
+          {
+            echo "target=${{ matrix.target.name }}"
+            echo "architecture=${{ matrix.target.arch }}"
+            echo "sdk=${{ matrix.target.sysroot }}"
+            echo "deployment_target=15.0"
+            xcodebuild -version
+            xcrun --sdk ${{ matrix.target.sysroot }} --show-sdk-version
+            shasum -a 256 "dist/${{ matrix.target.name }}/libvoiceconnect_core.a"
+          } > "dist/${{ matrix.target.name }}/BUILD-MANIFEST.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voiceconnect-${{ matrix.target.name }}
+          path: dist/${{ matrix.target.name }}/
+          if-no-files-found: error
+          retention-days: 30
