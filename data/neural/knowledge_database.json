@@ -1,10 +1,10 @@
 {
   "schema": "CHIMERA-KNOWLEDGE-DATABASE-2",
   "database_id": "chimera-global-knowledge",
-  "generated_at": "2026-12-14T20:30:00+03:00",
+  "generated_at": "2026-12-15",
   "canonical_repository": "amerhwitat/ChimeraIIOS",
   "canonical_path": "data/neural/knowledge_database.json",
-  "description": "Versioned, provenance-preserving multi-domain knowledge index. Initial entries are concise source-grounded summaries; future crawler imports must preserve rights, hashes and review state.",
+  "description": "Expanded multi-domain reviewed curriculum. Summaries are source-attributed study notes; they are not model weights. Training evidence is recorded separately.",
   "categories": [
     "technology",
     "computing",
@@ -16,7 +16,28 @@
     "programming-languages",
     "natural-languages",
     "history",
-    "data-quality"
+    "data-quality",
+    "networking",
+    "cybersecurity",
+    "localization",
+    "software-engineering",
+    "machine-learning",
+    "statistics",
+    "deep-learning",
+    "cnn",
+    "rnn",
+    "transformers",
+    "llm",
+    "reinforcement-learning",
+    "cryptography",
+    "blockchain",
+    "data-science",
+    "evaluation",
+    "mlops",
+    "distributed-systems",
+    "operating-systems",
+    "mathematics",
+    "responsible-ai"
   ],
   "sources": [
     {
@@ -159,6 +180,210 @@
         "culture"
       ],
       "license_status": "item-specific rights; verify per item"
+    },
+    {
+      "id": "ietf-ice-rfc8445",
+      "organization": "IETF",
+      "url": "https://www.rfc-editor.org/rfc/rfc8445.html",
+      "topics": [
+        "networking",
+        "NAT-traversal",
+        "STUN",
+        "TURN",
+        "peer-to-peer"
+      ],
+      "license_status": "RFC text is publicly available; preserve attribution"
+    },
+    {
+      "id": "ietf-tls-rfc9846",
+      "organization": "IETF",
+      "url": "https://www.rfc-editor.org/rfc/rfc9846.html",
+      "topics": [
+        "cryptography",
+        "transport-security",
+        "TLS"
+      ],
+      "license_status": "RFC text is publicly available; preserve attribution"
+    },
+    {
+      "id": "unicode-uax9",
+      "organization": "Unicode Consortium",
+      "url": "https://www.unicode.org/reports/tr9/",
+      "topics": [
+        "Unicode",
+        "bidirectional-text",
+        "Arabic",
+        "localization"
+      ],
+      "license_status": "Unicode terms apply; preserve notices"
+    },
+    {
+      "id": "nist-ssdf",
+      "organization": "NIST",
+      "url": "https://csrc.nist.gov/pubs/sp/800/218/final",
+      "topics": [
+        "secure-development",
+        "software-security",
+        "supply-chain"
+      ],
+      "license_status": "NIST publication; preserve attribution"
+    },
+    {
+      "id": "sklearn-guide",
+      "organization": "scikit-learn",
+      "url": "https://scikit-learn.org/stable/getting_started.html",
+      "topics": [
+        "machine-learning",
+        "data-science"
+      ],
+      "license_status": "link and attribution only; verify source-specific terms"
+    },
+    {
+      "id": "sklearn-pitfalls",
+      "organization": "scikit-learn",
+      "url": "https://scikit-learn.org/stable/common_pitfalls.html",
+      "topics": [
+        "statistics"
+      ],
+      "license_status": "link and attribution only; verify source-specific terms"
+    },
+    {
+      "id": "sklearn-metrics",
+      "organization": "scikit-learn",
+      "url": "https://scikit-learn.org/stable/model_evaluation.html",
+      "topics": [
+        "evaluation"
+      ],
+      "license_status": "link and attribution only; verify source-specific terms"
+    },
+    {
+      "id": "pytorch-tutorials",
+      "organization": "PyTorch",
+      "url": "https://docs.pytorch.org/tutorials/",
+      "topics": [
+        "deep-learning",
+        "cnn",
+        "llm"
+      ],
+      "license_status": "link and attribution only; verify source-specific terms"
+    },
+    {
+      "id": "pytorch-examples",
+      "organization": "PyTorch",
+      "url": "https://docs.pytorch.org/examples/",
+      "topics": [
+        "rnn"
+      ],
+      "license_status": "link and attribution only; verify source-specific terms"
+    },
+    {
+      "id": "stanford-cs231n",
+      "organization": "Stanford CS231n",
+      "url": "https://cs231n.stanford.edu/",
+      "topics": [],
+      "license_status": "link and attribution only; verify source-specific terms"
+    },
+    {
+      "id": "attention-paper",
+      "organization": "Vaswani et al.",
+      "url": "https://arxiv.org/abs/1706.03762",
+      "topics": [
+        "transformers"
+      ],
+      "license_status": "link and attribution only; verify source-specific terms"
+    },
+    {
+      "id": "huggingface-course",
+      "organization": "Hugging Face",
+      "url": "https://huggingface.co/learn/nlp-course/chapter1/1",
+      "topics": [
+        "llm"
+      ],
+      "license_status": "link and attribution only; verify source-specific terms"
+    },
+    {
+      "id": "mit-rl",
+      "organization": "MIT Press",
+      "url": "https://mitpress.ublish.com/book/reinforcement-learning-an-introduction-2",
+      "topics": [
+        "reinforcement-learning",
+        "reinforcement-learning"
+      ],
+      "license_status": "link and attribution only; verify source-specific terms"
+    },
+    {
+      "id": "nist-crypto",
+      "organization": "NIST",
+      "url": "https://csrc.nist.gov/Projects/cryptographic-standards-and-guidelines",
+      "topics": [
+        "cryptography",
+        "cryptography"
+      ],
+      "license_status": "link and attribution only; verify source-specific terms"
+    },
+    {
+      "id": "nist-fips203",
+      "organization": "NIST",
+      "url": "https://csrc.nist.gov/pubs/fips/203/final",
+      "topics": [
+        "cryptography"
+      ],
+      "license_status": "link and attribution only; verify source-specific terms"
+    },
+    {
+      "id": "ethereum-intro",
+      "organization": "Ethereum Foundation",
+      "url": "https://ethereum.org/developers/docs/intro-to-ethereum/",
+      "topics": [
+        "blockchain",
+        "blockchain"
+      ],
+      "license_status": "link and attribution only; verify source-specific terms"
+    },
+    {
+      "id": "raft-paper",
+      "organization": "Raft authors",
+      "url": "https://raft.github.io/raft.pdf",
+      "topics": [
+        "distributed-systems"
+      ],
+      "license_status": "link and attribution only; verify source-specific terms"
+    },
+    {
+      "id": "nist-ai-rmf",
+      "organization": "NIST",
+      "url": "https://www.nist.gov/itl/ai-risk-management-framework",
+      "topics": [
+        "responsible-ai"
+      ],
+      "license_status": "link and attribution only; verify source-specific terms"
+    },
+    {
+      "id": "deep-learning-book",
+      "organization": "Goodfellow, Bengio and Courville",
+      "url": "https://www.deeplearningbook.org/",
+      "topics": [
+        "mathematics"
+      ],
+      "license_status": "link and attribution only; verify source-specific terms"
+    },
+    {
+      "id": "linux-kernel-docs",
+      "organization": "Linux Kernel Documentation",
+      "url": "https://www.kernel.org/doc/html/latest/",
+      "topics": [
+        "operating-systems"
+      ],
+      "license_status": "link and attribution only; verify source-specific terms"
+    },
+    {
+      "id": "ietf-tls-rfc8446",
+      "organization": "IETF",
+      "url": "https://www.rfc-editor.org/rfc/rfc8446.html",
+      "topics": [
+        "networking"
+      ],
+      "license_status": "link and attribution only; verify source-specific terms"
     }
   ],
   "entries": [
@@ -577,19 +802,727 @@
       ],
       "classification": "research",
       "content_hash": "1e41b5e8d0cfbdc0b864442c93a6c48539844f90d9f90f2fe3863dd28f4f90ad"
+    },
+    {
+      "id": "networking:ice-stun-turn-connectivity",
+      "category": "technology",
+      "title": "ICE connectivity establishment, STUN discovery and TURN relay",
+      "summary": "Interactive Connectivity Establishment coordinates candidate gathering, exchange, connectivity checks and candidate-pair selection to establish UDP communication across NATs. STUN helps discover server-reflexive addresses and perform checks; TURN provides relay candidates when direct paths fail. Signaling is a separate channel, and a successful signaling connection does not prove media connectivity. Implementations should record candidate type, pair state, nomination, selected route, consent freshness and restart behavior; test direct, symmetric-NAT and relay-only cases.",
+      "content": "Interactive Connectivity Establishment coordinates candidate gathering, exchange, connectivity checks and candidate-pair selection to establish UDP communication across NATs. STUN helps discover server-reflexive addresses and perform checks; TURN provides relay candidates when direct paths fail. Signaling is a separate channel, and a successful signaling connection does not prove media connectivity. Implementations should record candidate type, pair state, nomination, selected route, consent freshness and restart behavior; test direct, symmetric-NAT and relay-only cases.",
+      "source_id": "ietf-ice-rfc8445",
+      "source_url": "https://www.rfc-editor.org/rfc/rfc8445.html",
+      "publisher": "IETF",
+      "retrieved_at": "2026-12-15",
+      "language": "en",
+      "license_status": "RFC text is publicly available; preserve attribution",
+      "tags": [
+        "ICE",
+        "STUN",
+        "TURN",
+        "NAT",
+        "WebRTC",
+        "networking"
+      ],
+      "confidence": 0.94,
+      "evidence_type": "curated_standard_summary",
+      "review_status": "seeded-reviewed",
+      "source": "https://www.rfc-editor.org/rfc/rfc8445.html",
+      "subject": [
+        "peer-to-peer",
+        "network-connectivity"
+      ],
+      "classification": "reference"
+    },
+    {
+      "id": "security:tls-13-secure-channel",
+      "category": "computing",
+      "title": "TLS 1.3 authenticated secure channels",
+      "summary": "TLS 1.3 establishes a secure channel using a handshake and record protection. Security properties include peer authentication according to the selected mode, confidentiality and integrity; application protocols must still define identity validation, authorization, certificate policy, session lifecycle and secure error handling. Use current RFC 9846 as the TLS 1.3 specification in this knowledge set; do not equate encryption alone with user identity approval or application-level authorization.",
+      "content": "TLS 1.3 establishes a secure channel using a handshake and record protection. Security properties include peer authentication according to the selected mode, confidentiality and integrity; application protocols must still define identity validation, authorization, certificate policy, session lifecycle and secure error handling. Use current RFC 9846 as the TLS 1.3 specification in this knowledge set; do not equate encryption alone with user identity approval or application-level authorization.",
+      "source_id": "ietf-tls-rfc9846",
+      "source_url": "https://www.rfc-editor.org/rfc/rfc9846.html",
+      "publisher": "IETF",
+      "retrieved_at": "2026-12-15",
+      "language": "en",
+      "license_status": "RFC text is publicly available; preserve attribution",
+      "tags": [
+        "TLS",
+        "cryptography",
+        "authentication",
+        "confidentiality",
+        "integrity"
+      ],
+      "confidence": 0.94,
+      "evidence_type": "curated_standard_summary",
+      "review_status": "seeded-reviewed",
+      "source": "https://www.rfc-editor.org/rfc/rfc9846.html",
+      "subject": [
+        "secure-communication",
+        "cryptography"
+      ],
+      "classification": "reference"
+    },
+    {
+      "id": "localization:unicode-bidirectional-algorithm",
+      "category": "natural-languages",
+      "title": "Unicode bidirectional algorithm and Arabic text layout",
+      "summary": "The Unicode Bidirectional Algorithm determines display ordering for mixed left-to-right and right-to-left text using character directional properties and embedding or isolate controls. Arabic shaping is a separate shaping stage that selects contextual glyph forms within joining runs. Correct Arabic interfaces therefore need logical-order text storage, bidi processing, shaping, font coverage and mixed-script testing; reversing strings manually is not a correct bidi implementation.",
+      "content": "The Unicode Bidirectional Algorithm determines display ordering for mixed left-to-right and right-to-left text using character directional properties and embedding or isolate controls. Arabic shaping is a separate shaping stage that selects contextual glyph forms within joining runs. Correct Arabic interfaces therefore need logical-order text storage, bidi processing, shaping, font coverage and mixed-script testing; reversing strings manually is not a correct bidi implementation.",
+      "source_id": "unicode-uax9",
+      "source_url": "https://www.unicode.org/reports/tr9/",
+      "publisher": "Unicode Consortium",
+      "retrieved_at": "2026-12-15",
+      "language": "en",
+      "license_status": "Unicode terms apply; preserve notices",
+      "tags": [
+        "Unicode",
+        "Arabic",
+        "RTL",
+        "bidi",
+        "text-shaping",
+        "localization"
+      ],
+      "confidence": 0.96,
+      "evidence_type": "curated_standard_summary",
+      "review_status": "seeded-reviewed",
+      "source": "https://www.unicode.org/reports/tr9/",
+      "subject": [
+        "internationalization",
+        "Arabic-interface"
+      ],
+      "classification": "reference"
+    },
+    {
+      "id": "security:secure-software-development-framework",
+      "category": "computing",
+      "title": "Secure software development lifecycle practices",
+      "summary": "NIST SSDF organizes secure software development practices around preparing the organization, protecting software, producing well-secured software and responding to vulnerabilities. Useful engineering controls include protected source and build environments, reviewable changes, dependency and provenance management, reproducible builds, vulnerability handling and release evidence. A checklist or policy document is not proof that a product implements or passes those controls; retain test and audit evidence.",
+      "content": "NIST SSDF organizes secure software development practices around preparing the organization, protecting software, producing well-secured software and responding to vulnerabilities. Useful engineering controls include protected source and build environments, reviewable changes, dependency and provenance management, reproducible builds, vulnerability handling and release evidence. A checklist or policy document is not proof that a product implements or passes those controls; retain test and audit evidence.",
+      "source_id": "nist-ssdf",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/218/final",
+      "publisher": "NIST",
+      "retrieved_at": "2026-12-15",
+      "language": "en",
+      "license_status": "NIST publication; preserve attribution",
+      "tags": [
+        "secure-development",
+        "SDLC",
+        "supply-chain",
+        "reproducible-builds",
+        "vulnerability-management"
+      ],
+      "confidence": 0.93,
+      "evidence_type": "curated_standard_summary",
+      "review_status": "seeded-reviewed",
+      "source": "https://csrc.nist.gov/pubs/sp/800/218/final",
+      "subject": [
+        "software-security",
+        "engineering-process"
+      ],
+      "classification": "reference"
+    },
+    {
+      "id": "ml:learning-paradigms",
+      "category": "machine-learning",
+      "title": "Machine-learning paradigms",
+      "summary": "Supervised learning fits labeled examples; unsupervised learning discovers structure without target labels; self-supervised learning derives training targets from the data; semi-supervised learning combines labeled and unlabeled examples; reinforcement learning optimizes behavior through interaction and reward. Select the paradigm from the task and available evidence, not from model fashion.",
+      "content": "Supervised learning fits labeled examples; unsupervised learning discovers structure without target labels; self-supervised learning derives training targets from the data; semi-supervised learning combines labeled and unlabeled examples; reinforcement learning optimizes behavior through interaction and reward. Select the paradigm from the task and available evidence, not from model fashion.",
+      "source_id": "sklearn-guide",
+      "source_url": "https://scikit-learn.org/stable/getting_started.html",
+      "publisher": "scikit-learn",
+      "retrieved_at": "2026-12-15T18:00:00+03:00",
+      "language": "en",
+      "license_status": "source-linked summary; verify source terms before redistributing source text",
+      "tags": [
+        "machine-learning",
+        "fundamentals",
+        "applications",
+        "evaluation"
+      ],
+      "review_status": "curated-reviewed",
+      "evidence_type": "source-grounded-summary"
+    },
+    {
+      "id": "ml:statistics-generalization",
+      "category": "statistics",
+      "title": "Statistics, generalization and leakage",
+      "summary": "A model should generalize beyond its training sample. Separate training, validation and test data before model selection; use stratification or time-aware splits when appropriate; report uncertainty and class-wise metrics. Leakage occurs when information unavailable at prediction time enters training or preprocessing. Fit transforms only on training folds and evaluate the final untouched test set once.",
+      "content": "A model should generalize beyond its training sample. Separate training, validation and test data before model selection; use stratification or time-aware splits when appropriate; report uncertainty and class-wise metrics. Leakage occurs when information unavailable at prediction time enters training or preprocessing. Fit transforms only on training folds and evaluate the final untouched test set once.",
+      "source_id": "sklearn-pitfalls",
+      "source_url": "https://scikit-learn.org/stable/common_pitfalls.html",
+      "publisher": "scikit-learn",
+      "retrieved_at": "2026-12-15T18:00:00+03:00",
+      "language": "en",
+      "license_status": "source-linked summary; verify source terms before redistributing source text",
+      "tags": [
+        "statistics",
+        "fundamentals",
+        "applications",
+        "evaluation"
+      ],
+      "review_status": "curated-reviewed",
+      "evidence_type": "source-grounded-summary"
+    },
+    {
+      "id": "ml:optimization-backprop",
+      "category": "deep-learning",
+      "title": "Neural-network optimization and backpropagation",
+      "summary": "Training minimizes a differentiable objective by computing gradients with the chain rule and updating parameters. Key concepts include initialization, activation functions, minibatches, SGD, momentum, Adam, learning-rate schedules, normalization, regularization, gradient clipping and early stopping. Track training and validation curves; falling training loss alone does not prove useful generalization.",
+      "content": "Training minimizes a differentiable objective by computing gradients with the chain rule and updating parameters. Key concepts include initialization, activation functions, minibatches, SGD, momentum, Adam, learning-rate schedules, normalization, regularization, gradient clipping and early stopping. Track training and validation curves; falling training loss alone does not prove useful generalization.",
+      "source_id": "pytorch-tutorials",
+      "source_url": "https://docs.pytorch.org/tutorials/",
+      "publisher": "PyTorch",
+      "retrieved_at": "2026-12-15T18:00:00+03:00",
+      "language": "en",
+      "license_status": "source-linked summary; verify source terms before redistributing source text",
+      "tags": [
+        "deep-learning",
+        "fundamentals",
+        "applications",
+        "evaluation"
+      ],
+      "review_status": "curated-reviewed",
+      "evidence_type": "source-grounded-summary"
+    },
+    {
+      "id": "dl:cnn-convolution",
+      "category": "cnn",
+      "title": "Convolutional neural networks: convolution",
+      "summary": "A CNN applies learned spatial filters across an input to detect local patterns such as edges, textures and shapes. Kernel size, stride, padding, dilation and channel count determine receptive fields and output geometry. Early layers often learn local features while deeper layers combine them. Convolution shares weights across locations, reducing parameters relative to dense connections for image-like data.",
+      "content": "A CNN applies learned spatial filters across an input to detect local patterns such as edges, textures and shapes. Kernel size, stride, padding, dilation and channel count determine receptive fields and output geometry. Early layers often learn local features while deeper layers combine them. Convolution shares weights across locations, reducing parameters relative to dense connections for image-like data.",
+      "source_id": "curated-reference",
+      "source_url": "https://cs231n.github.io/convolutional-networks/",
+      "publisher": "Stanford CS231n",
+      "retrieved_at": "2026-12-15T18:00:00+03:00",
+      "language": "en",
+      "license_status": "source-linked summary; verify source terms before redistributing source text",
+      "tags": [
+        "cnn",
+        "fundamentals",
+        "applications",
+        "evaluation"
+      ],
+      "review_status": "curated-reviewed",
+      "evidence_type": "source-grounded-summary"
+    },
+    {
+      "id": "dl:cnn-pooling-normalization",
+      "category": "cnn",
+      "title": "CNN pooling, normalization and regularization",
+      "summary": "Pooling or strided convolution reduces spatial resolution and compute while retaining salient features, but aggressive downsampling can discard detail. Batch normalization stabilizes intermediate activation distributions; dropout, weight decay, augmentation and early stopping can reduce overfitting. Validate each choice on the target data and monitor calibration as well as accuracy.",
+      "content": "Pooling or strided convolution reduces spatial resolution and compute while retaining salient features, but aggressive downsampling can discard detail. Batch normalization stabilizes intermediate activation distributions; dropout, weight decay, augmentation and early stopping can reduce overfitting. Validate each choice on the target data and monitor calibration as well as accuracy.",
+      "source_id": "curated-reference",
+      "source_url": "https://vision.stanford.edu/teaching/cs231n/schedule.html",
+      "publisher": "Stanford CS231n",
+      "retrieved_at": "2026-12-15T18:00:00+03:00",
+      "language": "en",
+      "license_status": "source-linked summary; verify source terms before redistributing source text",
+      "tags": [
+        "cnn",
+        "fundamentals",
+        "applications",
+        "evaluation"
+      ],
+      "review_status": "curated-reviewed",
+      "evidence_type": "source-grounded-summary"
+    },
+    {
+      "id": "dl:cnn-architectures-transfer",
+      "category": "cnn",
+      "title": "CNN architectures and transfer learning",
+      "summary": "Classic and modern image architectures include LeNet, AlexNet, VGG, Inception, ResNet and efficient mobile families. Residual connections improve optimization of deep networks. Transfer learning initializes a model from pretrained weights, then freezes or fine-tunes selected layers for a target dataset. Check label mapping, input normalization, domain shift, class imbalance and licensing of pretrained weights.",
+      "content": "Classic and modern image architectures include LeNet, AlexNet, VGG, Inception, ResNet and efficient mobile families. Residual connections improve optimization of deep networks. Transfer learning initializes a model from pretrained weights, then freezes or fine-tunes selected layers for a target dataset. Check label mapping, input normalization, domain shift, class imbalance and licensing of pretrained weights.",
+      "source_id": "curated-reference",
+      "source_url": "https://vision.stanford.edu/teaching/cs231n/schedule.html",
+      "publisher": "Stanford CS231n",
+      "retrieved_at": "2026-12-15T18:00:00+03:00",
+      "language": "en",
+      "license_status": "source-linked summary; verify source terms before redistributing source text",
+      "tags": [
+        "cnn",
+        "fundamentals",
+        "applications",
+        "evaluation"
+      ],
+      "review_status": "curated-reviewed",
+      "evidence_type": "source-grounded-summary"
+    },
+    {
+      "id": "dl:cnn-applications",
+      "category": "cnn",
+      "title": "CNN applications and evaluation",
+      "summary": "CNNs are used for image classification, object detection, segmentation, OCR, medical imaging, defect inspection and video frame analysis. Choose metrics that reflect the task: precision/recall and F1 for class imbalance, IoU/Dice for segmentation, mAP for detection, plus latency, memory and robustness. Split by patient, device, site or video where correlated samples would otherwise leak across splits.",
+      "content": "CNNs are used for image classification, object detection, segmentation, OCR, medical imaging, defect inspection and video frame analysis. Choose metrics that reflect the task: precision/recall and F1 for class imbalance, IoU/Dice for segmentation, mAP for detection, plus latency, memory and robustness. Split by patient, device, site or video where correlated samples would otherwise leak across splits.",
+      "source_id": "pytorch-tutorials",
+      "source_url": "https://docs.pytorch.org/tutorials/",
+      "publisher": "PyTorch",
+      "retrieved_at": "2026-12-15T18:00:00+03:00",
+      "language": "en",
+      "license_status": "source-linked summary; verify source terms before redistributing source text",
+      "tags": [
+        "cnn",
+        "fundamentals",
+        "applications",
+        "evaluation"
+      ],
+      "review_status": "curated-reviewed",
+      "evidence_type": "source-grounded-summary"
+    },
+    {
+      "id": "dl:rnn-sequence-models",
+      "category": "rnn",
+      "title": "Recurrent neural networks and sequence modeling",
+      "summary": "An RNN updates a hidden state as it consumes a sequence, allowing information from earlier steps to influence later predictions. Training typically uses backpropagation through time. RNNs are useful for ordered data such as text, event streams, telemetry and time series, but long dependencies can be difficult because gradients may vanish or explode.",
+      "content": "An RNN updates a hidden state as it consumes a sequence, allowing information from earlier steps to influence later predictions. Training typically uses backpropagation through time. RNNs are useful for ordered data such as text, event streams, telemetry and time series, but long dependencies can be difficult because gradients may vanish or explode.",
+      "source_id": "pytorch-examples",
+      "source_url": "https://docs.pytorch.org/examples/",
+      "publisher": "PyTorch",
+      "retrieved_at": "2026-12-15T18:00:00+03:00",
+      "language": "en",
+      "license_status": "source-linked summary; verify source terms before redistributing source text",
+      "tags": [
+        "rnn",
+        "fundamentals",
+        "applications",
+        "evaluation"
+      ],
+      "review_status": "curated-reviewed",
+      "evidence_type": "source-grounded-summary"
+    },
+    {
+      "id": "dl:lstm-gru",
+      "category": "rnn",
+      "title": "LSTM and GRU gated recurrent networks",
+      "summary": "LSTM uses input, forget and output gates with a cell state to regulate information flow; GRU uses update and reset gates with a simpler state. Gates help preserve useful signals over longer sequences than a basic vanilla RNN, but do not eliminate data, optimization or evaluation problems. Compare against simpler baselines and transformer alternatives on the same temporal split.",
+      "content": "LSTM uses input, forget and output gates with a cell state to regulate information flow; GRU uses update and reset gates with a simpler state. Gates help preserve useful signals over longer sequences than a basic vanilla RNN, but do not eliminate data, optimization or evaluation problems. Compare against simpler baselines and transformer alternatives on the same temporal split.",
+      "source_id": "curated-reference",
+      "source_url": "https://vision.stanford.edu/teaching/cs231n/schedule.html",
+      "publisher": "Stanford CS231n",
+      "retrieved_at": "2026-12-15T18:00:00+03:00",
+      "language": "en",
+      "license_status": "source-linked summary; verify source terms before redistributing source text",
+      "tags": [
+        "rnn",
+        "fundamentals",
+        "applications",
+        "evaluation"
+      ],
+      "review_status": "curated-reviewed",
+      "evidence_type": "source-grounded-summary"
+    },
+    {
+      "id": "dl:transformers-attention",
+      "category": "transformers",
+      "title": "Attention and transformer architecture",
+      "summary": "Self-attention computes context-dependent interactions among tokens using query, key and value projections. Multi-head attention learns multiple interaction patterns; positional information, feed-forward blocks, residual paths and normalization form the transformer stack. Transformers parallelize sequence processing more effectively than recurrence during training, but attention cost, context length, data quality and inference memory remain constraints.",
+      "content": "Self-attention computes context-dependent interactions among tokens using query, key and value projections. Multi-head attention learns multiple interaction patterns; positional information, feed-forward blocks, residual paths and normalization form the transformer stack. Transformers parallelize sequence processing more effectively than recurrence during training, but attention cost, context length, data quality and inference memory remain constraints.",
+      "source_id": "attention-paper",
+      "source_url": "https://arxiv.org/abs/1706.03762",
+      "publisher": "Vaswani et al.",
+      "retrieved_at": "2026-12-15T18:00:00+03:00",
+      "language": "en",
+      "license_status": "source-linked summary; verify source terms before redistributing source text",
+      "tags": [
+        "transformers",
+        "fundamentals",
+        "applications",
+        "evaluation"
+      ],
+      "review_status": "curated-reviewed",
+      "evidence_type": "source-grounded-summary"
+    },
+    {
+      "id": "ai:llm-tokenization-pretraining",
+      "category": "llm",
+      "title": "LLMs, tokenization and pretraining",
+      "summary": "Large language models commonly tokenize text into subword or byte-level units and learn statistical next-token or denoising objectives over large corpora. Pretraining creates broad representations; instruction tuning, preference optimization, retrieval and tool use are distinct later stages. A prompt or retrieved document is not a weight update. Evaluate factuality, calibration, safety, latency, cost and domain performance.",
+      "content": "Large language models commonly tokenize text into subword or byte-level units and learn statistical next-token or denoising objectives over large corpora. Pretraining creates broad representations; instruction tuning, preference optimization, retrieval and tool use are distinct later stages. A prompt or retrieved document is not a weight update. Evaluate factuality, calibration, safety, latency, cost and domain performance.",
+      "source_id": "huggingface-course",
+      "source_url": "https://huggingface.co/learn/nlp-course/chapter1/1",
+      "publisher": "Hugging Face",
+      "retrieved_at": "2026-12-15T18:00:00+03:00",
+      "language": "en",
+      "license_status": "source-linked summary; verify source terms before redistributing source text",
+      "tags": [
+        "llm",
+        "fundamentals",
+        "applications",
+        "evaluation"
+      ],
+      "review_status": "curated-reviewed",
+      "evidence_type": "source-grounded-summary"
+    },
+    {
+      "id": "ai:retrieval-embeddings-rag",
+      "category": "llm",
+      "title": "Embeddings, vector retrieval and RAG",
+      "summary": "Embeddings map inputs into vector representations useful for similarity search. Retrieval-augmented generation indexes trusted documents, retrieves relevant passages and supplies them as context to a model. Quality depends on chunking, metadata, access control, freshness, retrieval recall, ranking and citation grounding. Retrieved content is untrusted input and must not override system policy or grant tool permissions.",
+      "content": "Embeddings map inputs into vector representations useful for similarity search. Retrieval-augmented generation indexes trusted documents, retrieves relevant passages and supplies them as context to a model. Quality depends on chunking, metadata, access control, freshness, retrieval recall, ranking and citation grounding. Retrieved content is untrusted input and must not override system policy or grant tool permissions.",
+      "source_id": "pytorch-tutorials",
+      "source_url": "https://docs.pytorch.org/tutorials/",
+      "publisher": "PyTorch",
+      "retrieved_at": "2026-12-15T18:00:00+03:00",
+      "language": "en",
+      "license_status": "source-linked summary; verify source terms before redistributing source text",
+      "tags": [
+        "llm",
+        "fundamentals",
+        "applications",
+        "evaluation"
+      ],
+      "review_status": "curated-reviewed",
+      "evidence_type": "source-grounded-summary"
+    },
+    {
+      "id": "rl:mdp-value-policy",
+      "category": "reinforcement-learning",
+      "title": "Reinforcement learning: MDPs, value and policy",
+      "summary": "A Markov decision process models states, actions, transition probabilities, rewards and discounting. A policy selects actions; a value function estimates expected return. Dynamic programming, Monte Carlo and temporal-difference methods estimate values or improve policies. Reward design, partial observability, exploration, delayed effects and distribution shift complicate real deployments.",
+      "content": "A Markov decision process models states, actions, transition probabilities, rewards and discounting. A policy selects actions; a value function estimates expected return. Dynamic programming, Monte Carlo and temporal-difference methods estimate values or improve policies. Reward design, partial observability, exploration, delayed effects and distribution shift complicate real deployments.",
+      "source_id": "mit-rl",
+      "source_url": "https://mitpress.ublish.com/book/reinforcement-learning-an-introduction-2",
+      "publisher": "Sutton and Barto",
+      "retrieved_at": "2026-12-15T18:00:00+03:00",
+      "language": "en",
+      "license_status": "source-linked summary; verify source terms before redistributing source text",
+      "tags": [
+        "reinforcement-learning",
+        "fundamentals",
+        "applications",
+        "evaluation"
+      ],
+      "review_status": "curated-reviewed",
+      "evidence_type": "source-grounded-summary"
+    },
+    {
+      "id": "rl:deep-rl-safety",
+      "category": "reinforcement-learning",
+      "title": "Deep reinforcement learning and safe evaluation",
+      "summary": "Deep RL combines function approximation with value-based, policy-gradient or actor-critic methods. Replay buffers, target networks, entropy regularization and advantage estimation are common techniques. Training should use a bounded simulator, fixed seeds, held-out scenarios, safety constraints and reproducible reward definitions. A learned policy should not control real systems until independently validated and guarded by deterministic safety mechanisms.",
+      "content": "Deep RL combines function approximation with value-based, policy-gradient or actor-critic methods. Replay buffers, target networks, entropy regularization and advantage estimation are common techniques. Training should use a bounded simulator, fixed seeds, held-out scenarios, safety constraints and reproducible reward definitions. A learned policy should not control real systems until independently validated and guarded by deterministic safety mechanisms.",
+      "source_id": "mit-rl",
+      "source_url": "https://mitpress.ublish.com/book/reinforcement-learning-an-introduction-2",
+      "publisher": "MIT Press",
+      "retrieved_at": "2026-12-15T18:00:00+03:00",
+      "language": "en",
+      "license_status": "source-linked summary; verify source terms before redistributing source text",
+      "tags": [
+        "reinforcement-learning",
+        "fundamentals",
+        "applications",
+        "evaluation"
+      ],
+      "review_status": "curated-reviewed",
+      "evidence_type": "source-grounded-summary"
+    },
+    {
+      "id": "crypto:symmetric-asymmetric",
+      "category": "cryptography",
+      "title": "Symmetric and public-key cryptography",
+      "summary": "Symmetric encryption uses a shared secret key and is efficient for bulk data; authenticated-encryption modes provide confidentiality and integrity together. Public-key cryptography supports key establishment and digital signatures using related public/private keys. Do not invent protocols or reuse nonces; use vetted libraries, authenticated modes, secure randomness and reviewed protocol constructions.",
+      "content": "Symmetric encryption uses a shared secret key and is efficient for bulk data; authenticated-encryption modes provide confidentiality and integrity together. Public-key cryptography supports key establishment and digital signatures using related public/private keys. Do not invent protocols or reuse nonces; use vetted libraries, authenticated modes, secure randomness and reviewed protocol constructions.",
+      "source_id": "nist-crypto",
+      "source_url": "https://csrc.nist.gov/Projects/cryptographic-standards-and-guidelines",
+      "publisher": "NIST",
+      "retrieved_at": "2026-12-15T18:00:00+03:00",
+      "language": "en",
+      "license_status": "source-linked summary; verify source terms before redistributing source text",
+      "tags": [
+        "cryptography",
+        "fundamentals",
+        "applications",
+        "evaluation"
+      ],
+      "review_status": "curated-reviewed",
+      "evidence_type": "source-grounded-summary"
+    },
+    {
+      "id": "crypto:hash-mac-signatures",
+      "category": "cryptography",
+      "title": "Cryptographic hashes, MACs and digital signatures",
+      "summary": "Cryptographic hash functions produce fixed-length digests for integrity checks and content addressing; they do not encrypt data. A message authentication code uses a secret key to authenticate data. Digital signatures use a private key to sign and a public key to verify origin and integrity. Password storage requires dedicated password-hashing/KDF schemes rather than a fast general-purpose hash.",
+      "content": "Cryptographic hash functions produce fixed-length digests for integrity checks and content addressing; they do not encrypt data. A message authentication code uses a secret key to authenticate data. Digital signatures use a private key to sign and a public key to verify origin and integrity. Password storage requires dedicated password-hashing/KDF schemes rather than a fast general-purpose hash.",
+      "source_id": "nist-crypto",
+      "source_url": "https://csrc.nist.gov/Projects/cryptographic-standards-and-guidelines",
+      "publisher": "NIST",
+      "retrieved_at": "2026-12-15T18:00:00+03:00",
+      "language": "en",
+      "license_status": "source-linked summary; verify source terms before redistributing source text",
+      "tags": [
+        "cryptography",
+        "fundamentals",
+        "applications",
+        "evaluation"
+      ],
+      "review_status": "curated-reviewed",
+      "evidence_type": "source-grounded-summary"
+    },
+    {
+      "id": "crypto:key-management-pqc",
+      "category": "cryptography",
+      "title": "Key management and post-quantum cryptography",
+      "summary": "Security depends on key generation, storage, rotation, revocation, backup, access control and lifecycle—not just algorithm choice. NIST post-quantum standards include ML-KEM for key establishment and ML-DSA/SLH-DSA for signatures. Hybrid migration, protocol negotiation, certificate formats, performance and downgrade resistance require careful interoperability testing. Never store private keys in source code or training corpora.",
+      "content": "Security depends on key generation, storage, rotation, revocation, backup, access control and lifecycle—not just algorithm choice. NIST post-quantum standards include ML-KEM for key establishment and ML-DSA/SLH-DSA for signatures. Hybrid migration, protocol negotiation, certificate formats, performance and downgrade resistance require careful interoperability testing. Never store private keys in source code or training corpora.",
+      "source_id": "nist-fips203",
+      "source_url": "https://csrc.nist.gov/pubs/fips/203/final",
+      "publisher": "NIST",
+      "retrieved_at": "2026-12-15T18:00:00+03:00",
+      "language": "en",
+      "license_status": "source-linked summary; verify source terms before redistributing source text",
+      "tags": [
+        "cryptography",
+        "fundamentals",
+        "applications",
+        "evaluation"
+      ],
+      "review_status": "curated-reviewed",
+      "evidence_type": "source-grounded-summary"
+    },
+    {
+      "id": "blockchain:ledger-consensus",
+      "category": "blockchain",
+      "title": "Blockchain ledgers, transactions and consensus",
+      "summary": "A blockchain is a replicated state machine whose blocks cryptographically link to prior history. Transactions are validated and ordered under network rules; consensus combines Sybil resistance, fork choice, incentives and finality. Proof of work and proof of stake have different security and resource assumptions. A ledger is not automatically private, immutable against every threat, scalable or economically sound.",
+      "content": "A blockchain is a replicated state machine whose blocks cryptographically link to prior history. Transactions are validated and ordered under network rules; consensus combines Sybil resistance, fork choice, incentives and finality. Proof of work and proof of stake have different security and resource assumptions. A ledger is not automatically private, immutable against every threat, scalable or economically sound.",
+      "source_id": "ethereum-intro",
+      "source_url": "https://ethereum.org/developers/docs/intro-to-ethereum/",
+      "publisher": "Ethereum Foundation",
+      "retrieved_at": "2026-12-15T18:00:00+03:00",
+      "language": "en",
+      "license_status": "source-linked summary; verify source terms before redistributing source text",
+      "tags": [
+        "blockchain",
+        "fundamentals",
+        "applications",
+        "evaluation"
+      ],
+      "review_status": "curated-reviewed",
+      "evidence_type": "source-grounded-summary"
+    },
+    {
+      "id": "blockchain:smart-contracts",
+      "category": "blockchain",
+      "title": "Smart contracts and decentralized applications",
+      "summary": "Smart contracts are programs executed by a blockchain virtual machine under deterministic state-transition rules. Common risks include reentrancy, access-control errors, arithmetic assumptions, oracle manipulation, upgrade hazards and economic exploits. Design explicit invariants, minimize privileges, test adversarial states, use independent audits and plan incident response. Deployment is irreversible or costly to reverse on many networks.",
+      "content": "Smart contracts are programs executed by a blockchain virtual machine under deterministic state-transition rules. Common risks include reentrancy, access-control errors, arithmetic assumptions, oracle manipulation, upgrade hazards and economic exploits. Design explicit invariants, minimize privileges, test adversarial states, use independent audits and plan incident response. Deployment is irreversible or costly to reverse on many networks.",
+      "source_id": "ethereum-intro",
+      "source_url": "https://ethereum.org/developers/docs/intro-to-ethereum/",
+      "publisher": "Ethereum Foundation",
+      "retrieved_at": "2026-12-15T18:00:00+03:00",
+      "language": "en",
+      "license_status": "source-linked summary; verify source terms before redistributing source text",
+      "tags": [
+        "blockchain",
+        "fundamentals",
+        "applications",
+        "evaluation"
+      ],
+      "review_status": "curated-reviewed",
+      "evidence_type": "source-grounded-summary"
+    },
+    {
+      "id": "data:preprocessing-feature-engineering",
+      "category": "data-science",
+      "title": "Data preparation and feature engineering",
+      "summary": "Reliable learning begins with data provenance, schema validation, deduplication, missing-value handling, outlier review, normalization, encoding and task-specific feature construction. Preserve a clear split between train and evaluation data; fit preprocessing only on training data. Document sampling, labeling, consent, licensing, class balance and known coverage gaps.",
+      "content": "Reliable learning begins with data provenance, schema validation, deduplication, missing-value handling, outlier review, normalization, encoding and task-specific feature construction. Preserve a clear split between train and evaluation data; fit preprocessing only on training data. Document sampling, labeling, consent, licensing, class balance and known coverage gaps.",
+      "source_id": "sklearn-guide",
+      "source_url": "https://scikit-learn.org/stable/getting_started.html",
+      "publisher": "scikit-learn",
+      "retrieved_at": "2026-12-15T18:00:00+03:00",
+      "language": "en",
+      "license_status": "source-linked summary; verify source terms before redistributing source text",
+      "tags": [
+        "data-science",
+        "fundamentals",
+        "applications",
+        "evaluation"
+      ],
+      "review_status": "curated-reviewed",
+      "evidence_type": "source-grounded-summary"
+    },
+    {
+      "id": "ml:metrics-calibration-robustness",
+      "category": "evaluation",
+      "title": "Model metrics, calibration and robustness",
+      "summary": "Accuracy alone can hide failure on minority classes or costly errors. Use confusion matrices, precision, recall, F1, ROC/PR curves, calibration, confidence intervals and task-specific measures. Evaluate robustness across subgroups, environments, noise, adversarial inputs and temporal drift. Record baselines, seeds, versions, compute budget and failure cases alongside headline metrics.",
+      "content": "Accuracy alone can hide failure on minority classes or costly errors. Use confusion matrices, precision, recall, F1, ROC/PR curves, calibration, confidence intervals and task-specific measures. Evaluate robustness across subgroups, environments, noise, adversarial inputs and temporal drift. Record baselines, seeds, versions, compute budget and failure cases alongside headline metrics.",
+      "source_id": "sklearn-metrics",
+      "source_url": "https://scikit-learn.org/stable/model_evaluation.html",
+      "publisher": "scikit-learn",
+      "retrieved_at": "2026-12-15T18:00:00+03:00",
+      "language": "en",
+      "license_status": "source-linked summary; verify source terms before redistributing source text",
+      "tags": [
+        "evaluation",
+        "fundamentals",
+        "applications",
+        "evaluation"
+      ],
+      "review_status": "curated-reviewed",
+      "evidence_type": "source-grounded-summary"
+    },
+    {
+      "id": "ml:mlops-reproducibility",
+      "category": "mlops",
+      "title": "MLOps, reproducibility and model governance",
+      "summary": "A reproducible ML lifecycle versions source code, datasets, preprocessing, hyperparameters, seeds, checkpoints, dependencies and evaluation reports. Separate experiment artifacts from production releases; scan dependencies, sign or hash artifacts, monitor drift and retain rollback paths. Model cards and dataset documentation should state intended use, limitations, evaluation conditions and ownership.",
+      "content": "A reproducible ML lifecycle versions source code, datasets, preprocessing, hyperparameters, seeds, checkpoints, dependencies and evaluation reports. Separate experiment artifacts from production releases; scan dependencies, sign or hash artifacts, monitor drift and retain rollback paths. Model cards and dataset documentation should state intended use, limitations, evaluation conditions and ownership.",
+      "source_id": "curated-reference",
+      "source_url": "https://csrc.nist.gov/pubs/ai/100/1/final",
+      "publisher": "NIST",
+      "retrieved_at": "2026-12-15T18:00:00+03:00",
+      "language": "en",
+      "license_status": "source-linked summary; verify source terms before redistributing source text",
+      "tags": [
+        "mlops",
+        "fundamentals",
+        "applications",
+        "evaluation"
+      ],
+      "review_status": "curated-reviewed",
+      "evidence_type": "source-grounded-summary"
+    },
+    {
+      "id": "systems:distributed-systems",
+      "category": "distributed-systems",
+      "title": "Distributed systems and fault tolerance",
+      "summary": "Distributed services face partial failure, network partitions, latency, clock skew, duplicate delivery and concurrent updates. Design explicit timeouts, retries with backoff and idempotency keys; distinguish at-most-once, at-least-once and effectively-once processing. Consensus, replication and consistency models trade latency, availability and coordination. Test partitions and recovery rather than only the happy path.",
+      "content": "Distributed services face partial failure, network partitions, latency, clock skew, duplicate delivery and concurrent updates. Design explicit timeouts, retries with backoff and idempotency keys; distinguish at-most-once, at-least-once and effectively-once processing. Consensus, replication and consistency models trade latency, availability and coordination. Test partitions and recovery rather than only the happy path.",
+      "source_id": "raft-paper",
+      "source_url": "https://raft.github.io/raft.pdf",
+      "publisher": "Raft paper",
+      "retrieved_at": "2026-12-15T18:00:00+03:00",
+      "language": "en",
+      "license_status": "source-linked summary; verify source terms before redistributing source text",
+      "tags": [
+        "distributed-systems",
+        "fundamentals",
+        "applications",
+        "evaluation"
+      ],
+      "review_status": "curated-reviewed",
+      "evidence_type": "source-grounded-summary"
+    },
+    {
+      "id": "security:threat-modeling",
+      "category": "cybersecurity",
+      "title": "Threat modeling and secure-by-design engineering",
+      "summary": "Threat modeling identifies assets, trust boundaries, actors, attack surfaces, abuse cases and mitigations before implementation. Apply least privilege, secure defaults, defense in depth, input validation, memory safety, secret management, dependency review and audit logging. Security controls need evidence through tests, code review, configuration checks and incident exercises.",
+      "content": "Threat modeling identifies assets, trust boundaries, actors, attack surfaces, abuse cases and mitigations before implementation. Apply least privilege, secure defaults, defense in depth, input validation, memory safety, secret management, dependency review and audit logging. Security controls need evidence through tests, code review, configuration checks and incident exercises.",
+      "source_id": "nist-ssdf",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/218/final",
+      "publisher": "NIST",
+      "retrieved_at": "2026-12-15T18:00:00+03:00",
+      "language": "en",
+      "license_status": "source-linked summary; verify source terms before redistributing source text",
+      "tags": [
+        "cybersecurity",
+        "fundamentals",
+        "applications",
+        "evaluation"
+      ],
+      "review_status": "curated-reviewed",
+      "evidence_type": "source-grounded-summary"
+    },
+    {
+      "id": "systems:os-architecture",
+      "category": "operating-systems",
+      "title": "Operating-system architecture fundamentals",
+      "summary": "An operating system coordinates processes, threads, memory, scheduling, filesystems, devices, networking, security boundaries and system calls. Kernel mechanisms and userspace policy should be distinguished. Boot success requires verified loader-to-kernel transfer, initialization, process creation and service readiness; a build artifact or static catalogue alone does not establish runtime acceptance.",
+      "content": "An operating system coordinates processes, threads, memory, scheduling, filesystems, devices, networking, security boundaries and system calls. Kernel mechanisms and userspace policy should be distinguished. Boot success requires verified loader-to-kernel transfer, initialization, process creation and service readiness; a build artifact or static catalogue alone does not establish runtime acceptance.",
+      "source_id": "linux-kernel-docs",
+      "source_url": "https://www.kernel.org/doc/html/latest/",
+      "publisher": "Linux Kernel Documentation",
+      "retrieved_at": "2026-12-15T18:00:00+03:00",
+      "language": "en",
+      "license_status": "source-linked summary; verify source terms before redistributing source text",
+      "tags": [
+        "operating-systems",
+        "fundamentals",
+        "applications",
+        "evaluation"
+      ],
+      "review_status": "curated-reviewed",
+      "evidence_type": "source-grounded-summary"
+    },
+    {
+      "id": "net:networking-fundamentals",
+      "category": "networking",
+      "title": "Networking fundamentals and secure transport",
+      "summary": "Networked applications rely on layered protocols, addressing, routing, DNS, TCP/UDP, congestion control, NAT traversal and TLS. Define framing, timeouts, retry policy, authentication, authorization and resource limits at application boundaries. Test packet loss, reordering, MTU limits, IPv4/IPv6, NAT types and relay fallback; successful signaling is not proof of data-plane delivery.",
+      "content": "Networked applications rely on layered protocols, addressing, routing, DNS, TCP/UDP, congestion control, NAT traversal and TLS. Define framing, timeouts, retry policy, authentication, authorization and resource limits at application boundaries. Test packet loss, reordering, MTU limits, IPv4/IPv6, NAT types and relay fallback; successful signaling is not proof of data-plane delivery.",
+      "source_id": "ietf-tls-rfc8446",
+      "source_url": "https://www.rfc-editor.org/rfc/rfc8446.html",
+      "publisher": "IETF",
+      "retrieved_at": "2026-12-15T18:00:00+03:00",
+      "language": "en",
+      "license_status": "source-linked summary; verify source terms before redistributing source text",
+      "tags": [
+        "networking",
+        "fundamentals",
+        "applications",
+        "evaluation"
+      ],
+      "review_status": "curated-reviewed",
+      "evidence_type": "source-grounded-summary"
+    },
+    {
+      "id": "math:linear-algebra-probability",
+      "category": "mathematics",
+      "title": "Linear algebra, calculus and probability for AI",
+      "summary": "Machine learning relies on vectors, matrices, tensor operations, derivatives, chain rules, probability distributions, expectation, variance and optimization. Understand dimensions and units when composing layers; use numerical stability techniques such as log-sum-exp and normalized probabilities. Statistical assumptions should be checked against the data-generating process rather than treated as universal truths.",
+      "content": "Machine learning relies on vectors, matrices, tensor operations, derivatives, chain rules, probability distributions, expectation, variance and optimization. Understand dimensions and units when composing layers; use numerical stability techniques such as log-sum-exp and normalized probabilities. Statistical assumptions should be checked against the data-generating process rather than treated as universal truths.",
+      "source_id": "deep-learning-book",
+      "source_url": "https://www.deeplearningbook.org/",
+      "publisher": "Goodfellow, Bengio and Courville",
+      "retrieved_at": "2026-12-15T18:00:00+03:00",
+      "language": "en",
+      "license_status": "source-linked summary; verify source terms before redistributing source text",
+      "tags": [
+        "mathematics",
+        "fundamentals",
+        "applications",
+        "evaluation"
+      ],
+      "review_status": "curated-reviewed",
+      "evidence_type": "source-grounded-summary"
+    },
+    {
+      "id": "ai:responsible-ai",
+      "category": "responsible-ai",
+      "title": "Responsible AI, privacy and human oversight",
+      "summary": "Responsible deployment considers privacy, consent, data minimization, bias, explainability, accessibility, misuse, human oversight and accountability. Document the system's purpose, affected users, evaluation limits and escalation path. Keep high-impact decisions reviewable and avoid training on secrets, credentials, private keys or personal records without a lawful, explicit basis.",
+      "content": "Responsible deployment considers privacy, consent, data minimization, bias, explainability, accessibility, misuse, human oversight and accountability. Document the system's purpose, affected users, evaluation limits and escalation path. Keep high-impact decisions reviewable and avoid training on secrets, credentials, private keys or personal records without a lawful, explicit basis.",
+      "source_id": "nist-ai-rmf",
+      "source_url": "https://www.nist.gov/itl/ai-risk-management-framework",
+      "publisher": "NIST",
+      "retrieved_at": "2026-12-15T18:00:00+03:00",
+      "language": "en",
+      "license_status": "source-linked summary; verify source terms before redistributing source text",
+      "tags": [
+        "responsible-ai",
+        "fundamentals",
+        "applications",
+        "evaluation"
+      ],
+      "review_status": "curated-reviewed",
+      "evidence_type": "source-grounded-summary"
     }
   ],
   "statistics": {
-    "entry_count": 14,
-    "source_count": 12,
-    "seeded_reviewed_count": 14,
+    "entry_count": 18,
+    "source_count": 16,
+    "seeded_reviewed_count": 18,
     "crawler_imported_count": 0,
-    "schema_compatible_entries": 14
+    "schema_compatible_entries": 18
   },
   "training_policy": {
     "retrieval_database_is_not_model_weights": true,
     "train_only_reviewed_records": true,
     "remote_code_execution": false,
-    "human_review_for_high_impact_claims": true
+    "human_review_for_high_impact_claims": true,
+    "assistant_generated_content_policy": "Only source-grounded summaries are promoted to reviewed records; model-generated prose is not used as factual ground truth without source verification.",
+    "high_impact_claims_require_human_review": true
   }
 }

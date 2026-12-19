@@ -2,11 +2,14 @@
   "schema": "CHIMERA-SHARED-KNOWLEDGE-CONSUMER-1",
   "knowledge_database": "data/neural/knowledge_database.json",
   "model_checkpoint": "data/neural/trained-knowledge-rnn.json",
-  "canonical_source": "https://github.com/amerhwitat/ChimeraIIOS/tree/main/data/neural",
-  "database_sha256": "managed-by-canonical-repository",
+  "canonical_source": "https://github.com/amerhwitat/ChimeraIIOS/tree/feat/trainable-rnn-language-model/data/neural",
+  "database_sha256": "recorded-by-local-training-run",
   "model_schema": "CHIMERA-CHAR-RNN-LM-1",
-  "model_scope": "small character-level RNN; advisory scoring only; not a foundation LLM",
-  "integration_status": "shared-corpus-and-checkpoint-vendored; runtime adapter requires project-specific implementation",
+  "model_scope": "small character-level vanilla RNN; advisory WebRTC protocol-reference text scoring only; not an LLM",
+  "integration_status": "local trainer, WebRTC-specific curated corpus and CI checkpoint persistence configured; runtime use and two-device network acceptance remain separate",
   "retrieval_is_not_training": true,
-  "execute_model_output": false
+  "execute_model_output": false,
+  "local_trainer": "tools/cognition/trainable_rnn_lm.py",
+  "training_workflow": ".github/workflows/local-knowledge-rnn.yml",
+  "training_provenance": "data/neural/training_run_latest.json"
 }
