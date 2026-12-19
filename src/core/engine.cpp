@@ -193,7 +193,8 @@ void Engine::stopServices() {
 
 void Engine::netLoop() {
     uint8_t buffer[65536];
-    uint64_t lastBroadcast = 0, lastPing = 0, lastAnnounce = 0, lastSweep = 0, lastPrune = 0;
+    uint64_t lastBroadcast = 0, lastPing = 0, lastAnnounce = 0, lastSweep = 0, lastPrune = 0,
+             lastCallPoll = 0;
     const uint64_t start = nowMs();
     while (running_.load()) {
         for (int i = 0; i < 8; ++i) {
@@ -299,6 +300,10 @@ void Engine::netLoop() {
                 else ++it;
             }
         }
+        if (now - lastCallPoll > 500) {
+            lastCallPoll = now;
+            pollCallSessions(now);
+        }
         std::this_thread::sleep_for(std::chrono::milliseconds(2));
     }
     (void)start;
@@ -321,7 +326,9 @@ void Engine::audioLoop() {
         if (got) pending.insert(pending.end(), chunk, chunk + got);
 
         const bool pttBlocked = cfg.push_to_talk && !ptt_active_.load();
-        const bool canSend = !muted_.load() && !pttBlocked && !deafened_.load();
+        // Never emit legacy plaintext voice frames unless the user explicitly
+        // enabled the compatibility downgrade in settings.
+        const bool canSend = cfg.allow_legacy_plaintext && !muted_.load() && !pttBlocked && !deafened_.load();
         while (pending.size() >= 320) {
             if (canSend) {
                 const auto targets = callTargets();
@@ -352,7 +359,9 @@ void Engine::resolverLoop() {
     uint64_t last = 0;
     while (running_.load()) {
         const uint64_t now = nowMs();
-        if (now - last > 60000) {
+        // Resolve configured peers immediately on service startup. A zero
+        // timestamp must not be treated as a recent successful resolution.
+        if (last == 0 || now - last > 60000) {
             last = now;
             Settings cfg = settings();
             std::vector<ResolvedPeer> out;
@@ -627,6 +636,7 @@ void Engine::handleLobbyAnnounce(const std::string& ip, uint16_t port, const Pac
 }
 
 void Engine::handleText(const std::string& ip, uint16_t port, const Packet& p) {
+    if (!settings().allow_legacy_plaintext) return;
     PacketReader r(reinterpret_cast<const uint8_t*>(p.payload.data()), p.payload.size());
     const std::string text = r.str16();
     const std::string guid = r.str8();
@@ -744,6 +754,7 @@ void Engine::handleAvatarChunk(const std::string& ip, const Packet& p) {
 }
 
 void Engine::handleVoice(const std::string& ip, const Packet& p) {
+    if (!settings().allow_legacy_plaintext) return;
     PacketReader r(reinterpret_cast<const uint8_t*>(p.payload.data()), p.payload.size());
     const uint16_t rate = r.u16();
     const uint16_t channels = r.u16();
@@ -762,6 +773,9 @@ void Engine::handleVoice(const std::string& ip, const Packet& p) {
             kv.second.last_seen_ms = nowMs();
             kv.second.online = true;
             kv.second.ip = ip;
+            // First media from the peer advances the call lifecycle.
+            auto cs = call_sessions_.find(guid);
+            if (cs != call_sessions_.end()) cs->second.markConnected(nowMs());
             allowed = !deafened_.load() &&
                       (call_peers_.count(guid) || (my_lobby_id_.load() != 0 && kv.second.lobby_id == my_lobby_id_.load()) ||
                        store_.findContact(guid) != nullptr || call_active_.load());
@@ -1001,6 +1015,10 @@ void Engine::mergePeer(const Peer& p) {
 void Engine::sendText(const std::string& text, const std::string& targetGuid) {
     const std::string body = trim(text);
     if (body.empty()) return;
+    if (!settings().allow_legacy_plaintext) {
+        addLog("security", "Message not sent: no authenticated secure peer session is available; plaintext compatibility is disabled");
+        return;
+    }
     Account* me = store_.activeAccount();
     if (!me) return;
     const auto pkt = buildText(*me, body, seq_.fetch_add(1));
@@ -1115,6 +1133,9 @@ bool Engine::hostLobby(const std::string& name, int maxMembers, bool open) {
     {
         std::lock_guard<std::mutex> lock(mutex_);
         call_peers_.clear();
+        for (auto& kv : call_sessions_)
+            if (kv.second.isActive())
+                kv.second.end(CallEndReason::Superseded, nowMs());
     }
     broadcastDiscover(PKT_DISCOVER);
     addLog("lobby", "Hosting lobby \"" + name + "\" · id " + std::to_string(id));
@@ -1139,6 +1160,9 @@ bool Engine::joinLobby(uint32_t id) {
     {
         std::lock_guard<std::mutex> lock(mutex_);
         call_peers_.clear();
+        for (auto& kv : call_sessions_)
+            if (kv.second.isActive())
+                kv.second.end(CallEndReason::Superseded, nowMs());
         for (auto& kv : lobbies_) kv.second.joined = (kv.first == id);
     }
     Account* me = store_.activeAccount();
@@ -1175,6 +1199,9 @@ void Engine::leaveLobby() {
         std::lock_guard<std::mutex> lock(mutex_);
         lobbies_.erase(id);
         call_peers_.clear();
+        for (auto& kv : call_sessions_)
+            if (kv.second.isActive())
+                kv.second.end(CallEndReason::Superseded, nowMs());
         for (auto& kv : lobbies_) kv.second.joined = false;
     }
     addLog("lobby", "Left lobby");
@@ -1190,6 +1217,8 @@ bool Engine::callPeer(const std::string& guid) {
     {
         std::lock_guard<std::mutex> lock(mutex_);
         call_peers_.insert(guid);
+        CallSession& session = call_sessions_[guid];
+        if (!session.isActive()) session.invite(guid, nowMs());
     }
     call_active_.store(true);
     Account* me = store_.activeAccount();
@@ -1202,10 +1231,60 @@ void Engine::endCall() {
     {
         std::lock_guard<std::mutex> lock(mutex_);
         call_peers_.clear();
+        for (auto& kv : call_sessions_)
+            if (kv.second.isActive())
+                kv.second.end(CallEndReason::LocalHangup, nowMs());
     }
     call_active_.store(false);
     audio_.clearRemotes();
     addLog("call", "Call ended");
+}
+
+void Engine::pollCallSessions(uint64_t now) {
+    std::vector<std::string> timed_out;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        for (auto it = call_sessions_.begin(); it != call_sessions_.end();) {
+            // Invite/connect deadlines end the session with reason Timeout.
+            if (it->second.poll(now) && !it->second.isActive()) {
+                call_peers_.erase(it->first);
+                timed_out.push_back(it->first);
+            }
+            // Keep finished sessions around briefly so the UI can show the
+            // outcome, then prune them.
+            if (it->second.isTerminal() &&
+                now > it->second.endedMs() + 5 * 60 * 1000) {
+                it = call_sessions_.erase(it);
+            } else {
+                ++it;
+            }
+        }
+        if (call_peers_.empty()) call_active_.store(false);
+    }
+    // addLog takes mutex_; log only after the lock scope above.
+    for (const auto& guid : timed_out)
+        addLog("call", "No answer from " + ellipsize(guid, 8));
+}
+
+CallState Engine::callState(const std::string& guid) const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    auto it = call_sessions_.find(guid);
+    return it == call_sessions_.end() ? CallState::Idle : it->second.state();
+}
+
+CallEndReason Engine::callEndReason(const std::string& guid) const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    auto it = call_sessions_.find(guid);
+    return it == call_sessions_.end() ? CallEndReason::None : it->second.reason();
+}
+
+std::vector<std::pair<std::string, CallState>> Engine::callSessions() const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    std::vector<std::pair<std::string, CallState>> out;
+    out.reserve(call_sessions_.size());
+    for (const auto& kv : call_sessions_)
+        out.emplace_back(kv.first, kv.second.state());
+    return out;
 }
 
 void Engine::setMuted(bool m) {

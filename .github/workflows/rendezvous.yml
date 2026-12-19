@@ -1,0 +1,29 @@
+name: Rendezvous service
+on:
+  pull_request:
+    paths:
+      - 'services/rendezvous/**'
+      - '.github/workflows/rendezvous.yml'
+  push:
+    paths:
+      - 'services/rendezvous/**'
+      - '.github/workflows/rendezvous.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        working-directory: services/rendezvous
+        run: npm install --ignore-scripts
+      - name: Run protocol and security tests
+        working-directory: services/rendezvous
+        run: npm test
+      - name: Validate container definition
+        run: docker build -t voiceconnect-rendezvous services/rendezvous

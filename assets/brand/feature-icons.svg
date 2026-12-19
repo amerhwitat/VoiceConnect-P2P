@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160" role="img" aria-labelledby="t">
+<title id="t">VoiceConnect feature icon sprite sheet</title>
+<g fill="none" stroke="#56d9e6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<g transform="translate(20 20)"><path d="M8 20a12 12 0 0 1 24 0v14a12 12 0 0 1-24 0z"/><path d="M2 30v4a18 18 0 0 0 36 0v-4M20 52v10m-10 0h20"/></g>
+<g transform="translate(100 20)"><rect x="3" y="7" width="38" height="43" rx="7"/><path d="M11 19h22M11 28h22M11 37h14"/></g>
+<g transform="translate(180 20)"><path d="M4 9h38v30H21L9 49v-10H4z"/><path d="M13 19h20M13 28h14"/></g>
+<g transform="translate(260 20)"><circle cx="22" cy="20" r="15"/><path d="M10 33 3 48l19-7 19 7-7-15"/></g>
+<g transform="translate(340 20)"><path d="M3 16h38v27H3zM12 16l6-9h8l6 9"/><circle cx="22" cy="29" r="7"/></g>
+<g transform="translate(420 20)"><circle cx="22" cy="25" r="19"/><path d="M22 12v14l10 6"/></g>
+<g transform="translate(500 20)"><path d="M22 4 42 42H2z"/><path d="M22 17v12m0 7v1"/></g>
+<g transform="translate(580 20)"><path d="M4 12h36v28H4z"/><path d="M11 20h22M11 28h14M11 36h22"/></g>
+</g>
+<g fill="#d8eaff" font-family="sans-serif" font-size="12" text-anchor="middle"><text x="42" y="112">Call</text><text x="122" y="112">Chat</text><text x="202" y="112">Rooms</text><text x="282" y="112">Contacts</text><text x="362" y="112">Media</text><text x="442" y="112">History</text><text x="522" y="112">Safety</text><text x="602" y="112">Files</text></g>
+</svg>
