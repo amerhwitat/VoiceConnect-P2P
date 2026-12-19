@@ -49,3 +49,32 @@ revocation and abuse monitoring before public multi-tenant use.
   this protocol. This server is a deployable integration target, not a claim of
   internet-wide discovery until clients are updated and an instance is deployed.
 - Health endpoint exposes only aggregate room/connection counts.
+
+
+## TURN REST credentials
+
+When a coturn deployment is configured, set `TURN_SHARED_SECRET` and comma-separated `TURN_URLS` in the rendezvous service environment. The authenticated `POST /v1/turn-credentials` endpoint accepts a bounded JSON `clientId` and returns a short-lived ICE server credential object. Credentials are generated using coturn REST HMAC-SHA1 and are not cached or logged. If TURN is not configured, the endpoint returns `503 turn_unavailable`.
+
+The shared secret must match the coturn `--static-auth-secret` value and must never be sent to clients. See `services/turn/README.md` for the deployment template. This server endpoint does not itself prove ICE checks, nomination or relay media.
+
+## Browser origin policy
+
+Set `RENDEZVOUS_ALLOWED_ORIGINS` to a comma-separated allowlist of exact HTTPS origins (scheme, host and optional port; no paths). The service applies this allowlist to HTTP preflight requests and browser WebSocket upgrades. Native clients without an `Origin` header continue to use bearer authentication. Wildcard CORS is not enabled. Configure the real Aurora/Octavian shell origins before enabling browser discovery or TURN credential requests.
+
+## Room registration leases
+
+Authenticated clients may publish or withdraw a discoverable room with `POST /v1/discovery/rooms` and JSON `{room, clientId, discoverable}`. A positive publication creates a 120-second lease; clients must explicitly renew before expiry. Setting `discoverable:false` withdraws that client from the room. The directory returns room IDs and a bounded participant count only; it does not disclose client IDs or network addresses. Publication is opt-in and is not an invitation to connect automatically.
+
+## Browser signaling and protocol compatibility
+
+The HTTP room-directory, TURN-credential and signaling-ticket endpoints are usable by browser clients with the configured exact-origin CORS allowlist. Browser clients first call `POST /v1/signaling-ticket` over HTTPS with the bearer token and their client ID. The service returns a single-use ticket with a short expiry (default 30 seconds). The browser then opens `wss://<host>/signal` with subprotocols `chm-vc-signal-1` and `vc-ticket.<ticket>`. The server consumes the ticket during upgrade and echoes only the base subprotocol, not the ticket.
+
+The ticket is bound to the client ID supplied over the authenticated HTTPS request. The first WebSocket message must be a matching `hello`; the service relays bounded `offer`, `answer`, `ice`, `chat`, `smart-model` and `bye` messages to the declared target peer. Messages are not accepted from a different claimed sender ID. Browser WebSocket upgrades are origin-allowlisted. Native clients can continue using the bearer-authenticated `join/offer/answer/candidate` envelope.
+
+This provides server-authenticated client sessions and peer-ID binding, but it is **not** cryptographic proof of a peer's long-term identity. Keep the application's separate trusted-peer approval and identity-verification policy; never auto-approve a peer merely because its client ID was accepted.
+
+The REST room directory lists and publishes metadata leases. It does not itself create group membership or deliver media. The WebSocket relay is for direct peer signaling; media remains end-to-end WebRTC.
+
+## Peer directory leases
+
+Authenticated clients may publish or withdraw their peer ID with `POST /v1/discovery/peers` and JSON `{peerId, clientId, displayName, discoverable}`. The peer ID must match the authenticated client ID. Publication is opt-in and expires after 120 seconds; clients must explicitly renew. `GET /v1/discovery/peers` returns only peer ID, display name and lease timestamps. It never returns public IP addresses, local endpoints, ICE candidates or credentials. A directory listing is a discovery hint, not proof of identity or approval to connect.

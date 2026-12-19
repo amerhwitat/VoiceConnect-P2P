@@ -5,6 +5,9 @@ services:
     environment:
       PORT: "8080"
       RENDEZVOUS_TOKEN: ${RENDEZVOUS_TOKEN:?set a random 32+ byte RENDEZVOUS_TOKEN}
+      TURN_SHARED_SECRET: ${TURN_SHARED_SECRET:-}
+      TURN_URLS: ${TURN_URLS:-}
+      RENDEZVOUS_ALLOWED_ORIGINS: ${RENDEZVOUS_ALLOWED_ORIGINS:-}
     expose:
       - "8080"
     healthcheck:
