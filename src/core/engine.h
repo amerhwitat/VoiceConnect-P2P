@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "audio.h"
+#include "call_session.h"
 #include "ice.h"
 #include "model.h"
 #include "net.h"
@@ -100,6 +101,11 @@ public:
     bool hostingLobby() const { return hosting_.load(); }
     bool inCall() const { return call_active_.load(); }
     std::set<std::string> callPeers() const;
+    // Explicit call lifecycle (see call_session.h): Idle/Inviting/Connecting/
+    // Connected/Ended per peer, with timeout and end-reason accounting.
+    CallState callState(const std::string& guid) const;
+    CallEndReason callEndReason(const std::string& guid) const;
+    std::vector<std::pair<std::string, CallState>> callSessions() const;
     std::string currentThread() const;
     std::string localIp() const;
     std::string lastError() const;
@@ -128,6 +134,9 @@ private:
     std::vector<std::string> callTargets() const;
     bool resolveEndpoint(const std::string& guid, std::string& ip, uint16_t& port) const;
     void pushOutgoing(const std::string& text, const std::string& thread);
+    // Ends call sessions whose invite/connect deadline expired and prunes
+    // long-finished sessions. Called from the network loop.
+    void pollCallSessions(uint64_t now);
 
     Store store_;
     AudioEngine audio_;
@@ -141,6 +150,8 @@ private:
     std::deque<LogEntry> logs_;
     std::map<std::string, int> unread_;
     std::set<std::string> call_peers_;
+    // One lifecycle session per called peer; guarded by mutex_.
+    std::map<std::string, CallSession> call_sessions_;
     std::string last_error_;
 
     std::atomic<bool> running_{false};

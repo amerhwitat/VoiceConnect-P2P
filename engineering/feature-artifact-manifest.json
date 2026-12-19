@@ -85,6 +85,26 @@
       "release-engineering",
       "signed installers, SBOM, provenance and checksums",
       "debug/unsigned artifacts are not production releases"
+    ],
+    [
+      "call-session-state-machine",
+      "explicit Idle/Inviting/Connecting/Connected/Ended lifecycle with invite/connect deadlines and end reasons",
+      "implemented in shared core with unit tests and wired into the engine and desktop UI; end-to-end call acceptance still pending"
+    ],
+    [
+      "group-call-roster",
+      "capacity limits, open/closed admission, host approval, mute/evict moderation, host migration",
+      "implemented as a pure model with unit tests; transport and platform permission gates pending"
+    ],
+    [
+      "request-rate-limiting",
+      "per-key token buckets with audit counters and LRU bounds for trust-sensitive requests",
+      "implemented in shared core with unit tests; wiring into rendezvous and TURN credential issuance is next"
+    ],
+    [
+      "sbom-and-checksums",
+      "deterministic CycloneDX 1.5 SBOM over declared and vendored dependencies, gated in CI",
+      "generator implemented and determinism-gated in CI; per-artifact checksums emitted at release packaging time"
     ]
   ],
   "acceptance": [

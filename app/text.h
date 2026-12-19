@@ -94,6 +94,10 @@ enum class Str {
     AppLanguage,
     ShowSettings,
     HideSettings,
+    Calling,
+    Connecting,
+    InCall,
+    CallEnded,
 };
 
 const char* tr(Str key, Lang lang);

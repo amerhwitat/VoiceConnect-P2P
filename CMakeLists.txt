@@ -44,6 +44,9 @@ add_library(voiceconnect_core
     src/core/room_policy.cpp
     src/core/store.cpp
     src/core/util.cpp
+    src/core/call_session.cpp
+    src/core/group_call.cpp
+    src/core/rate_limit.cpp
     src/wallet/transaction_review.cpp
 )
 if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
@@ -96,6 +99,15 @@ if(VOICECONNECT_BUILD_TESTS)
     target_include_directories(voiceconnect_wallet_review_test PRIVATE src/wallet)
     target_compile_features(voiceconnect_wallet_review_test PRIVATE cxx_std_17)
     add_test(NAME voiceconnect_wallet_review COMMAND voiceconnect_wallet_review_test)
+    add_executable(voiceconnect_call_session_test tests/call_session_test.cpp)
+    target_link_libraries(voiceconnect_call_session_test PRIVATE voiceconnect_core)
+    add_test(NAME voiceconnect_call_session COMMAND voiceconnect_call_session_test)
+    add_executable(voiceconnect_group_call_test tests/group_call_test.cpp)
+    target_link_libraries(voiceconnect_group_call_test PRIVATE voiceconnect_core)
+    add_test(NAME voiceconnect_group_call COMMAND voiceconnect_group_call_test)
+    add_executable(voiceconnect_rate_limit_test tests/rate_limit_test.cpp)
+    target_link_libraries(voiceconnect_rate_limit_test PRIVATE voiceconnect_core)
+    add_test(NAME voiceconnect_rate_limit COMMAND voiceconnect_rate_limit_test)
 endif()
 
 if(VOICECONNECT_BUILD_APP)
