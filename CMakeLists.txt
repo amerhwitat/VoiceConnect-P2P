@@ -46,6 +46,7 @@ add_library(voiceconnect_core
     src/core/util.cpp
     src/core/call_session.cpp
     src/core/group_call.cpp
+    src/core/feature_registry.cpp
     src/core/rate_limit.cpp
     src/wallet/transaction_review.cpp
 )
@@ -108,6 +109,9 @@ if(VOICECONNECT_BUILD_TESTS)
     add_executable(voiceconnect_rate_limit_test tests/rate_limit_test.cpp)
     target_link_libraries(voiceconnect_rate_limit_test PRIVATE voiceconnect_core)
     add_test(NAME voiceconnect_rate_limit COMMAND voiceconnect_rate_limit_test)
+    add_executable(voiceconnect_feature_registry_test tests/feature_registry_test.cpp)
+    target_link_libraries(voiceconnect_feature_registry_test PRIVATE voiceconnect_core)
+    add_test(NAME voiceconnect_feature_registry COMMAND voiceconnect_feature_registry_test)
 endif()
 
 if(VOICECONNECT_BUILD_APP)
