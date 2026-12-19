@@ -26,9 +26,15 @@ let entries: [(String, Int, String, String, String)] = [
 ]
 
 func render(_ size: Int) -> Data {
+    // samplesPerPixel 4 (RGBA) requires hasAlpha true; a mismatch makes
+    // NSBitmapImageRep return nil and the force-unwrap traps (SIGTRAP/133).
     let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: size, pixelsHigh: size,
-        bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: false, isPlanar: false,
-        colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+        bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+        colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)
+    guard let rep = rep else {
+        FileHandle.standardError.write(Data("FATAL: NSBitmapImageRep init failed for size \(size)\n".utf8))
+        exit(1)
+    }
     NSGraphicsContext.saveGraphicsState()
     let context = NSGraphicsContext(bitmapImageRep: rep)!
     NSGraphicsContext.current = context
