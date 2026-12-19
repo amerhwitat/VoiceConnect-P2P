@@ -17,6 +17,12 @@ public:
     bool saveContacts();
     bool saveHistory();
 
+    // Portable, versioned JSON backup. Proxy credentials are excluded by
+    // default; restoring without restoreSecrets preserves locally configured
+    // credentials instead of importing secrets from an untrusted backup.
+    bool exportBackup(const std::string& path, std::string* error = nullptr) const;
+    bool restoreBackup(const std::string& path, bool restoreSecrets = false, std::string* error = nullptr);
+
     // accounts
     std::vector<Account> accounts;
     std::string active_guid;

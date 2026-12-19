@@ -84,6 +84,22 @@ static void testIceStun() {
     CHECK(!IceAgent::parseBindingResponse(resp, sizeof(resp), other, outIp, outPort));
     // Truncated datagram must not crash.
     CHECK(!IceAgent::parseBindingResponse(resp, 10, txn, outIp, outPort));
+    // The STUN body length must match the datagram and remain 32-bit aligned.
+    uint8_t malformed[32];
+    std::memcpy(malformed, resp, sizeof(resp));
+    malformed[3] = 8;
+    CHECK(!IceAgent::parseBindingResponse(malformed, sizeof(malformed), txn, outIp, outPort));
+    std::memcpy(malformed, resp, sizeof(resp));
+    malformed[3] = 13;
+    CHECK(!IceAgent::parseBindingResponse(malformed, sizeof(malformed), txn, outIp, outPort));
+    // A MAPPED-ADDRESS (non-XOR) value must not be XOR-decoded.
+    std::memcpy(malformed, resp, sizeof(resp));
+    malformed[21] = 0x01;
+    malformed[26] = static_cast<uint8_t>(43001 >> 8);
+    malformed[27] = static_cast<uint8_t>(43001 & 0xFF);
+    malformed[28] = 203; malformed[29] = 0; malformed[30] = 113; malformed[31] = 7;
+    CHECK(IceAgent::parseBindingResponse(malformed, sizeof(malformed), txn, outIp, outPort));
+    CHECK(outIp == "203.0.113.7" && outPort == 43001);
 
     std::string host;
     uint16_t port = 0;

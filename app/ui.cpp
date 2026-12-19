@@ -305,9 +305,20 @@ void drawTopBar(ImDrawList* dl, Layout& L, Engine& engine, AppUi& ui) {
     text(dl, gFontBold, 15.0f, V(x + 9, 19), closeHover ? kRed : kTextDim, "×");
 
     x -= 36.0f;
+    const bool maxHover = hovered("##maximize", V(x, 14), V(x + 28, 42));
+    dl->AddRectFilled(V(x, 14), V(x + 28, 42), maxHover ? alpha(kWhite, 14) : alpha(kWhite, 5), 8.0f);
+    // Draw window glyphs as vector geometry so they do not depend on font coverage.
+    if (ui.window_maximized) {
+        dl->AddRect(V(x + 10, 17), V(x + 22, 29), kTextDim, 1.5f, 0, 1.5f);
+        dl->AddRect(V(x + 7, 20), V(x + 19, 32), kTextDim, 1.5f, 0, 1.5f);
+    } else {
+        dl->AddRect(V(x + 8, 18), V(x + 20, 30), kTextDim, 1.5f, 0, 1.5f);
+    }
+
+    x -= 36.0f;
     const bool minHover = hovered("##min", V(x, 14), V(x + 28, 42));
     dl->AddRectFilled(V(x, 14), V(x + 28, 42), minHover ? alpha(kWhite, 14) : alpha(kWhite, 5), 8.0f);
-    text(dl, gFontBold, 15.0f, V(x + 10, 22), kTextDim, "–");
+    dl->AddLine(V(x + 8, 28), V(x + 20, 28), kTextDim, 1.8f);
 
     x -= 110.0f;
     const std::string langLabel = ui.lang == Lang::English ? "العربية" : "English";
@@ -325,6 +336,7 @@ void drawTopBar(ImDrawList* dl, Layout& L, Engine& engine, AppUi& ui) {
     }
 
     if (closeHover && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) ui.request_close = true;
+    if (maxHover && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) ui.request_toggle_maximize = true;
     if (minHover && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) ui.request_minimize = true;
 }
 

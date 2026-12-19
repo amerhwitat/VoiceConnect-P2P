@@ -1,0 +1,561 @@
+# VoiceConnect-P2P — Complete Download Inventory
+
+Updated: 2026-12-12
+Repository: https://github.com/amerhwitat/VoiceConnect-P2P
+Branch containing this inventory: integration/native-cpp-unified-20261212
+
+> Workflow artifact ZIPs are temporary and expire on the dates shown. Release assets are the preferred long-term downloads. IPA artifacts are unsigned candidates unless explicitly stated otherwise.
+
+## Published release assets
+
+### VoiceConnect P2P 0.2.0 (v0.2.0)
+
+[Release page](https://github.com/amerhwitat/VoiceConnect-P2P/releases/tag/v0.2.0)
+
+- [SHA256SUMS.txt](https://github.com/amerhwitat/VoiceConnect-P2P/releases/download/v0.2.0/SHA256SUMS.txt) — 0.00 MiB
+- [showcase-ar.png](https://github.com/amerhwitat/VoiceConnect-P2P/releases/download/v0.2.0/showcase-ar.png) — 0.22 MiB
+- [showcase-en.png](https://github.com/amerhwitat/VoiceConnect-P2P/releases/download/v0.2.0/showcase-en.png) — 0.23 MiB
+- [voiceconnect-p2p-0.2.0-Linux-x86_64.deb](https://github.com/amerhwitat/VoiceConnect-P2P/releases/download/v0.2.0/voiceconnect-p2p-0.2.0-Linux-x86_64.deb) — 6.03 MiB
+- [voiceconnect-p2p-0.2.0-Linux-x86_64.tar.gz](https://github.com/amerhwitat/VoiceConnect-P2P/releases/download/v0.2.0/voiceconnect-p2p-0.2.0-Linux-x86_64.tar.gz) — 6.03 MiB
+
+### VoiceConnect P2P 0.2.0 desktop packages (Windows, Linux, macOS) (voiceconnect-desktop-2026.12.07)
+
+[Release page](https://github.com/amerhwitat/VoiceConnect-P2P/releases/tag/voiceconnect-desktop-2026.12.07)
+
+- [SHA256SUMS.txt](https://github.com/amerhwitat/VoiceConnect-P2P/releases/download/voiceconnect-desktop-2026.12.07/SHA256SUMS.txt) — 0.00 MiB
+- [voiceconnect-linux-screenshot.png](https://github.com/amerhwitat/VoiceConnect-P2P/releases/download/voiceconnect-desktop-2026.12.07/voiceconnect-linux-screenshot.png) — 0.23 MiB
+- [VoiceConnect-P2P-0.2.0-Darwin.dmg](https://github.com/amerhwitat/VoiceConnect-P2P/releases/download/voiceconnect-desktop-2026.12.07/VoiceConnect-P2P-0.2.0-Darwin.dmg) — 0.88 MiB
+- [VoiceConnect-P2P-0.2.0-Darwin.tar.gz](https://github.com/amerhwitat/VoiceConnect-P2P/releases/download/voiceconnect-desktop-2026.12.07/VoiceConnect-P2P-0.2.0-Darwin.tar.gz) — 0.87 MiB
+- [VoiceConnect-P2P-0.2.0-Linux.deb](https://github.com/amerhwitat/VoiceConnect-P2P/releases/download/voiceconnect-desktop-2026.12.07/VoiceConnect-P2P-0.2.0-Linux.deb) — 1.25 MiB
+- [VoiceConnect-P2P-0.2.0-Linux.tar.gz](https://github.com/amerhwitat/VoiceConnect-P2P/releases/download/voiceconnect-desktop-2026.12.07/VoiceConnect-P2P-0.2.0-Linux.tar.gz) — 1.25 MiB
+- [VoiceConnect-P2P-0.2.0-win64.exe](https://github.com/amerhwitat/VoiceConnect-P2P/releases/download/voiceconnect-desktop-2026.12.07/VoiceConnect-P2P-0.2.0-win64.exe) — 1.13 MiB
+- [VoiceConnect-P2P-0.2.0-win64.msi](https://github.com/amerhwitat/VoiceConnect-P2P/releases/download/voiceconnect-desktop-2026.12.07/VoiceConnect-P2P-0.2.0-win64.msi) — 1.42 MiB
+
+## GitHub Actions artifacts — all non-expired entries
+
+Found 255 non-expired artifacts out of 255 listed in the audit.
+
+- [voiceconnect-windows — 16637830510](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16637830510/zip) — created 2026-12-12T20:32:39Z; expires 2027-03-12T20:31:07Z; 3.80 MiB
+- [voiceconnect-ios-unsigned-ipa-candidate — 16637820647](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16637820647/zip) — created 2026-12-12T20:33:30Z; expires 2027-03-12T20:32:29Z; 0.20 MiB
+- [voiceconnect-linux — 16637262233](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16637262233/zip) — created 2026-12-12T20:33:32Z; expires 2027-03-12T20:32:29Z; 5.03 MiB
+- [voiceconnect-linux — 16637130122](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16637130122/zip) — created 2026-12-12T20:15:28Z; expires 2027-03-12T20:13:59Z; 4.94 MiB
+- [voiceconnect-windows — 16636874230](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16636874230/zip) — created 2026-12-12T20:34:13Z; expires 2027-03-12T20:32:29Z; 3.80 MiB
+- [voiceconnect-linux — 16636869386](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16636869386/zip) — created 2026-12-12T20:32:02Z; expires 2027-03-12T20:31:07Z; 5.03 MiB
+- [voiceconnect-ios-simulator-arm64 — 16636860331](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16636860331/zip) — created 2026-12-12T20:07:47Z; expires 2027-01-11T20:07:45Z; 0.42 MiB
+- [voiceconnect-ios-unsigned-ipa-candidate — 16636834827](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16636834827/zip) — created 2026-12-12T20:33:28Z; expires 2027-03-12T20:32:26Z; 0.20 MiB
+- [voiceconnect-ios-simulator-arm64 — 16636821884](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16636821884/zip) — created 2026-12-12T20:16:17Z; expires 2027-01-11T20:16:16Z; 0.42 MiB
+- [voiceconnect-windows — 16636628317](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16636628317/zip) — created 2026-12-12T20:16:20Z; expires 2027-03-12T20:14:53Z; 3.80 MiB
+- [voiceconnect-windows — 16636612239](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16636612239/zip) — created 2026-12-12T20:09:38Z; expires 2027-03-12T20:08:09Z; 3.80 MiB
+- [voiceconnect-ios-simulator-arm64 — 16636601298](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16636601298/zip) — created 2026-12-12T20:06:12Z; expires 2027-01-11T20:06:10Z; 0.42 MiB
+- [voiceconnect-ios-device-arm64 — 16636526914](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16636526914/zip) — created 2026-12-12T20:06:04Z; expires 2027-01-11T20:06:02Z; 0.42 MiB
+- [voiceconnect-windows — 16636435160](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16636435160/zip) — created 2026-12-12T19:57:58Z; expires 2027-03-12T19:56:24Z; 3.80 MiB
+- [voiceconnect-ios-device-arm64 — 16636414643](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16636414643/zip) — created 2026-12-12T20:16:10Z; expires 2027-01-11T20:16:08Z; 0.42 MiB
+- [voiceconnect-linux — 16636336221](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16636336221/zip) — created 2026-12-12T19:57:28Z; expires 2027-03-12T19:56:24Z; 4.94 MiB
+- [voiceconnect-linux — 16636331872](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16636331872/zip) — created 2026-12-12T20:07:49Z; expires 2027-03-12T20:06:46Z; 4.94 MiB
+- [voiceconnect-windows — 16636256051](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16636256051/zip) — created 2026-12-12T20:00:48Z; expires 2027-03-12T19:59:33Z; 3.80 MiB
+- [voiceconnect-linux — 16636163347](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16636163347/zip) — created 2026-12-12T20:16:23Z; expires 2027-03-12T20:14:53Z; 4.94 MiB
+- [voiceconnect-linux — 16636159417](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16636159417/zip) — created 2026-12-12T20:09:13Z; expires 2027-03-12T20:08:09Z; 4.94 MiB
+- [voiceconnect-ios-device-arm64 — 16636118029](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16636118029/zip) — created 2026-12-12T20:07:48Z; expires 2027-01-11T20:07:46Z; 0.42 MiB
+- [voiceconnect-windows — 16635986360](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16635986360/zip) — created 2026-12-12T19:50:53Z; expires 2027-03-12T19:49:32Z; 3.80 MiB
+- [voiceconnect-linux — 16635977654](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16635977654/zip) — created 2026-12-12T20:01:16Z; expires 2027-03-12T20:00:14Z; 4.94 MiB
+- [voiceconnect-windows — 16635838241](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16635838241/zip) — created 2026-12-12T20:01:27Z; expires 2027-03-12T20:00:14Z; 3.80 MiB
+- [voiceconnect-android-debug-apk — 16635822552](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16635822552/zip) — created 2026-12-12T20:02:39Z; expires 2027-03-12T20:01:09Z; 3.20 MiB
+- [voiceconnect-windows — 16635789775](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16635789775/zip) — created 2026-12-12T20:08:16Z; expires 2027-03-12T20:06:46Z; 3.80 MiB
+- [voiceconnect-ios-unsigned-ipa-candidate — 16635679995](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16635679995/zip) — created 2026-12-12T20:02:03Z; expires 2027-03-12T20:01:06Z; 0.24 MiB
+- [voiceconnect-linux — 16635288166](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16635288166/zip) — created 2026-12-12T20:00:30Z; expires 2027-03-12T19:59:33Z; 4.94 MiB
+- [voiceconnect-ios-unsigned-ipa-candidate — 16635268784](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16635268784/zip) — created 2026-12-12T20:03:03Z; expires 2027-03-12T20:01:09Z; 0.24 MiB
+- [voiceconnect-linux — 16634804738](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16634804738/zip) — created 2026-12-12T19:50:56Z; expires 2027-03-12T19:49:32Z; 4.94 MiB
+- [voiceconnect-linux — 16634525902](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16634525902/zip) — created 2026-12-12T19:17:35Z; expires 2027-03-12T19:05:29Z; 4.94 MiB
+- [voiceconnect-linux — 16634209701](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16634209701/zip) — created 2026-12-12T19:29:29Z; expires 2027-03-12T19:20:39Z; 4.94 MiB
+- [voiceconnect-linux — 16634202254](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16634202254/zip) — created 2026-12-12T19:17:28Z; expires 2027-03-12T19:05:36Z; 4.94 MiB
+- [voiceconnect-linux — 16634190339](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16634190339/zip) — created 2026-12-12T19:11:38Z; expires 2027-03-12T18:56:00Z; 4.94 MiB
+- [voiceconnect-windows — 16634185251](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16634185251/zip) — created 2026-12-12T19:07:15Z; expires 2027-03-12T19:04:57Z; 3.80 MiB
+- [voiceconnect-windows — 16634130560](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16634130560/zip) — created 2026-12-12T19:08:16Z; expires 2027-03-12T19:05:36Z; 3.80 MiB
+- [voiceconnect-windows — 16634090606](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16634090606/zip) — created 2026-12-12T19:06:51Z; expires 2027-03-12T19:04:25Z; 3.80 MiB
+- [voiceconnect-windows — 16634040581](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16634040581/zip) — created 2026-12-12T19:07:58Z; expires 2027-03-12T19:05:29Z; 3.80 MiB
+- [voiceconnect-linux — 16634017248](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16634017248/zip) — created 2026-12-12T19:14:07Z; expires 2027-03-12T19:02:34Z; 4.94 MiB
+- [voiceconnect-linux — 16633965197](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633965197/zip) — created 2026-12-12T19:03:49Z; expires 2027-03-12T18:52:29Z; 4.94 MiB
+- [voiceconnect-linux — 16633942720](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633942720/zip) — created 2026-12-12T19:16:09Z; expires 2027-03-12T19:05:21Z; 4.94 MiB
+- [voiceconnect-windows — 16633920274](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633920274/zip) — created 2026-12-12T19:03:10Z; expires 2027-03-12T19:01:14Z; 3.80 MiB
+- [voiceconnect-windows — 16633905048](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633905048/zip) — created 2026-12-12T18:59:27Z; expires 2027-03-12T18:55:19Z; 3.80 MiB
+- [voiceconnect-linux — 16633876700](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633876700/zip) — created 2026-12-12T19:13:40Z; expires 2027-03-12T19:01:14Z; 4.94 MiB
+- [voiceconnect-linux — 16633856271](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633856271/zip) — created 2026-12-12T19:09:20Z; expires 2027-03-12T18:55:11Z; 4.94 MiB
+- [voiceconnect-linux — 16633810102](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633810102/zip) — created 2026-12-12T18:58:16Z; expires 2027-03-12T18:48:18Z; 5.01 MiB
+- [voiceconnect-windows — 16633783596](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633783596/zip) — created 2026-12-12T19:23:50Z; expires 2027-03-12T19:20:39Z; 3.80 MiB
+- [voiceconnect-linux — 16633742521](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633742521/zip) — created 2026-12-12T19:14:21Z; expires 2027-03-12T19:03:34Z; 4.94 MiB
+- [voiceconnect-linux — 16633705882](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633705882/zip) — created 2026-12-12T19:00:41Z; expires 2027-03-12T18:50:36Z; 4.94 MiB
+- [voiceconnect-linux — 16633694163](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633694163/zip) — created 2026-12-12T19:11:05Z; expires 2027-03-12T18:55:19Z; 4.94 MiB
+- [voiceconnect-windows — 16633691156](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633691156/zip) — created 2026-12-12T18:56:14Z; expires 2027-03-12T18:50:15Z; 3.80 MiB
+- [voiceconnect-windows — 16633670622](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633670622/zip) — created 2026-12-12T18:52:41Z; expires 2027-03-12T18:49:18Z; 3.80 MiB
+- [voiceconnect-windows — 16633641991](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633641991/zip) — created 2026-12-12T18:58:49Z; expires 2027-03-12T18:55:11Z; 3.80 MiB
+- [voiceconnect-windows — 16633636460](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633636460/zip) — created 2026-12-12T18:56:09Z; expires 2027-03-12T18:50:05Z; 3.80 MiB
+- [voiceconnect-windows — 16633633360](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633633360/zip) — created 2026-12-12T19:05:10Z; expires 2027-03-12T19:03:34Z; 3.80 MiB
+- [voiceconnect-windows — 16633624929](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633624929/zip) — created 2026-12-12T19:13:00Z; expires 2027-03-12T19:09:54Z; 3.80 MiB
+- [voiceconnect-linux — 16633573675](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633573675/zip) — created 2026-12-12T19:05:20Z; expires 2027-03-12T18:53:42Z; 4.94 MiB
+- [voiceconnect-linux — 16633530618](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633530618/zip) — created 2026-12-12T18:51:05Z; expires 2027-03-12T18:46:16Z; 4.94 MiB
+- [voiceconnect-windows — 16633511015](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633511015/zip) — created 2026-12-12T18:50:24Z; expires 2027-03-12T18:47:57Z; 3.80 MiB
+- [voiceconnect-linux — 16633461503](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633461503/zip) — created 2026-12-12T18:54:48Z; expires 2027-03-12T18:47:22Z; 5.01 MiB
+- [voiceconnect-windows — 16633293878](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633293878/zip) — created 2026-12-12T19:00:36Z; expires 2027-03-12T18:56:00Z; 3.80 MiB
+- [voiceconnect-windows — 16633267044](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633267044/zip) — created 2026-12-12T18:58:21Z; expires 2027-03-12T18:53:42Z; 3.80 MiB
+- [voiceconnect-windows — 16633253201](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633253201/zip) — created 2026-12-12T18:57:17Z; expires 2027-03-12T18:52:18Z; 3.80 MiB
+- [voiceconnect-windows — 16633246478](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633246478/zip) — created 2026-12-12T18:51:55Z; expires 2027-03-12T18:49:01Z; 3.80 MiB
+- [voiceconnect-windows — 16633223238](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633223238/zip) — created 2026-12-12T19:06:18Z; expires 2027-03-12T19:03:49Z; 3.80 MiB
+- [voiceconnect-windows — 16633174892](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633174892/zip) — created 2026-12-12T19:04:04Z; expires 2027-03-12T19:02:34Z; 3.80 MiB
+- [voiceconnect-linux — 16633162359](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633162359/zip) — created 2026-12-12T18:59:53Z; expires 2027-03-12T18:49:18Z; 4.94 MiB
+- [voiceconnect-windows — 16633146408](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633146408/zip) — created 2026-12-12T18:48:39Z; expires 2027-03-12T18:46:16Z; 3.80 MiB
+- [voiceconnect-windows — 16633142325](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633142325/zip) — created 2026-12-12T18:55:22Z; expires 2027-03-12T18:49:56Z; 3.80 MiB
+- [voiceconnect-windows — 16633108662](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633108662/zip) — created 2026-12-12T18:56:46Z; expires 2027-03-12T18:50:36Z; 3.80 MiB
+- [voiceconnect-linux — 16632974900](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16632974900/zip) — created 2026-12-12T19:15:25Z; expires 2027-03-12T19:03:49Z; 4.94 MiB
+- [voiceconnect-linux — 16632964862](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16632964862/zip) — created 2026-12-12T19:01:47Z; expires 2027-03-12T18:52:18Z; 4.94 MiB
+- [voiceconnect-linux — 16632953493](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16632953493/zip) — created 2026-12-12T19:00:34Z; expires 2027-03-12T18:50:05Z; 4.94 MiB
+- [voiceconnect-linux — 16632942904](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16632942904/zip) — created 2026-12-12T19:00:37Z; expires 2027-03-12T18:49:39Z; 4.94 MiB
+- [voiceconnect-windows — 16632923611](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16632923611/zip) — created 2026-12-12T18:55:39Z; expires 2027-03-12T18:49:39Z; 3.80 MiB
+- [voiceconnect-windows — 16632901958](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16632901958/zip) — created 2026-12-12T18:49:20Z; expires 2027-03-12T18:47:22Z; 3.80 MiB
+- [voiceconnect-linux — 16632894931](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16632894931/zip) — created 2026-12-12T19:15:42Z; expires 2027-03-12T19:04:25Z; 4.94 MiB
+- [voiceconnect-linux — 16632833728](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16632833728/zip) — created 2026-12-12T18:57:49Z; expires 2027-03-12T18:47:57Z; 5.01 MiB
+- [voiceconnect-linux — 16632763121](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16632763121/zip) — created 2026-12-12T19:00:28Z; expires 2027-03-12T18:50:15Z; 4.94 MiB
+- [voiceconnect-windows — 16632734705](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16632734705/zip) — created 2026-12-12T18:57:13Z; expires 2027-03-12T18:52:29Z; 3.80 MiB
+- [voiceconnect-windows — 16632699595](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16632699595/zip) — created 2026-12-12T19:08:01Z; expires 2027-03-12T19:05:21Z; 3.80 MiB
+- [voiceconnect-windows — 16632554972](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16632554972/zip) — created 2026-12-12T18:50:23Z; expires 2027-03-12T18:48:18Z; 3.80 MiB
+- [voiceconnect-windows — 16632525378](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16632525378/zip) — created 2026-12-12T18:28:14Z; expires 2027-03-12T18:27:00Z; 3.80 MiB
+- [voiceconnect-windows — 16632465546](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16632465546/zip) — created 2026-12-12T18:27:21Z; expires 2027-03-12T18:25:58Z; 3.80 MiB
+- [voiceconnect-windows — 16632315032](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16632315032/zip) — created 2026-12-12T18:21:00Z; expires 2027-03-12T18:19:24Z; 3.80 MiB
+- [voiceconnect-windows — 16632132167](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16632132167/zip) — created 2026-12-12T18:28:13Z; expires 2027-03-12T18:26:23Z; 3.80 MiB
+- [voiceconnect-windows — 16632090931](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16632090931/zip) — created 2026-12-12T18:21:23Z; expires 2027-03-12T18:19:57Z; 3.80 MiB
+- [voiceconnect-windows — 16632035480](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16632035480/zip) — created 2026-12-12T18:17:38Z; expires 2027-03-12T18:16:04Z; 3.80 MiB
+- [voiceconnect-linux — 16632030638](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16632030638/zip) — created 2026-12-12T18:21:18Z; expires 2027-03-12T18:20:08Z; 4.94 MiB
+- [voiceconnect-linux — 16631891556](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16631891556/zip) — created 2026-12-12T18:23:38Z; expires 2027-03-12T18:21:42Z; 4.94 MiB
+- [voiceconnect-linux — 16631711185](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16631711185/zip) — created 2026-12-12T18:17:46Z; expires 2027-03-12T18:16:38Z; 4.94 MiB
+- [voiceconnect-windows — 16631547354](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16631547354/zip) — created 2026-12-12T18:23:59Z; expires 2027-03-12T18:22:29Z; 3.80 MiB
+- [voiceconnect-windows — 16631542372](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16631542372/zip) — created 2026-12-12T18:23:25Z; expires 2027-03-12T18:22:01Z; 3.80 MiB
+- [voiceconnect-linux — 16631539882](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16631539882/zip) — created 2026-12-12T18:27:37Z; expires 2027-03-12T18:25:58Z; 4.94 MiB
+- [voiceconnect-linux — 16631533215](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16631533215/zip) — created 2026-12-12T18:25:00Z; expires 2027-03-12T18:22:01Z; 4.94 MiB
+- [voiceconnect-windows — 16631532988](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16631532988/zip) — created 2026-12-12T18:23:37Z; expires 2027-03-12T18:21:42Z; 3.80 MiB
+- [voiceconnect-windows — 16631432773](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16631432773/zip) — created 2026-12-12T18:23:49Z; expires 2027-03-12T18:21:48Z; 3.80 MiB
+- [voiceconnect-linux — 16631304631](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16631304631/zip) — created 2026-12-12T18:23:57Z; expires 2027-03-12T18:21:48Z; 4.94 MiB
+- [voiceconnect-windows — 16631257537](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16631257537/zip) — created 2026-12-12T18:21:48Z; expires 2027-03-12T18:20:08Z; 3.80 MiB
+- [voiceconnect-linux — 16631223570](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16631223570/zip) — created 2026-12-12T18:28:00Z; expires 2027-03-12T18:26:23Z; 4.94 MiB
+- [voiceconnect-linux — 16631218313](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16631218313/zip) — created 2026-12-12T18:16:55Z; expires 2027-03-12T18:16:04Z; 4.94 MiB
+- [voiceconnect-linux — 16631199201](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16631199201/zip) — created 2026-12-12T18:20:21Z; expires 2027-03-12T18:19:24Z; 4.94 MiB
+- [voiceconnect-linux — 16631184540](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16631184540/zip) — created 2026-12-12T18:21:11Z; expires 2027-03-12T18:19:57Z; 4.94 MiB
+- [voiceconnect-linux — 16631039532](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16631039532/zip) — created 2026-12-12T18:25:16Z; expires 2027-03-12T18:22:29Z; 4.94 MiB
+- [voiceconnect-windows — 16630749571](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16630749571/zip) — created 2026-12-12T18:18:15Z; expires 2027-03-12T18:16:38Z; 3.80 MiB
+- [voiceconnect-linux — 16629448674](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16629448674/zip) — created 2026-12-12T17:37:54Z; expires 2027-03-12T17:36:05Z; 4.94 MiB
+- [voiceconnect-windows — 16629424839](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16629424839/zip) — created 2026-12-12T17:38:35Z; expires 2027-03-12T17:36:05Z; 3.80 MiB
+- [voiceconnect-windows — 16629212379](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16629212379/zip) — created 2026-12-12T17:31:12Z; expires 2027-03-12T17:29:06Z; 3.80 MiB
+- [voiceconnect-linux — 16254493507](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16254493507/zip) — created 2026-12-09T06:08:28Z; expires 2027-03-09T06:05:42Z; 4.94 MiB
+- [voiceconnect-windows — 16253759196](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16253759196/zip) — created 2026-12-09T06:07:06Z; expires 2027-03-09T06:05:42Z; 3.80 MiB
+- [voiceconnect-linux — 16250346022](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16250346022/zip) — created 2026-12-09T04:45:44Z; expires 2027-03-09T04:40:45Z; 4.94 MiB
+- [voiceconnect-windows — 16250021417](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16250021417/zip) — created 2026-12-09T04:44:04Z; expires 2027-03-09T04:40:45Z; 3.80 MiB
+- [voiceconnect-linux — 16208712142](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16208712142/zip) — created 2026-12-08T19:41:47Z; expires 2027-03-08T19:40:14Z; 4.94 MiB
+- [voiceconnect-linux — 16208706586](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16208706586/zip) — created 2026-12-08T19:35:34Z; expires 2027-03-08T19:33:36Z; 4.94 MiB
+- [voiceconnect-windows — 16208666535](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16208666535/zip) — created 2026-12-08T19:38:28Z; expires 2027-03-08T19:36:34Z; 3.80 MiB
+- [voiceconnect-android-debug-apk — 16208633496](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16208633496/zip) — created 2026-12-08T19:43:19Z; expires 2027-03-08T19:37:37Z; 3.07 MiB
+- [voiceconnect-windows — 16208351421](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16208351421/zip) — created 2026-12-08T19:35:50Z; expires 2027-03-08T19:34:08Z; 3.80 MiB
+- [voiceconnect-linux — 16208187085](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16208187085/zip) — created 2026-12-08T19:36:39Z; expires 2027-03-08T19:34:08Z; 4.94 MiB
+- [voiceconnect-windows — 16208070991](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16208070991/zip) — created 2026-12-08T19:33:20Z; expires 2027-03-08T19:31:44Z; 3.82 MiB
+- [voiceconnect-windows — 16208032761](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16208032761/zip) — created 2026-12-08T19:39:57Z; expires 2027-03-08T19:37:37Z; 3.80 MiB
+- [voiceconnect-android-debug-apk — 16207808735](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16207808735/zip) — created 2026-12-08T19:43:20Z; expires 2027-03-08T19:39:08Z; 3.07 MiB
+- [voiceconnect-linux — 16207742881](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16207742881/zip) — created 2026-12-08T19:39:33Z; expires 2027-03-08T19:37:27Z; 4.94 MiB
+- [voiceconnect-windows — 16207721715](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16207721715/zip) — created 2026-12-08T19:34:35Z; expires 2027-03-08T19:31:54Z; 3.82 MiB
+- [voiceconnect-android-debug-apk — 16207507677](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16207507677/zip) — created 2026-12-08T19:43:12Z; expires 2027-03-08T19:39:03Z; 3.07 MiB
+- [voiceconnect-linux — 16207451177](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16207451177/zip) — created 2026-12-08T19:33:21Z; expires 2027-03-08T19:31:44Z; 4.98 MiB
+- [voiceconnect-linux — 16207416621](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16207416621/zip) — created 2026-12-08T19:36:38Z; expires 2027-03-08T19:35:08Z; 4.94 MiB
+- [voiceconnect-android-debug-apk — 16207387771](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16207387771/zip) — created 2026-12-08T19:43:41Z; expires 2027-03-08T19:40:14Z; 3.07 MiB
+- [voiceconnect-android-debug-apk — 16207193898](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16207193898/zip) — created 2026-12-08T19:43:40Z; expires 2027-03-08T19:40:10Z; 3.07 MiB
+- [voiceconnect-windows — 16207177737](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16207177737/zip) — created 2026-12-08T19:38:48Z; expires 2027-03-08T19:37:27Z; 3.80 MiB
+- [voiceconnect-linux — 16207171223](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16207171223/zip) — created 2026-12-08T19:34:15Z; expires 2027-03-08T19:31:54Z; 4.98 MiB
+- [voiceconnect-windows — 16207147156](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16207147156/zip) — created 2026-12-08T19:35:49Z; expires 2027-03-08T19:33:36Z; 3.80 MiB
+- [voiceconnect-android-debug-apk — 16206637972](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16206637972/zip) — created 2026-12-08T19:40:37Z; expires 2027-03-08T19:37:34Z; 3.07 MiB
+- [voiceconnect-windows — 16206277701](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16206277701/zip) — created 2026-12-08T19:37:15Z; expires 2027-03-08T19:35:08Z; 3.80 MiB
+- [voiceconnect-windows — 16206227677](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16206227677/zip) — created 2026-12-08T19:36:06Z; expires 2027-03-08T19:34:18Z; 3.80 MiB
+- [voiceconnect-windows — 16206068632](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16206068632/zip) — created 2026-12-08T19:41:34Z; expires 2027-03-08T19:40:14Z; 3.80 MiB
+- [voiceconnect-linux — 16206002383](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16206002383/zip) — created 2026-12-08T19:32:36Z; expires 2027-03-08T19:31:09Z; 4.98 MiB
+- [voiceconnect-windows — 16205888733](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16205888733/zip) — created 2026-12-08T19:40:51Z; expires 2027-03-08T19:39:08Z; 3.80 MiB
+- [voiceconnect-windows — 16205682633](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16205682633/zip) — created 2026-12-08T19:32:33Z; expires 2027-03-08T19:31:09Z; 3.82 MiB
+- [voiceconnect-linux — 16205668547](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16205668547/zip) — created 2026-12-08T19:38:43Z; expires 2027-03-08T19:36:34Z; 4.94 MiB
+- [voiceconnect-linux — 16205638840](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16205638840/zip) — created 2026-12-08T19:40:22Z; expires 2027-03-08T19:37:37Z; 4.94 MiB
+- [voiceconnect-linux — 16205408435](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16205408435/zip) — created 2026-12-08T19:36:23Z; expires 2027-03-08T19:34:18Z; 4.94 MiB
+- [voiceconnect-windows — 16205245658](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16205245658/zip) — created 2026-12-08T19:21:28Z; expires 2027-03-08T19:19:54Z; 3.82 MiB
+- [voiceconnect-linux — 16204411560](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16204411560/zip) — created 2026-12-08T19:21:25Z; expires 2027-03-08T19:19:42Z; 4.98 MiB
+- [voiceconnect-linux — 16203838620](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16203838620/zip) — created 2026-12-08T19:19:37Z; expires 2027-03-08T19:17:56Z; 4.98 MiB
+- [voiceconnect-linux — 16203218262](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16203218262/zip) — created 2026-12-08T19:21:41Z; expires 2027-03-08T19:19:54Z; 4.98 MiB
+- [voiceconnect-linux — 16190709473](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16190709473/zip) — created 2026-12-08T17:08:09Z; expires 2027-03-08T16:32:32Z; 4.95 MiB
+- [voiceconnect-windows — 16189790302](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16189790302/zip) — created 2026-12-08T16:33:10Z; expires 2027-03-08T16:31:32Z; 3.81 MiB
+- [voiceconnect-windows — 16189017948](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16189017948/zip) — created 2026-12-08T16:34:07Z; expires 2027-03-08T16:32:32Z; 3.81 MiB
+- [voiceconnect-linux — 16188841514](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16188841514/zip) — created 2026-12-08T16:31:49Z; expires 2027-03-08T16:30:15Z; 4.95 MiB
+- [voiceconnect-windows — 16188397842](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16188397842/zip) — created 2026-12-08T16:39:42Z; expires 2027-03-08T16:38:00Z; 3.81 MiB
+- [voiceconnect-windows — 16188348743](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16188348743/zip) — created 2026-12-08T16:32:00Z; expires 2027-03-08T16:30:15Z; 3.81 MiB
+- [voiceconnect-linux — 16188257740](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16188257740/zip) — created 2026-12-08T16:32:45Z; expires 2027-03-08T16:31:32Z; 4.95 MiB
+- [voiceconnect-linux — 16188183819](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16188183819/zip) — created 2026-12-08T16:39:02Z; expires 2027-03-08T16:38:00Z; 4.97 MiB
+- [voiceconnect-windows — 16169747344](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16169747344/zip) — created 2026-12-08T13:06:09Z; expires 2027-03-08T13:04:46Z; 3.80 MiB
+- [voiceconnect-linux — 16169522603](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16169522603/zip) — created 2026-12-08T13:06:44Z; expires 2027-03-08T13:04:46Z; 4.95 MiB
+- [voiceconnect-linux — 16165231334](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16165231334/zip) — created 2026-12-08T11:50:46Z; expires 2027-03-08T11:49:03Z; 4.94 MiB
+- [voiceconnect-windows — 16165080704](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16165080704/zip) — created 2026-12-08T11:47:13Z; expires 2027-03-08T11:45:43Z; 3.80 MiB
+- [voiceconnect-windows — 16164608203](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16164608203/zip) — created 2026-12-08T11:52:04Z; expires 2027-03-08T11:49:03Z; 3.80 MiB
+- [voiceconnect-linux — 16164332432](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16164332432/zip) — created 2026-12-08T11:47:11Z; expires 2027-03-08T11:45:43Z; 4.94 MiB
+- [voiceconnect-linux — 16163302859](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16163302859/zip) — created 2026-12-08T11:34:32Z; expires 2027-03-08T11:32:56Z; 4.94 MiB
+- [voiceconnect-windows — 16162849596](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16162849596/zip) — created 2026-12-08T11:34:24Z; expires 2027-03-08T11:32:56Z; 3.80 MiB
+- [voiceconnect-linux — 16100945649](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16100945649/zip) — created 2026-12-07T20:20:56Z; expires 2027-03-07T20:13:31Z; 7.31 MiB
+- [voiceconnect-windows — 16099726528](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16099726528/zip) — created 2026-12-07T20:14:46Z; expires 2027-03-07T20:13:31Z; 3.80 MiB
+- [voiceconnect-linux — 16099356793](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16099356793/zip) — created 2026-12-07T20:02:52Z; expires 2027-03-07T19:59:59Z; 7.31 MiB
+- [voiceconnect-macos — 16099087239](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16099087239/zip) — created 2026-12-07T19:56:05Z; expires 2027-03-07T19:54:02Z; 5.77 MiB
+- [voiceconnect-macos — 16098894438](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16098894438/zip) — created 2026-12-07T20:14:45Z; expires 2027-03-07T20:13:31Z; 2.13 MiB
+- [voiceconnect-windows — 16097378502](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16097378502/zip) — created 2026-12-07T20:03:56Z; expires 2027-03-07T19:59:59Z; 3.80 MiB
+- [voiceconnect-macos — 16096374707](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16096374707/zip) — created 2026-12-07T20:02:57Z; expires 2027-03-07T19:59:59Z; 2.13 MiB
+- [voiceconnect-windows — 16093795526](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16093795526/zip) — created 2026-12-07T18:43:42Z; expires 2027-03-07T18:40:55Z; 11.10 MiB
+- [voiceconnect-linux — 16093615933](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16093615933/zip) — created 2026-12-07T18:43:35Z; expires 2027-03-07T18:40:55Z; 12.23 MiB
+- [voiceconnect-windows — 16093280932](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16093280932/zip) — created 2026-12-07T18:39:38Z; expires 2027-03-07T18:37:55Z; 11.10 MiB
+- [voiceconnect-windows — 16092490236](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16092490236/zip) — created 2026-12-07T18:26:13Z; expires 2027-03-07T18:24:29Z; 11.10 MiB
+- [voiceconnect-linux — 16091269371](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16091269371/zip) — created 2026-12-07T18:44:54Z; expires 2027-03-07T18:37:55Z; 12.23 MiB
+- [voiceconnect-linux — 16091228839](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16091228839/zip) — created 2026-12-07T18:25:31Z; expires 2027-03-07T18:24:29Z; 12.24 MiB
+- [voiceconnect-windows — 16090046120](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16090046120/zip) — created 2026-12-07T18:06:20Z; expires 2027-03-07T18:04:22Z; 11.10 MiB
+- [voiceconnect-linux — 16089707587](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16089707587/zip) — created 2026-12-07T18:13:58Z; expires 2027-03-07T18:04:22Z; 12.23 MiB
+- [voiceconnect-windows — 16089490154](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16089490154/zip) — created 2026-12-07T17:52:57Z; expires 2027-03-07T17:51:27Z; 11.10 MiB
+- [voiceconnect-windows — 16087930646](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16087930646/zip) — created 2026-12-07T17:38:22Z; expires 2027-03-07T17:35:36Z; 11.10 MiB
+- [voiceconnect-windows — 16087636683](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16087636683/zip) — created 2026-12-07T17:35:46Z; expires 2027-03-07T17:33:13Z; 11.10 MiB
+- [voiceconnect-linux — 16087436384](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16087436384/zip) — created 2026-12-07T17:36:10Z; expires 2027-03-07T17:33:13Z; 12.23 MiB
+- [voiceconnect-linux — 16087023472](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16087023472/zip) — created 2026-12-07T17:38:58Z; expires 2027-03-07T17:35:36Z; 12.23 MiB
+- [voiceconnect-linux — 16086734818](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16086734818/zip) — created 2026-12-07T17:52:26Z; expires 2027-03-07T17:51:27Z; 12.23 MiB
+- [voiceconnect-native-linux-cac816914c0fce8b3751ed8cdaee2b1b506a6d12 — 16078621295](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16078621295/zip) — created 2026-12-07T16:00:02Z; expires 2027-01-06T16:00:00Z; 2.50 MiB
+- [voiceconnect-native-windows-cac816914c0fce8b3751ed8cdaee2b1b506a6d12 — 16076978154](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16076978154/zip) — created 2026-12-07T16:00:36Z; expires 2027-01-06T16:00:35Z; 3.45 MiB
+- [voiceconnect-windows — 16074005999](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16074005999/zip) — created 2026-12-07T15:09:59Z; expires 2027-03-07T15:08:25Z; 11.10 MiB
+- [voiceconnect-linux — 16073915127](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16073915127/zip) — created 2026-12-07T15:04:49Z; expires 2027-03-07T15:03:31Z; 12.23 MiB
+- [voiceconnect-windows — 16073486606](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16073486606/zip) — created 2026-12-07T15:10:24Z; expires 2027-03-07T15:08:14Z; 11.10 MiB
+- [voiceconnect-linux — 16073403304](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16073403304/zip) — created 2026-12-07T15:09:42Z; expires 2027-03-07T15:08:25Z; 12.23 MiB
+- [voiceconnect-linux — 16072782932](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16072782932/zip) — created 2026-12-07T15:09:44Z; expires 2027-03-07T15:08:14Z; 12.23 MiB
+- [voiceconnect-linux — 16071758177](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16071758177/zip) — created 2026-12-07T14:56:04Z; expires 2027-03-07T14:54:59Z; 12.23 MiB
+- [voiceconnect-windows — 16071439042](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16071439042/zip) — created 2026-12-07T15:04:56Z; expires 2027-03-07T15:03:31Z; 11.10 MiB
+- [voiceconnect-linux — 16070370142](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16070370142/zip) — created 2026-12-07T14:26:45Z; expires 2027-03-07T14:25:09Z; 12.23 MiB
+- [voiceconnect-linux — 16070325208](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16070325208/zip) — created 2026-12-07T14:26:55Z; expires 2027-03-07T14:25:20Z; 12.23 MiB
+- [voiceconnect-linux — 16070287041](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16070287041/zip) — created 2026-12-07T14:31:25Z; expires 2027-03-07T14:29:56Z; 12.23 MiB
+- [voiceconnect-windows — 16069937417](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16069937417/zip) — created 2026-12-07T14:31:25Z; expires 2027-03-07T14:29:56Z; 11.10 MiB
+- [voiceconnect-windows — 16069934649](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16069934649/zip) — created 2026-12-07T14:56:28Z; expires 2027-03-07T14:54:59Z; 11.10 MiB
+- [voiceconnect-linux — 16069526351](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16069526351/zip) — created 2026-12-07T14:18:56Z; expires 2027-03-07T14:17:30Z; 12.23 MiB
+- [voiceconnect-linux — 16069176688](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16069176688/zip) — created 2026-12-07T14:23:47Z; expires 2027-03-07T14:22:46Z; 12.23 MiB
+- [voiceconnect-linux — 16069101475](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16069101475/zip) — created 2026-12-07T14:21:03Z; expires 2027-03-07T14:20:03Z; 12.23 MiB
+- [voiceconnect-windows — 16068864582](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16068864582/zip) — created 2026-12-07T14:26:43Z; expires 2027-03-07T14:25:09Z; 11.10 MiB
+- [voiceconnect-windows — 16068038746](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16068038746/zip) — created 2026-12-07T14:26:54Z; expires 2027-03-07T14:25:20Z; 11.10 MiB
+- [voiceconnect-windows — 16067399449](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16067399449/zip) — created 2026-12-07T14:24:14Z; expires 2027-03-07T14:22:46Z; 11.10 MiB
+- [voiceconnect-native-windows-c366df7c71e668c51833ed2ec7e6e23d2c3e6f93 — 15941580689](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15941580689/zip) — created 2026-12-05T16:12:41Z; expires 2027-01-04T16:12:40Z; 3.45 MiB
+- [voiceconnect-native-linux-b122f6ae9a5446389037eca0bcdd33416a8e29d4 — 15941455267](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15941455267/zip) — created 2026-12-05T16:06:45Z; expires 2027-01-04T16:06:44Z; 2.50 MiB
+- [voiceconnect-native-macos-b122f6ae9a5446389037eca0bcdd33416a8e29d4 — 15941390514](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15941390514/zip) — created 2026-12-05T16:06:58Z; expires 2027-01-04T16:06:56Z; 1.74 MiB
+- [voiceconnect-native-macos-c366df7c71e668c51833ed2ec7e6e23d2c3e6f93 — 15941327805](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15941327805/zip) — created 2026-12-05T16:13:45Z; expires 2027-01-04T16:13:42Z; 1.74 MiB
+- [voiceconnect-native-linux-5dc7646c27725ff6a9cde86ce365633f378a71ad — 15941218223](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15941218223/zip) — created 2026-12-05T16:13:06Z; expires 2027-01-04T16:13:04Z; 2.50 MiB
+- [voiceconnect-native-linux-65b52b4713f40eee55325e61ff8474035a2f5d7e — 15941140416](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15941140416/zip) — created 2026-12-05T15:56:37Z; expires 2027-01-04T15:56:35Z; 2.50 MiB
+- [voiceconnect-native-linux-b25f11ab784e01dab2dbf1d3b0f7229b78de048f — 15941097287](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15941097287/zip) — created 2026-12-05T16:06:43Z; expires 2027-01-04T16:06:42Z; 2.50 MiB
+- [voiceconnect-native-linux-c366df7c71e668c51833ed2ec7e6e23d2c3e6f93 — 15941053597](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15941053597/zip) — created 2026-12-05T16:12:07Z; expires 2027-01-04T16:12:06Z; 2.50 MiB
+- [voiceconnect-native-windows-5dc7646c27725ff6a9cde86ce365633f378a71ad — 15941047477](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15941047477/zip) — created 2026-12-05T16:12:55Z; expires 2027-01-04T16:12:55Z; 3.45 MiB
+- [voiceconnect-native-macos-b25f11ab784e01dab2dbf1d3b0f7229b78de048f — 15940928048](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15940928048/zip) — created 2026-12-05T16:06:38Z; expires 2027-01-04T16:06:37Z; 1.74 MiB
+- [voiceconnect-native-macos-5dc7646c27725ff6a9cde86ce365633f378a71ad — 15940833225](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15940833225/zip) — created 2026-12-05T16:12:56Z; expires 2027-01-04T16:12:54Z; 1.74 MiB
+- [voiceconnect-native-windows-b122f6ae9a5446389037eca0bcdd33416a8e29d4 — 15940817557](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15940817557/zip) — created 2026-12-05T16:08:03Z; expires 2027-01-04T16:08:01Z; 3.45 MiB
+- [voiceconnect-native-windows-d97ca987de5f018db06a13e6655ff4f3e7439716 — 15940766155](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15940766155/zip) — created 2026-12-05T15:56:11Z; expires 2027-01-04T15:56:10Z; 3.45 MiB
+- [voiceconnect-native-macos-65b52b4713f40eee55325e61ff8474035a2f5d7e — 15940617253](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15940617253/zip) — created 2026-12-05T15:55:54Z; expires 2027-01-04T15:55:53Z; 1.74 MiB
+- [voiceconnect-native-linux-d97ca987de5f018db06a13e6655ff4f3e7439716 — 15940597404](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15940597404/zip) — created 2026-12-05T15:55:46Z; expires 2027-01-04T15:55:45Z; 2.50 MiB
+- [voiceconnect-native-windows-b25f11ab784e01dab2dbf1d3b0f7229b78de048f — 15940589148](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15940589148/zip) — created 2026-12-05T16:07:48Z; expires 2027-01-04T16:07:46Z; 3.45 MiB
+- [voiceconnect-native-windows-65b52b4713f40eee55325e61ff8474035a2f5d7e — 15940407729](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15940407729/zip) — created 2026-12-05T15:57:47Z; expires 2027-01-04T15:57:46Z; 3.45 MiB
+- [voiceconnect-native-macos-d97ca987de5f018db06a13e6655ff4f3e7439716 — 15940183703](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15940183703/zip) — created 2026-12-05T15:55:42Z; expires 2027-01-04T15:55:41Z; 1.74 MiB
+- [voiceconnect-native-linux-dbf33607bf31ccb161757003487639b7fa8c1852 — 15939592092](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15939592092/zip) — created 2026-12-05T15:21:54Z; expires 2027-01-04T15:21:52Z; 2.50 MiB
+- [voiceconnect-native-macos-dbf33607bf31ccb161757003487639b7fa8c1852 — 15939550936](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15939550936/zip) — created 2026-12-05T15:21:26Z; expires 2027-01-04T15:21:24Z; 1.74 MiB
+- [voiceconnect-native-windows-ea4fc7d9935ad6da75ad98de56432ee993f46133 — 15939391826](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15939391826/zip) — created 2026-12-05T15:22:31Z; expires 2027-01-04T15:22:30Z; 3.44 MiB
+- [voiceconnect-native-windows-dbf33607bf31ccb161757003487639b7fa8c1852 — 15938708111](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15938708111/zip) — created 2026-12-05T15:22:16Z; expires 2027-01-04T15:22:14Z; 3.44 MiB
+- [voiceconnect-native-macos-ea4fc7d9935ad6da75ad98de56432ee993f46133 — 15938653026](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15938653026/zip) — created 2026-12-05T15:21:46Z; expires 2027-01-04T15:21:44Z; 1.74 MiB
+- [voiceconnect-native-linux-ea4fc7d9935ad6da75ad98de56432ee993f46133 — 15938449005](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15938449005/zip) — created 2026-12-05T15:22:09Z; expires 2027-01-04T15:22:07Z; 2.50 MiB
+- [voiceconnect-native-linux-d1f03df843756811e8110337e017bce3a2a27b21 — 15892130962](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15892130962/zip) — created 2026-12-04T21:13:35Z; expires 2027-01-03T21:13:34Z; 2.50 MiB
+- [voiceconnect-native-windows-6066c94068dbd70a79defd3819eed244ad341e32 — 15892103193](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15892103193/zip) — created 2026-12-04T21:20:48Z; expires 2027-01-03T21:20:47Z; 3.44 MiB
+- [voiceconnect-native-macos-490fdfa410a2b992708a59b5928fa6326a2bc2f6 — 15891980961](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15891980961/zip) — created 2026-12-04T21:14:52Z; expires 2027-01-03T21:14:49Z; 1.74 MiB
+- [voiceconnect-native-macos-6066c94068dbd70a79defd3819eed244ad341e32 — 15891866484](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15891866484/zip) — created 2026-12-04T21:19:45Z; expires 2027-01-03T21:19:43Z; 1.74 MiB
+- [voiceconnect-native-linux-e383a7b46c1c4af15a8200f92e32e24b6036aabe — 15891860163](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15891860163/zip) — created 2026-12-04T21:07:48Z; expires 2027-01-03T21:07:47Z; 2.50 MiB
+- [voiceconnect-native-macos-e383a7b46c1c4af15a8200f92e32e24b6036aabe — 15891085257](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15891085257/zip) — created 2026-12-04T21:08:07Z; expires 2027-01-03T21:08:06Z; 1.74 MiB
+- [voiceconnect-native-windows-e383a7b46c1c4af15a8200f92e32e24b6036aabe — 15891080563](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15891080563/zip) — created 2026-12-04T21:09:06Z; expires 2027-01-03T21:09:04Z; 1.12 MiB
+- [voiceconnect-native-linux-6e277ae88e47a8c856df19b0b116e6a671ff201a — 15890910665](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15890910665/zip) — created 2026-12-04T21:15:00Z; expires 2027-01-03T21:14:59Z; 2.50 MiB
+- [voiceconnect-native-windows-8d526a44fc872fd5c958a53e404f2b87b8ec15bd — 15890763257](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15890763257/zip) — created 2026-12-04T21:20:03Z; expires 2027-01-03T21:20:02Z; 3.44 MiB
+- [voiceconnect-native-macos-6e277ae88e47a8c856df19b0b116e6a671ff201a — 15890755712](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15890755712/zip) — created 2026-12-04T21:14:49Z; expires 2027-01-03T21:14:48Z; 1.74 MiB
+- [voiceconnect-native-linux-490fdfa410a2b992708a59b5928fa6326a2bc2f6 — 15890675856](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15890675856/zip) — created 2026-12-04T21:15:30Z; expires 2027-01-03T21:15:28Z; 2.50 MiB
+- [voiceconnect-native-macos-8d526a44fc872fd5c958a53e404f2b87b8ec15bd — 15890596254](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15890596254/zip) — created 2026-12-04T21:19:23Z; expires 2027-01-03T21:19:22Z; 1.74 MiB
+- [voiceconnect-native-linux-8d526a44fc872fd5c958a53e404f2b87b8ec15bd — 15890508373](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15890508373/zip) — created 2026-12-04T21:19:33Z; expires 2027-01-03T21:19:32Z; 2.50 MiB
+- [voiceconnect-native-windows-6233719a118908585022126ca692c6fad891d8a4 — 15890324507](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15890324507/zip) — created 2026-12-04T21:05:53Z; expires 2027-01-03T21:05:52Z; 1.12 MiB
+- [voiceconnect-native-windows-490fdfa410a2b992708a59b5928fa6326a2bc2f6 — 15890129347](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15890129347/zip) — created 2026-12-04T21:15:47Z; expires 2027-01-03T21:15:47Z; 3.44 MiB
+- [voiceconnect-native-linux-6233719a118908585022126ca692c6fad891d8a4 — 15890052969](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15890052969/zip) — created 2026-12-04T21:05:23Z; expires 2027-01-03T21:05:22Z; 2.50 MiB
+- [voiceconnect-native-linux-df907464b2b2469ae53190b6f3e3533418f1cda7 — 15890033061](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15890033061/zip) — created 2026-12-04T21:05:08Z; expires 2027-01-03T21:05:08Z; 2.50 MiB
+- [voiceconnect-native-linux-87f49e94818a54c01872be75954cadc717011b19 — 15889972028](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15889972028/zip) — created 2026-12-04T20:58:15Z; expires 2027-01-03T20:58:14Z; 2.50 MiB
+- [voiceconnect-native-windows-6e277ae88e47a8c856df19b0b116e6a671ff201a — 15889694827](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15889694827/zip) — created 2026-12-04T21:17:08Z; expires 2027-01-03T21:17:07Z; 3.44 MiB
+- [voiceconnect-native-linux-6066c94068dbd70a79defd3819eed244ad341e32 — 15889639930](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15889639930/zip) — created 2026-12-04T21:19:36Z; expires 2027-01-03T21:19:34Z; 2.50 MiB
+- [voiceconnect-native-macos-98f2ddc6f84418a42875dc10a36dab9c78006b26 — 15889546880](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15889546880/zip) — created 2026-12-04T20:56:24Z; expires 2027-01-03T20:56:23Z; 1.74 MiB
+- [voiceconnect-native-linux-98f2ddc6f84418a42875dc10a36dab9c78006b26 — 15889543104](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15889543104/zip) — created 2026-12-04T20:56:28Z; expires 2027-01-03T20:56:27Z; 2.50 MiB
+- [voiceconnect-native-macos-6233719a118908585022126ca692c6fad891d8a4 — 15889434853](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15889434853/zip) — created 2026-12-04T21:05:42Z; expires 2027-01-03T21:05:40Z; 1.74 MiB
+- [voiceconnect-native-windows-df907464b2b2469ae53190b6f3e3533418f1cda7 — 15889223238](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15889223238/zip) — created 2026-12-04T21:05:31Z; expires 2027-01-03T21:05:31Z; 1.12 MiB
+- [voiceconnect-native-macos-a32013351830fcca60d5dcf6aca579fc91560552 — 15889103505](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15889103505/zip) — created 2026-12-04T21:07:38Z; expires 2027-01-03T21:07:37Z; 1.74 MiB
+- [voiceconnect-native-linux-a32013351830fcca60d5dcf6aca579fc91560552 — 15888744074](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15888744074/zip) — created 2026-12-04T21:07:22Z; expires 2027-01-03T21:07:21Z; 2.50 MiB
+- [voiceconnect-native-linux-bc3e026670a800944828cdfd2eb004b399ad4087 — 15888688073](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15888688073/zip) — created 2026-12-04T21:00:11Z; expires 2027-01-03T21:00:10Z; 2.50 MiB
+- [voiceconnect-native-windows-a32013351830fcca60d5dcf6aca579fc91560552 — 15888524415](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15888524415/zip) — created 2026-12-04T21:07:55Z; expires 2027-01-03T21:07:54Z; 1.12 MiB
+- [voiceconnect-native-macos-bc3e026670a800944828cdfd2eb004b399ad4087 — 15888393383](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15888393383/zip) — created 2026-12-04T21:00:20Z; expires 2027-01-03T21:00:18Z; 1.74 MiB
+
+## Platform-specific artifact subsets
+
+### Android APK (7)
+- [voiceconnect-android-debug-apk — 16635822552](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16635822552/zip)
+- [voiceconnect-android-debug-apk — 16208633496](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16208633496/zip)
+- [voiceconnect-android-debug-apk — 16207808735](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16207808735/zip)
+- [voiceconnect-android-debug-apk — 16207507677](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16207507677/zip)
+- [voiceconnect-android-debug-apk — 16207387771](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16207387771/zip)
+- [voiceconnect-android-debug-apk — 16207193898](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16207193898/zip)
+- [voiceconnect-android-debug-apk — 16206637972](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16206637972/zip)
+
+### iOS IPA / device / simulator (10)
+- [voiceconnect-ios-unsigned-ipa-candidate — 16637820647](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16637820647/zip)
+- [voiceconnect-ios-simulator-arm64 — 16636860331](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16636860331/zip)
+- [voiceconnect-ios-unsigned-ipa-candidate — 16636834827](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16636834827/zip)
+- [voiceconnect-ios-simulator-arm64 — 16636821884](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16636821884/zip)
+- [voiceconnect-ios-simulator-arm64 — 16636601298](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16636601298/zip)
+- [voiceconnect-ios-device-arm64 — 16636526914](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16636526914/zip)
+- [voiceconnect-ios-device-arm64 — 16636414643](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16636414643/zip)
+- [voiceconnect-ios-device-arm64 — 16636118029](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16636118029/zip)
+- [voiceconnect-ios-unsigned-ipa-candidate — 16635679995](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16635679995/zip)
+- [voiceconnect-ios-unsigned-ipa-candidate — 16635268784](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16635268784/zip)
+
+### Windows (108)
+- [voiceconnect-windows — 16637830510](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16637830510/zip)
+- [voiceconnect-windows — 16636874230](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16636874230/zip)
+- [voiceconnect-windows — 16636628317](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16636628317/zip)
+- [voiceconnect-windows — 16636612239](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16636612239/zip)
+- [voiceconnect-windows — 16636435160](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16636435160/zip)
+- [voiceconnect-windows — 16636256051](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16636256051/zip)
+- [voiceconnect-windows — 16635986360](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16635986360/zip)
+- [voiceconnect-windows — 16635838241](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16635838241/zip)
+- [voiceconnect-windows — 16635789775](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16635789775/zip)
+- [voiceconnect-windows — 16634185251](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16634185251/zip)
+- [voiceconnect-windows — 16634130560](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16634130560/zip)
+- [voiceconnect-windows — 16634090606](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16634090606/zip)
+- [voiceconnect-windows — 16634040581](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16634040581/zip)
+- [voiceconnect-windows — 16633920274](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633920274/zip)
+- [voiceconnect-windows — 16633905048](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633905048/zip)
+- [voiceconnect-windows — 16633783596](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633783596/zip)
+- [voiceconnect-windows — 16633691156](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633691156/zip)
+- [voiceconnect-windows — 16633670622](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633670622/zip)
+- [voiceconnect-windows — 16633641991](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633641991/zip)
+- [voiceconnect-windows — 16633636460](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633636460/zip)
+- [voiceconnect-windows — 16633633360](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633633360/zip)
+- [voiceconnect-windows — 16633624929](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633624929/zip)
+- [voiceconnect-windows — 16633511015](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633511015/zip)
+- [voiceconnect-windows — 16633293878](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633293878/zip)
+- [voiceconnect-windows — 16633267044](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633267044/zip)
+- [voiceconnect-windows — 16633253201](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633253201/zip)
+- [voiceconnect-windows — 16633246478](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633246478/zip)
+- [voiceconnect-windows — 16633223238](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633223238/zip)
+- [voiceconnect-windows — 16633174892](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633174892/zip)
+- [voiceconnect-windows — 16633146408](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633146408/zip)
+- [voiceconnect-windows — 16633142325](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633142325/zip)
+- [voiceconnect-windows — 16633108662](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633108662/zip)
+- [voiceconnect-windows — 16632923611](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16632923611/zip)
+- [voiceconnect-windows — 16632901958](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16632901958/zip)
+- [voiceconnect-windows — 16632734705](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16632734705/zip)
+- [voiceconnect-windows — 16632699595](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16632699595/zip)
+- [voiceconnect-windows — 16632554972](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16632554972/zip)
+- [voiceconnect-windows — 16632525378](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16632525378/zip)
+- [voiceconnect-windows — 16632465546](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16632465546/zip)
+- [voiceconnect-windows — 16632315032](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16632315032/zip)
+- [voiceconnect-windows — 16632132167](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16632132167/zip)
+- [voiceconnect-windows — 16632090931](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16632090931/zip)
+- [voiceconnect-windows — 16632035480](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16632035480/zip)
+- [voiceconnect-windows — 16631547354](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16631547354/zip)
+- [voiceconnect-windows — 16631542372](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16631542372/zip)
+- [voiceconnect-windows — 16631532988](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16631532988/zip)
+- [voiceconnect-windows — 16631432773](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16631432773/zip)
+- [voiceconnect-windows — 16631257537](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16631257537/zip)
+- [voiceconnect-windows — 16630749571](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16630749571/zip)
+- [voiceconnect-windows — 16629424839](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16629424839/zip)
+- [voiceconnect-windows — 16629212379](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16629212379/zip)
+- [voiceconnect-windows — 16253759196](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16253759196/zip)
+- [voiceconnect-windows — 16250021417](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16250021417/zip)
+- [voiceconnect-windows — 16208666535](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16208666535/zip)
+- [voiceconnect-windows — 16208351421](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16208351421/zip)
+- [voiceconnect-windows — 16208070991](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16208070991/zip)
+- [voiceconnect-windows — 16208032761](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16208032761/zip)
+- [voiceconnect-windows — 16207721715](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16207721715/zip)
+- [voiceconnect-windows — 16207177737](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16207177737/zip)
+- [voiceconnect-windows — 16207147156](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16207147156/zip)
+- [voiceconnect-windows — 16206277701](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16206277701/zip)
+- [voiceconnect-windows — 16206227677](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16206227677/zip)
+- [voiceconnect-windows — 16206068632](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16206068632/zip)
+- [voiceconnect-windows — 16205888733](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16205888733/zip)
+- [voiceconnect-windows — 16205682633](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16205682633/zip)
+- [voiceconnect-windows — 16205245658](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16205245658/zip)
+- [voiceconnect-windows — 16189790302](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16189790302/zip)
+- [voiceconnect-windows — 16189017948](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16189017948/zip)
+- [voiceconnect-windows — 16188397842](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16188397842/zip)
+- [voiceconnect-windows — 16188348743](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16188348743/zip)
+- [voiceconnect-windows — 16169747344](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16169747344/zip)
+- [voiceconnect-windows — 16165080704](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16165080704/zip)
+- [voiceconnect-windows — 16164608203](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16164608203/zip)
+- [voiceconnect-windows — 16162849596](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16162849596/zip)
+- [voiceconnect-windows — 16099726528](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16099726528/zip)
+- [voiceconnect-windows — 16097378502](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16097378502/zip)
+- [voiceconnect-windows — 16093795526](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16093795526/zip)
+- [voiceconnect-windows — 16093280932](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16093280932/zip)
+- [voiceconnect-windows — 16092490236](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16092490236/zip)
+- [voiceconnect-windows — 16090046120](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16090046120/zip)
+- [voiceconnect-windows — 16089490154](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16089490154/zip)
+- [voiceconnect-windows — 16087930646](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16087930646/zip)
+- [voiceconnect-windows — 16087636683](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16087636683/zip)
+- [voiceconnect-native-windows-cac816914c0fce8b3751ed8cdaee2b1b506a6d12 — 16076978154](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16076978154/zip)
+- [voiceconnect-windows — 16074005999](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16074005999/zip)
+- [voiceconnect-windows — 16073486606](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16073486606/zip)
+- [voiceconnect-windows — 16071439042](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16071439042/zip)
+- [voiceconnect-windows — 16069937417](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16069937417/zip)
+- [voiceconnect-windows — 16069934649](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16069934649/zip)
+- [voiceconnect-windows — 16068864582](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16068864582/zip)
+- [voiceconnect-windows — 16068038746](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16068038746/zip)
+- [voiceconnect-windows — 16067399449](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16067399449/zip)
+- [voiceconnect-native-windows-c366df7c71e668c51833ed2ec7e6e23d2c3e6f93 — 15941580689](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15941580689/zip)
+- [voiceconnect-native-windows-5dc7646c27725ff6a9cde86ce365633f378a71ad — 15941047477](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15941047477/zip)
+- [voiceconnect-native-windows-b122f6ae9a5446389037eca0bcdd33416a8e29d4 — 15940817557](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15940817557/zip)
+- [voiceconnect-native-windows-d97ca987de5f018db06a13e6655ff4f3e7439716 — 15940766155](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15940766155/zip)
+- [voiceconnect-native-windows-b25f11ab784e01dab2dbf1d3b0f7229b78de048f — 15940589148](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15940589148/zip)
+- [voiceconnect-native-windows-65b52b4713f40eee55325e61ff8474035a2f5d7e — 15940407729](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15940407729/zip)
+- [voiceconnect-native-windows-ea4fc7d9935ad6da75ad98de56432ee993f46133 — 15939391826](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15939391826/zip)
+- [voiceconnect-native-windows-dbf33607bf31ccb161757003487639b7fa8c1852 — 15938708111](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15938708111/zip)
+- [voiceconnect-native-windows-6066c94068dbd70a79defd3819eed244ad341e32 — 15892103193](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15892103193/zip)
+- [voiceconnect-native-windows-e383a7b46c1c4af15a8200f92e32e24b6036aabe — 15891080563](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15891080563/zip)
+- [voiceconnect-native-windows-8d526a44fc872fd5c958a53e404f2b87b8ec15bd — 15890763257](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15890763257/zip)
+- [voiceconnect-native-windows-6233719a118908585022126ca692c6fad891d8a4 — 15890324507](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15890324507/zip)
+- [voiceconnect-native-windows-490fdfa410a2b992708a59b5928fa6326a2bc2f6 — 15890129347](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15890129347/zip)
+- [voiceconnect-native-windows-6e277ae88e47a8c856df19b0b116e6a671ff201a — 15889694827](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15889694827/zip)
+- [voiceconnect-native-windows-df907464b2b2469ae53190b6f3e3533418f1cda7 — 15889223238](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15889223238/zip)
+- [voiceconnect-native-windows-a32013351830fcca60d5dcf6aca579fc91560552 — 15888524415](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15888524415/zip)
+
+### macOS (20)
+- [voiceconnect-macos — 16099087239](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16099087239/zip)
+- [voiceconnect-macos — 16098894438](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16098894438/zip)
+- [voiceconnect-macos — 16096374707](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16096374707/zip)
+- [voiceconnect-native-macos-b122f6ae9a5446389037eca0bcdd33416a8e29d4 — 15941390514](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15941390514/zip)
+- [voiceconnect-native-macos-c366df7c71e668c51833ed2ec7e6e23d2c3e6f93 — 15941327805](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15941327805/zip)
+- [voiceconnect-native-macos-b25f11ab784e01dab2dbf1d3b0f7229b78de048f — 15940928048](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15940928048/zip)
+- [voiceconnect-native-macos-5dc7646c27725ff6a9cde86ce365633f378a71ad — 15940833225](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15940833225/zip)
+- [voiceconnect-native-macos-65b52b4713f40eee55325e61ff8474035a2f5d7e — 15940617253](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15940617253/zip)
+- [voiceconnect-native-macos-d97ca987de5f018db06a13e6655ff4f3e7439716 — 15940183703](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15940183703/zip)
+- [voiceconnect-native-macos-dbf33607bf31ccb161757003487639b7fa8c1852 — 15939550936](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15939550936/zip)
+- [voiceconnect-native-macos-ea4fc7d9935ad6da75ad98de56432ee993f46133 — 15938653026](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15938653026/zip)
+- [voiceconnect-native-macos-490fdfa410a2b992708a59b5928fa6326a2bc2f6 — 15891980961](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15891980961/zip)
+- [voiceconnect-native-macos-6066c94068dbd70a79defd3819eed244ad341e32 — 15891866484](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15891866484/zip)
+- [voiceconnect-native-macos-e383a7b46c1c4af15a8200f92e32e24b6036aabe — 15891085257](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15891085257/zip)
+- [voiceconnect-native-macos-6e277ae88e47a8c856df19b0b116e6a671ff201a — 15890755712](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15890755712/zip)
+- [voiceconnect-native-macos-8d526a44fc872fd5c958a53e404f2b87b8ec15bd — 15890596254](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15890596254/zip)
+- [voiceconnect-native-macos-98f2ddc6f84418a42875dc10a36dab9c78006b26 — 15889546880](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15889546880/zip)
+- [voiceconnect-native-macos-6233719a118908585022126ca692c6fad891d8a4 — 15889434853](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15889434853/zip)
+- [voiceconnect-native-macos-a32013351830fcca60d5dcf6aca579fc91560552 — 15889103505](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15889103505/zip)
+- [voiceconnect-native-macos-bc3e026670a800944828cdfd2eb004b399ad4087 — 15888393383](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15888393383/zip)
+
+### Linux (110)
+- [voiceconnect-linux — 16637262233](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16637262233/zip)
+- [voiceconnect-linux — 16637130122](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16637130122/zip)
+- [voiceconnect-linux — 16636869386](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16636869386/zip)
+- [voiceconnect-linux — 16636336221](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16636336221/zip)
+- [voiceconnect-linux — 16636331872](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16636331872/zip)
+- [voiceconnect-linux — 16636163347](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16636163347/zip)
+- [voiceconnect-linux — 16636159417](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16636159417/zip)
+- [voiceconnect-linux — 16635977654](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16635977654/zip)
+- [voiceconnect-linux — 16635288166](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16635288166/zip)
+- [voiceconnect-linux — 16634804738](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16634804738/zip)
+- [voiceconnect-linux — 16634525902](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16634525902/zip)
+- [voiceconnect-linux — 16634209701](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16634209701/zip)
+- [voiceconnect-linux — 16634202254](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16634202254/zip)
+- [voiceconnect-linux — 16634190339](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16634190339/zip)
+- [voiceconnect-linux — 16634017248](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16634017248/zip)
+- [voiceconnect-linux — 16633965197](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633965197/zip)
+- [voiceconnect-linux — 16633942720](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633942720/zip)
+- [voiceconnect-linux — 16633876700](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633876700/zip)
+- [voiceconnect-linux — 16633856271](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633856271/zip)
+- [voiceconnect-linux — 16633810102](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633810102/zip)
+- [voiceconnect-linux — 16633742521](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633742521/zip)
+- [voiceconnect-linux — 16633705882](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633705882/zip)
+- [voiceconnect-linux — 16633694163](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633694163/zip)
+- [voiceconnect-linux — 16633573675](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633573675/zip)
+- [voiceconnect-linux — 16633530618](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633530618/zip)
+- [voiceconnect-linux — 16633461503](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633461503/zip)
+- [voiceconnect-linux — 16633162359](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16633162359/zip)
+- [voiceconnect-linux — 16632974900](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16632974900/zip)
+- [voiceconnect-linux — 16632964862](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16632964862/zip)
+- [voiceconnect-linux — 16632953493](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16632953493/zip)
+- [voiceconnect-linux — 16632942904](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16632942904/zip)
+- [voiceconnect-linux — 16632894931](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16632894931/zip)
+- [voiceconnect-linux — 16632833728](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16632833728/zip)
+- [voiceconnect-linux — 16632763121](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16632763121/zip)
+- [voiceconnect-linux — 16632030638](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16632030638/zip)
+- [voiceconnect-linux — 16631891556](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16631891556/zip)
+- [voiceconnect-linux — 16631711185](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16631711185/zip)
+- [voiceconnect-linux — 16631539882](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16631539882/zip)
+- [voiceconnect-linux — 16631533215](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16631533215/zip)
+- [voiceconnect-linux — 16631304631](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16631304631/zip)
+- [voiceconnect-linux — 16631223570](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16631223570/zip)
+- [voiceconnect-linux — 16631218313](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16631218313/zip)
+- [voiceconnect-linux — 16631199201](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16631199201/zip)
+- [voiceconnect-linux — 16631184540](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16631184540/zip)
+- [voiceconnect-linux — 16631039532](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16631039532/zip)
+- [voiceconnect-linux — 16629448674](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16629448674/zip)
+- [voiceconnect-linux — 16254493507](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16254493507/zip)
+- [voiceconnect-linux — 16250346022](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16250346022/zip)
+- [voiceconnect-linux — 16208712142](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16208712142/zip)
+- [voiceconnect-linux — 16208706586](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16208706586/zip)
+- [voiceconnect-linux — 16208187085](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16208187085/zip)
+- [voiceconnect-linux — 16207742881](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16207742881/zip)
+- [voiceconnect-linux — 16207451177](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16207451177/zip)
+- [voiceconnect-linux — 16207416621](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16207416621/zip)
+- [voiceconnect-linux — 16207171223](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16207171223/zip)
+- [voiceconnect-linux — 16206002383](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16206002383/zip)
+- [voiceconnect-linux — 16205668547](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16205668547/zip)
+- [voiceconnect-linux — 16205638840](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16205638840/zip)
+- [voiceconnect-linux — 16205408435](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16205408435/zip)
+- [voiceconnect-linux — 16204411560](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16204411560/zip)
+- [voiceconnect-linux — 16203838620](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16203838620/zip)
+- [voiceconnect-linux — 16203218262](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16203218262/zip)
+- [voiceconnect-linux — 16190709473](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16190709473/zip)
+- [voiceconnect-linux — 16188841514](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16188841514/zip)
+- [voiceconnect-linux — 16188257740](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16188257740/zip)
+- [voiceconnect-linux — 16188183819](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16188183819/zip)
+- [voiceconnect-linux — 16169522603](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16169522603/zip)
+- [voiceconnect-linux — 16165231334](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16165231334/zip)
+- [voiceconnect-linux — 16164332432](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16164332432/zip)
+- [voiceconnect-linux — 16163302859](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16163302859/zip)
+- [voiceconnect-linux — 16100945649](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16100945649/zip)
+- [voiceconnect-linux — 16099356793](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16099356793/zip)
+- [voiceconnect-linux — 16093615933](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16093615933/zip)
+- [voiceconnect-linux — 16091269371](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16091269371/zip)
+- [voiceconnect-linux — 16091228839](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16091228839/zip)
+- [voiceconnect-linux — 16089707587](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16089707587/zip)
+- [voiceconnect-linux — 16087436384](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16087436384/zip)
+- [voiceconnect-linux — 16087023472](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16087023472/zip)
+- [voiceconnect-linux — 16086734818](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16086734818/zip)
+- [voiceconnect-native-linux-cac816914c0fce8b3751ed8cdaee2b1b506a6d12 — 16078621295](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16078621295/zip)
+- [voiceconnect-linux — 16073915127](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16073915127/zip)
+- [voiceconnect-linux — 16073403304](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16073403304/zip)
+- [voiceconnect-linux — 16072782932](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16072782932/zip)
+- [voiceconnect-linux — 16071758177](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16071758177/zip)
+- [voiceconnect-linux — 16070370142](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16070370142/zip)
+- [voiceconnect-linux — 16070325208](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16070325208/zip)
+- [voiceconnect-linux — 16070287041](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16070287041/zip)
+- [voiceconnect-linux — 16069526351](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16069526351/zip)
+- [voiceconnect-linux — 16069176688](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16069176688/zip)
+- [voiceconnect-linux — 16069101475](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/16069101475/zip)
+- [voiceconnect-native-linux-b122f6ae9a5446389037eca0bcdd33416a8e29d4 — 15941455267](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15941455267/zip)
+- [voiceconnect-native-linux-5dc7646c27725ff6a9cde86ce365633f378a71ad — 15941218223](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15941218223/zip)
+- [voiceconnect-native-linux-65b52b4713f40eee55325e61ff8474035a2f5d7e — 15941140416](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15941140416/zip)
+- [voiceconnect-native-linux-b25f11ab784e01dab2dbf1d3b0f7229b78de048f — 15941097287](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15941097287/zip)
+- [voiceconnect-native-linux-c366df7c71e668c51833ed2ec7e6e23d2c3e6f93 — 15941053597](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15941053597/zip)
+- [voiceconnect-native-linux-d97ca987de5f018db06a13e6655ff4f3e7439716 — 15940597404](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15940597404/zip)
+- [voiceconnect-native-linux-dbf33607bf31ccb161757003487639b7fa8c1852 — 15939592092](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15939592092/zip)
+- [voiceconnect-native-linux-ea4fc7d9935ad6da75ad98de56432ee993f46133 — 15938449005](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15938449005/zip)
+- [voiceconnect-native-linux-d1f03df843756811e8110337e017bce3a2a27b21 — 15892130962](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15892130962/zip)
+- [voiceconnect-native-linux-e383a7b46c1c4af15a8200f92e32e24b6036aabe — 15891860163](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15891860163/zip)
+- [voiceconnect-native-linux-6e277ae88e47a8c856df19b0b116e6a671ff201a — 15890910665](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15890910665/zip)
+- [voiceconnect-native-linux-490fdfa410a2b992708a59b5928fa6326a2bc2f6 — 15890675856](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15890675856/zip)
+- [voiceconnect-native-linux-8d526a44fc872fd5c958a53e404f2b87b8ec15bd — 15890508373](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15890508373/zip)
+- [voiceconnect-native-linux-6233719a118908585022126ca692c6fad891d8a4 — 15890052969](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15890052969/zip)
+- [voiceconnect-native-linux-df907464b2b2469ae53190b6f3e3533418f1cda7 — 15890033061](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15890033061/zip)
+- [voiceconnect-native-linux-87f49e94818a54c01872be75954cadc717011b19 — 15889972028](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15889972028/zip)
+- [voiceconnect-native-linux-6066c94068dbd70a79defd3819eed244ad341e32 — 15889639930](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15889639930/zip)
+- [voiceconnect-native-linux-98f2ddc6f84418a42875dc10a36dab9c78006b26 — 15889543104](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15889543104/zip)
+- [voiceconnect-native-linux-a32013351830fcca60d5dcf6aca579fc91560552 — 15888744074](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15888744074/zip)
+- [voiceconnect-native-linux-bc3e026670a800944828cdfd2eb004b399ad4087 — 15888688073](https://api.github.com/repos/amerhwitat/VoiceConnect-P2P/actions/artifacts/15888688073/zip)
+
+### Core / tests / diagnostics / other (0)
