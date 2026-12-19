@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://voiceconnect.invalid/schemas/discovery-cache-v1.schema.json",
+  "title": "VoiceConnect local discovery cache",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "updatedAt", "peers", "rooms", "networkObservations", "modelFeatures"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "updatedAt": { "type": "integer", "minimum": 0 },
+    "peers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["peerId", "lastSeenAt", "source", "expiresAt"],
+        "properties": {
+          "peerId": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "displayName": { "type": "string", "maxLength": 128 },
+          "endpoint": { "type": "string", "maxLength": 256 },
+          "latitude": { "type": "number", "minimum": -90, "maximum": 90 },
+          "longitude": { "type": "number", "minimum": -180, "maximum": 180 },
+          "lastSeenAt": { "type": "integer", "minimum": 0 },
+          "source": { "enum": ["lan", "configured-peer", "authenticated-rendezvous", "user-import"] },
+          "trustState": { "enum": ["unknown", "pending", "approved", "blocked"] },
+          "expiresAt": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "rooms": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["roomId", "peerCount", "source", "lastSeenAt", "expiresAt"],
+        "properties": {
+          "roomId": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "peerCount": { "type": "integer", "minimum": 0, "maximum": 64 },
+          "source": { "const": "authenticated-rendezvous" },
+          "lastSeenAt": { "type": "integer", "minimum": 0 },
+          "expiresAt": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "networkObservations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["method", "addressFamily", "observedAt", "expiresAt", "userOptIn"],
+        "properties": {
+          "method": { "enum": ["stun", "configured-diagnostic-endpoint"] },
+          "address": { "type": "string", "maxLength": 64 },
+          "addressFamily": { "enum": ["ipv4", "ipv6"] },
+          "observedAt": { "type": "integer", "minimum": 0 },
+          "expiresAt": { "type": "integer", "minimum": 0 },
+          "userOptIn": { "const": true }
+        }
+      }
+    },
+    "modelFeatures": {
+      "description": "Aggregate, non-identifying model inputs. Never include raw IPs, credentials, peer IDs, room IDs, SDP or message content.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sampleCount", "directSuccess", "relaySuccess", "discoveryLatencyBucket"],
+      "properties": {
+        "sampleCount": { "type": "integer", "minimum": 0 },
+        "directSuccess": { "type": "integer", "minimum": 0 },
+        "relaySuccess": { "type": "integer", "minimum": 0 },
+        "discoveryLatencyBucket": { "enum": ["under-100ms", "100-500ms", "500-2000ms", "over-2000ms", "unknown"] }
+      }
+    }
+  }
+}

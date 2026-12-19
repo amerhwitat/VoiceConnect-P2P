@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "project": "VoiceConnect-P2P",
+  "edition": "desktop-and-mobile-p2p",
+  "status": "scaffold-only",
+  "artifacts": [
+    {
+      "name": "desktop-linux",
+      "formats": [
+        "deb",
+        "tar.gz",
+        "rpm"
+      ],
+      "gate": "launch, audio device, call, chat and NAT matrix"
+    },
+    {
+      "name": "desktop-windows",
+      "formats": [
+        "msi",
+        "zip"
+      ],
+      "gate": "install/uninstall/signature and call tests"
+    },
+    {
+      "name": "desktop-macos",
+      "formats": [
+        "app",
+        "dmg"
+      ],
+      "gate": "codesign/notarization and device audio tests"
+    },
+    {
+      "name": "android",
+      "formats": [
+        "apk",
+        "aab"
+      ],
+      "gate": "debug and release signing, permissions, background call tests"
+    },
+    {
+      "name": "ios",
+      "formats": [
+        "ipa"
+      ],
+      "gate": "Apple signing/provisioning, CallKit/audio and device tests"
+    }
+  ],
+  "features": [
+    [
+      "identity-and-contacts",
+      "GUID identity, contacts, peer memory",
+      "existing core; persistence/security tests"
+    ],
+    [
+      "chat-and-rooms",
+      "text, lobby, presence and discovery",
+      "existing core; offline/reconnect tests"
+    ],
+    [
+      "ice-and-turn",
+      "libjuice adapter, STUN/TURN config, trickle candidates",
+      "adapter is foundation; not yet full app call transport"
+    ],
+    [
+      "voice-media",
+      "capture/playback, jitter buffers and call lifecycle",
+      "wire ICE transport into app calls; codec/device matrix"
+    ],
+    [
+      "rtl-localization",
+      "Arabic shaping, mirrored layout and UTF-8",
+      "existing desktop support; verify mobile and mixed-direction text"
+    ],
+    [
+      "group-and-screen-sharing",
+      "group calls, video and screen share",
+      "feature gates and platform-specific permission tests"
+    ],
+    [
+      "trust-and-privacy",
+      "peer approval, authenticated rendezvous and ephemeral credentials",
+      "never ship secrets in artifacts; rate-limit and audit"
+    ],
+    [
+      "release-engineering",
+      "signed installers, SBOM, provenance and checksums",
+      "debug/unsigned artifacts are not production releases"
+    ]
+  ],
+  "acceptance": [
+    "Core unit/integration tests pass",
+    "Real two-peer call over LAN and NAT/TURN",
+    "Audio device change and reconnect tests",
+    "Arabic/English mixed text layout tests",
+    "Per-platform signing and install tests",
+    "No release artifact marked production without signing"
+  ],
+  "security": [
+    "No unsolicited scanning",
+    "No arbitrary executable exchange or remote shell",
+    "Ephemeral TURN credentials and explicit peer consent"
+  ]
+}

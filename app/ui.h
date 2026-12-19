@@ -38,6 +38,7 @@ struct AppUi {
     bool rtl = false;
     int tab = 0;              // 0 network, 1 audio, 2 appearance
     bool show_settings = true;
+    bool show_globe = false;
     bool demo = false;
     bool diagnostics = false;
     bool about = false;

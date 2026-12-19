@@ -1,0 +1,12 @@
+{
+  "schema": "CHIMERA-SHARED-KNOWLEDGE-CONSUMER-1",
+  "knowledge_database": "data/neural/knowledge_database.json",
+  "model_checkpoint": "data/neural/trained-knowledge-rnn.json",
+  "canonical_source": "https://github.com/amerhwitat/ChimeraIIOS/tree/main/data/neural",
+  "database_sha256": "managed-by-canonical-repository",
+  "model_schema": "CHIMERA-CHAR-RNN-LM-1",
+  "model_scope": "small character-level RNN; advisory scoring only; not a foundation LLM",
+  "integration_status": "shared-corpus-and-checkpoint-vendored; runtime adapter requires project-specific implementation",
+  "retrieval_is_not_training": true,
+  "execute_model_output": false
+}
