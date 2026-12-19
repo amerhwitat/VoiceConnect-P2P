@@ -95,6 +95,10 @@ const Entry kStrings[] = {
     {Str::AppLanguage, "English / العربية", "العربية / English"},
     {Str::ShowSettings, "Settings", "الإعدادات"},
     {Str::HideSettings, "Hide settings", "إخفاء الإعدادات"},
+    {Str::Calling, "Calling…", "جارٍ الاتصال…"},
+    {Str::Connecting, "Connecting…", "جارٍ تهيئة الاتصال…"},
+    {Str::InCall, "In call", "في مكالمة"},
+    {Str::CallEnded, "Call ended", "انتهت المكالمة"},
 };
 
 // Arabic letter table. forms = {isolated, final, initial, medial};

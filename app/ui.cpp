@@ -608,8 +608,20 @@ void drawChat(ImDrawList* dl, Layout& L, Engine& engine, AppUi& ui, ImVec2 a, Im
 
     text(dl, gFontBold, 16.0f, V(a.x + pad, a.y + 16.0f), kText, uiText(ui.room_name, Lang::English));
     const EngineStats st = engine.stats();
-    const std::string sub = std::to_string(std::max(1, st.peers_online)) + " " + tr(Str::Peers, ui.lang) +
-                            "  ·  " + tr(Str::Encryption, ui.lang);
+    std::string sub = std::to_string(std::max(1, st.peers_online)) + " " + tr(Str::Peers, ui.lang) +
+                      "  ·  " + tr(Str::Encryption, ui.lang);
+    // Surface the explicit call lifecycle (see call_session.h) in both
+    // languages: Calling… / Connecting… / In call.
+    if (!ui.peers.empty()) {
+        const CallState cs = engine.callState(ui.peers.front().guid);
+        if (cs == CallState::Inviting || cs == CallState::Connecting ||
+            cs == CallState::Connected) {
+            const Str stateKey = cs == CallState::Inviting    ? Str::Calling
+                                 : cs == CallState::Connecting ? Str::Connecting
+                                                               : Str::InCall;
+            sub += std::string("  ·  ") + tr(stateKey, ui.lang);
+        }
+    }
     text(dl, gFontRegular, 11.0f, V(a.x + pad, a.y + 39.0f), kTextFaint, sub);
 
     float bx = b.x - pad - 34.0f;
