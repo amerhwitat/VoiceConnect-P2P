@@ -19,6 +19,9 @@ public:
     bool saveContacts();
     bool saveHistory();
     bool savePeerCache();
+    bool saveSmartModel();
+    bool observeSmartEvent(const std::string& event);
+    bool resetSmartModel();
     bool saveDiscoveryCache();
     bool rememberDiscoveredPeer(const DiscoveredPeer& peer);
     DiscoveryCache discoveryCacheSnapshot() const;
@@ -46,6 +49,9 @@ public:
     // Last-known peer endpoints; loaded offline and refreshed on discovery.
     std::vector<Peer> peer_cache;
 
+    // Privacy-preserving local usage profile; no message text or peer IDs.
+    SmartProfile smart_profile;
+
     // settings
     Settings settings;
 
@@ -59,6 +65,7 @@ public:
     std::string settingsPath() const;
     std::string historyPath() const;
     std::string peerCachePath() const;
+    std::string smartModelPath() const;
     std::string discoveryCachePath() const;
 
 private:
