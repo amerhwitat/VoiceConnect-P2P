@@ -297,7 +297,9 @@ void Engine::audioLoop() {
         if (got) pending.insert(pending.end(), chunk, chunk + got);
 
         const bool pttBlocked = cfg.push_to_talk && !ptt_active_.load();
-        const bool canSend = !muted_.load() && !pttBlocked && !deafened_.load();
+        // Never emit legacy plaintext voice frames unless the user explicitly
+        // enabled the compatibility downgrade in settings.
+        const bool canSend = cfg.allow_legacy_plaintext && !muted_.load() && !pttBlocked && !deafened_.load();
         while (pending.size() >= 320) {
             if (canSend) {
                 const auto targets = callTargets();
@@ -328,7 +330,9 @@ void Engine::resolverLoop() {
     uint64_t last = 0;
     while (running_.load()) {
         const uint64_t now = nowMs();
-        if (now - last > 60000) {
+        // Resolve configured peers immediately on service startup. A zero
+        // timestamp must not be treated as a recent successful resolution.
+        if (last == 0 || now - last > 60000) {
             last = now;
             Settings cfg = settings();
             std::vector<ResolvedPeer> out;
@@ -603,6 +607,7 @@ void Engine::handleLobbyAnnounce(const std::string& ip, uint16_t port, const Pac
 }
 
 void Engine::handleText(const std::string& ip, uint16_t port, const Packet& p) {
+    if (!settings().allow_legacy_plaintext) return;
     PacketReader r(reinterpret_cast<const uint8_t*>(p.payload.data()), p.payload.size());
     const std::string text = r.str16();
     const std::string guid = r.str8();
@@ -720,6 +725,7 @@ void Engine::handleAvatarChunk(const std::string& ip, const Packet& p) {
 }
 
 void Engine::handleVoice(const std::string& ip, const Packet& p) {
+    if (!settings().allow_legacy_plaintext) return;
     PacketReader r(reinterpret_cast<const uint8_t*>(p.payload.data()), p.payload.size());
     const uint16_t rate = r.u16();
     const uint16_t channels = r.u16();
@@ -959,6 +965,10 @@ void Engine::mergePeer(const Peer& p) {
 void Engine::sendText(const std::string& text, const std::string& targetGuid) {
     const std::string body = trim(text);
     if (body.empty()) return;
+    if (!settings().allow_legacy_plaintext) {
+        addLog("security", "Message not sent: no authenticated secure peer session is available; plaintext compatibility is disabled");
+        return;
+    }
     Account* me = store_.activeAccount();
     if (!me) return;
     const auto pkt = buildText(*me, body, seq_.fetch_add(1));
