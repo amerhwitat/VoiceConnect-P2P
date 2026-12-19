@@ -1,0 +1,186 @@
+name: signed-mobile-releases
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "merge/voiceconnect-integration-main-20261213", "integration/voiceconnect-past-work-consolidation-20261214"]
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  android-release:
+    name: Signed Android APK and AAB
+    runs-on: ubuntu-24.04
+    env:
+      ANDROID_KEYSTORE_PATH: ${{ github.workspace }}/mobile/android/app/voiceconnect-release.jks
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+      VOICECONNECT_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      VOICECONNECT_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check signing secrets
+        id: signing
+        shell: bash
+        run: |
+          if [[ -n "$ANDROID_KEYSTORE_BASE64" && -n "$ANDROID_KEYSTORE_PASSWORD" && -n "$VOICECONNECT_ANDROID_KEY_ALIAS" && -n "$VOICECONNECT_ANDROID_KEY_PASSWORD" ]]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Android signed release skipped: configure ANDROID_KEYSTORE_BASE64, ANDROID_STORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-java@v4
+        if: steps.signing.outputs.ready == 'true'
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+        if: steps.signing.outputs.ready == 'true'
+        with:
+          packages: "platform-tools"
+      - name: Install Android SDK components
+        if: steps.signing.outputs.ready == 'true'
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.30.5"
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.signing.outputs.ready == 'true'
+        with:
+          gradle-version: "8.9"
+      - name: Decode private release keystore
+        if: steps.signing.outputs.ready == 'true'
+        shell: bash
+        run: |
+          umask 077
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
+          test -s "$ANDROID_KEYSTORE_PATH"
+          keytool -list -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$VOICECONNECT_ANDROID_KEY_ALIAS" >/dev/null
+          echo "ANDROID_KEY_ALIAS=$VOICECONNECT_ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_PASSWORD=$VOICECONNECT_ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYSTORE_PATH=$ANDROID_KEYSTORE_PATH" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+      - name: Build signed APK and AAB
+        if: steps.signing.outputs.ready == 'true'
+        run: gradle -p mobile/android --no-daemon :app:assembleRelease :app:bundleRelease
+      - name: Verify signed APK and AAB
+        if: steps.signing.outputs.ready == 'true'
+        shell: bash
+        run: |
+          APK=mobile/android/app/build/outputs/apk/release/app-release.apk
+          AAB=mobile/android/app/build/outputs/bundle/release/app-release.aab
+          test -s "$APK" && test -s "$AAB"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -v 4 "$APK"
+          jarsigner -verify -certs "$AAB"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "package:|launchable-activity:"
+          unzip -l "$APK" | grep -E "lib/(arm64-v8a|armeabi-v7a|x86_64)/libvoiceconnect_mobile.so"
+      - uses: actions/upload-artifact@v4
+        if: steps.signing.outputs.ready == 'true'
+        with:
+          name: voiceconnect-android-signed-release
+          path: |
+            mobile/android/app/build/outputs/apk/release/*.apk
+            mobile/android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 90
+
+  ios-release:
+    name: Signed iOS archive and IPA
+    runs-on: macos-15
+    env:
+      IOS_CERTIFICATE_BASE64: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_BASE64 }}
+      IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_PASSWORD }}
+      IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_APP_STORE_PROFILE_BASE64 }}
+      IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+      IOS_BUNDLE_ID: app.voiceconnect.p2p
+      KEYCHAIN_PASSWORD: ${{ secrets.IOS_CI_KEYCHAIN_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Apple signing secrets
+        id: signing
+        shell: bash
+        run: |
+          if [[ -n "$IOS_CERTIFICATE_BASE64" && -n "$IOS_CERTIFICATE_PASSWORD" && -n "$IOS_PROVISIONING_PROFILE_BASE64" && -n "$IOS_TEAM_ID" && -n "$KEYCHAIN_PASSWORD" ]]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::iOS signed release skipped: configure IOS_DISTRIBUTION_CERTIFICATE_BASE64, IOS_DISTRIBUTION_CERTIFICATE_PASSWORD, IOS_APP_STORE_PROFILE_BASE64, IOS_TEAM_ID and IOS_CI_KEYCHAIN_PASSWORD."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install Apple distribution identity and provisioning profile
+        if: steps.signing.outputs.ready == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          CERT="$RUNNER_TEMP/distribution.p12"
+          PROFILE="$RUNNER_TEMP/profile.mobileprovision"
+          KEYCHAIN="$RUNNER_TEMP/voiceconnect-signing.keychain-db"
+          umask 077
+          printf '%s' "$IOS_CERTIFICATE_BASE64" | base64 --decode > "$CERT"
+          printf '%s' "$IOS_PROVISIONING_PROFILE_BASE64" | base64 --decode > "$PROFILE"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$CERT" -P "$IOS_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security list-keychains -d user -s "$KEYCHAIN" login.keychain-db
+          security default-keychain -s "$KEYCHAIN"
+          security cms -D -i "$PROFILE" > "$RUNNER_TEMP/profile.plist"
+          PROFILE_UUID=$(/usr/libexec/PlistBuddy -c 'Print UUID' "$RUNNER_TEMP/profile.plist")
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          cp "$PROFILE" "$HOME/Library/MobileDevice/Provisioning Profiles/$PROFILE_UUID.mobileprovision"
+          echo "PROFILE_UUID=$PROFILE_UUID" >> "$GITHUB_ENV"
+          IDENTITY=$(security find-identity -v -p codesigning "$KEYCHAIN" | awk -F '"' '/Apple Distribution:/ {print $2; exit}')
+          test -n "$IDENTITY"
+          echo "APPLE_SIGNING_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
+      - name: Generate AppIcon asset catalogue
+        if: steps.signing.outputs.ready == 'true'
+        run: swift mobile/ios/generate_app_icons.swift mobile/ios/Assets.xcassets/AppIcon.appiconset
+      - name: Configure iOS device application
+        if: steps.signing.outputs.ready == 'true'
+        run: |
+          cmake -S . -B build-ios -G Xcode             -DCMAKE_SYSTEM_NAME=iOS             -DCMAKE_OSX_SYSROOT=iphoneos             -DCMAKE_OSX_ARCHITECTURES=arm64             -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0             -DVOICECONNECT_BUILD_APP=OFF             -DVOICECONNECT_BUILD_TESTS=OFF             -DVOICECONNECT_BUILD_IOS_APP=ON
+      - name: Archive signed iOS application
+        if: steps.signing.outputs.ready == 'true'
+        run: |
+          xcodebuild -project build-ios/VoiceConnectP2P.xcodeproj             -scheme voiceconnect_ios -configuration Release             -destination 'generic/platform=iOS'             -archivePath "$RUNNER_TEMP/VoiceConnect-P2P.xcarchive" archive             CODE_SIGN_STYLE=Manual             CODE_SIGN_IDENTITY="$APPLE_SIGNING_IDENTITY"             DEVELOPMENT_TEAM="$IOS_TEAM_ID"             PRODUCT_BUNDLE_IDENTIFIER="$IOS_BUNDLE_ID"             PROVISIONING_PROFILE_SPECIFIER="$PROFILE_UUID"
+      - name: Export signed installable IPA
+        if: steps.signing.outputs.ready == 'true'
+        shell: bash
+        run: |
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>export</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>teamID</key><string>$IOS_TEAM_ID</string>
+            <key>provisioningProfiles</key><dict>
+              <key>$IOS_BUNDLE_ID</key><string>$PROFILE_UUID</string>
+            </dict>
+            <key>stripSwiftSymbols</key><true/>
+            <key>uploadSymbols</key><false/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive             -archivePath "$RUNNER_TEMP/VoiceConnect-P2P.xcarchive"             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist"             -exportPath "$RUNNER_TEMP/ios-export"
+          IPA=$(find "$RUNNER_TEMP/ios-export" -maxdepth 1 -name '*.ipa' -print -quit)
+          test -n "$IPA" && test -s "$IPA"
+          mkdir -p dist/ios
+          cp "$IPA" dist/ios/VoiceConnect-P2P.ipa
+          unzip -q dist/ios/VoiceConnect-P2P.ipa -d "$RUNNER_TEMP/ipa-check"
+          APP="$RUNNER_TEMP/ipa-check/Payload/voiceconnect_ios.app"
+          test -s "$APP/voiceconnect_ios"
+          test -s "$APP/embedded.mobileprovision"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          codesign -dv --verbose=4 "$APP" 2>&1 | tee dist/ios/codesign-verification.txt
+          shasum -a 256 dist/ios/VoiceConnect-P2P.ipa > dist/ios/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: steps.signing.outputs.ready == 'true'
+        with:
+          name: voiceconnect-ios-signed-ipa
+          path: |
+            dist/ios/VoiceConnect-P2P.ipa
+            dist/ios/codesign-verification.txt
+            dist/ios/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 90

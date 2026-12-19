@@ -10,6 +10,10 @@ localisation.
 
 ![Desktop UI](docs/screenshots/showcase-en.png)
 
+## Visual identity and GUI icons
+
+The desktop, Electron workspace and mobile launchers share a rounded neon camera-and-peer identity. See [the icon system](docs/BRANDING_AND_ICONS.md) for SVG source assets, UI glyphs and mobile icon generation.
+
 ## What is implemented
 
 - **Desktop application** (C++17, OpenGL, ImGui) matching the approved
@@ -51,6 +55,24 @@ cmake -S . -B build-core -DVOICECONNECT_BUILD_APP=OFF
 cmake --build build-core && ctest --test-dir build-core
 ```
 
+## Separate Electron/browser WebRTC client
+
+The prior browser/Electron camera and video implementation has been restored as
+a separate subproject at
+[`clients/electron-webrtc`](clients/electron-webrtc/README.md). It includes a
+browser WebRTC mesh client, camera/microphone and screen-share controls,
+Node/WebSocket signaling, room invitations, consent-based directory/federation,
+short-lived coturn REST credentials, file transfer, Electron packaging for
+Windows/Linux/macOS, browser-extension scaffolds and Python/Java/C++ chat
+companions. Its build and test workflow is
+[`.github/workflows/electron-webrtc.yml`](.github/workflows/electron-webrtc.yml).
+
+This is a separate browser/Electron media path. It is not yet wired into the
+native C++ call transport or native `SecureChannel`, and it does not make the
+native C++ application video-capable. Neither implementation is production
+certified for independent-NAT/TURN-only operation until physical-device tests
+pass. See [the consolidation and provenance record](docs/PAST_IMPLEMENTATION_CONSOLIDATION_2026-12-14.md).
+
 ## Open-source ICE / STUN / TURN integration
 
 See [docs/ICE_STUN_TURN_OPEN_SOURCE_INTEGRATION.md](docs/ICE_STUN_TURN_OPEN_SOURCE_INTEGRATION.md)
@@ -84,8 +106,7 @@ xvfb-run -a -s "-screen 0 1440x900x24" ./build/voiceconnect \
 
 - Application call-path integration of the new libjuice adapter, authenticated SDP/candidate signaling, TURN allocation/permission/channel lifecycle, ICE nomination and secure media; the existing audio call path still uses VCHM UDP.
 - Code-signed Windows/macOS installers (CI produces unsigned artifacts).
-- Video capture/encoding and screen sharing (buttons are wired to the engine
-  call path, media is voice-only).
+- Video capture/encoding and screen sharing in the native C++ application; the separate Electron/browser client has its own WebRTC media implementation.
 - Public release assets: no binaries are published from this working tree.
 
 The legacy DXSDK 9 VoiceConnect sample remains a historical reference:

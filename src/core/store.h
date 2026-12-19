@@ -8,6 +8,7 @@
 
 #include "model.h"
 #include "discovery.h"
+#include "smart_rnn.h"
 
 namespace vc {
 
@@ -23,6 +24,13 @@ public:
     DiscoveryCache discoveryCacheSnapshot() const;
     bool mergeRoomDirectory(const std::string& responseJson, std::string* error = nullptr);
     bool mergePeerDirectory(const std::string& responseJson, std::string* error = nullptr);
+    bool rememberPeer(const Peer& peer, bool enabled);
+    std::vector<Peer> peerCacheSnapshot(bool enabled) const;
+    bool clearPeerCache();
+    bool observeSmartEvent(const std::string& event);
+    bool resetSmartModel();
+    SmartProfile smartProfileSnapshot() const;
+    int predictNextSmartEvent() const;
 
     // accounts
     std::vector<Account> accounts;
@@ -55,10 +63,18 @@ public:
     std::string settingsPath() const;
     std::string historyPath() const;
     std::string discoveryCachePath() const;
+    std::string peerCachePath() const;
+    std::string smartModelPath() const;
 
 private:
     mutable std::mutex discovery_mutex_;
     DiscoveryCache discovery_cache_;
+    mutable std::mutex peer_cache_mutex_;
+    std::vector<Peer> peer_cache_;
+    mutable std::mutex smart_profile_mutex_;
+    SmartProfile smart_profile_;
+    SmartRnn smart_rnn_;
+    bool writePeerCacheLocked();
     bool writeDiscoveryCacheLocked();
     bool writeJson(const std::string& path, const Json& j);
     Json readJson(const std::string& path);

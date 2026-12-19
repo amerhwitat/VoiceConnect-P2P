@@ -1,0 +1,53 @@
+name: Native WebRTC media foundation
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  libdatachannel:
+    name: Build libdatachannel + native core (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build g++ libssl-dev pkg-config
+          cmake --version
+      - name: Configure native media stack
+        run: |
+          cmake -S . -B build-media -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DVOICECONNECT_BUILD_APP=OFF \
+            -DVOICECONNECT_BUILD_TESTS=ON \
+            -DVOICECONNECT_USE_LIBDATACHANNEL=ON
+      - name: Build full native media dependency and VoiceConnect core
+        run: cmake --build build-media --target voiceconnect_core --parallel 2
+      - name: Run VoiceConnect core tests
+        run: ctest --test-dir build-media --output-on-failure
+      - name: Record dependency and build provenance
+        run: |
+          mkdir -p dist/native-media
+          {
+            echo "voiceconnect_commit=$(git rev-parse HEAD)"
+            echo "libdatachannel_tag=v0.24.6"
+            echo "libdatachannel_commit=$(git -C build-media/_deps/libdatachannel-src rev-parse HEAD)"
+            echo "cmake_version=$(cmake --version | head -n1)"
+            echo "compiler=$(c++ --version | head -n1)"
+            find build-media -type f \( -name 'libdatachannel-static.a' -o -name 'libdatachannel.a' -o -name 'libvoiceconnect_core.a' \) -print
+            find build-media -type f \( -name 'libdatachannel-static.a' -o -name 'libdatachannel.a' -o -name 'libvoiceconnect_core.a' \) -exec sha256sum {} \;
+          } > dist/native-media/BUILD-MANIFEST.txt
+          test -s dist/native-media/BUILD-MANIFEST.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voiceconnect-native-webrtc-media-foundation
+          path: dist/native-media/
+          if-no-files-found: error
+          retention-days: 30

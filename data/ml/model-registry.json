@@ -1,0 +1,66 @@
+{
+  "schema": "VOICECONNECT-MODEL-REGISTRY-1",
+  "repository": "amerhwitat/VoiceConnect-P2P",
+  "updated_utc": "2026-12-14",
+  "policy": {
+    "training_opt_in_only": true,
+    "default_training_enabled": false,
+    "allow_aggregate_telemetry_only": true,
+    "exclude_chat_content": true,
+    "exclude_audio_video_frames": true,
+    "exclude_contacts_and_identifiers": true,
+    "exclude_private_keys_and_tokens": true,
+    "local_retention_only": true,
+    "model_outputs_advisory_only": true
+  },
+  "models": [
+    {
+      "model_id": "voiceconnect-network-quality-rnn-v1",
+      "family": "RNN",
+      "architecture": "planned sequence model for aggregate connection-quality telemetry",
+      "status": "not-trained",
+      "dataset": "no consented de-identified telemetry dataset registered",
+      "candidate_features": [
+        "coarse RTT buckets",
+        "packet-loss buckets",
+        "ICE state transitions",
+        "connection outcome"
+      ],
+      "forbidden_features": [
+        "chat text",
+        "audio/video payloads",
+        "peer names or GUIDs",
+        "IP addresses",
+        "credentials"
+      ],
+      "capability": "none until opt-in data, evaluation and privacy review"
+    },
+    {
+      "model_id": "voiceconnect-support-llm-adapter",
+      "family": "LLM",
+      "architecture": "optional local documentation/help assistant",
+      "status": "not-trained-no-weights",
+      "dataset": "no approved corpus registered",
+      "capability": "none",
+      "limitations": [
+        "no chat-history training",
+        "no remote provider by default",
+        "must not access private conversations"
+      ]
+    },
+    {
+      "model_id": "voiceconnect-media-deep-learning-v1",
+      "family": "deep-learning",
+      "architecture": "planned media enhancement/classification research",
+      "status": "not-trained",
+      "dataset": "no licensed, consented, labeled media dataset",
+      "capability": "none",
+      "limitations": [
+        "no camera/microphone capture for training",
+        "no model weights or validation"
+      ]
+    }
+  ],
+  "datasets": [],
+  "evidence_boundary": "No user communication content is an approved training source. Model registry is metadata only; no model has been trained or deployed for VoiceConnect."
+}

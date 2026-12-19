@@ -14,7 +14,8 @@ not WebViews and not the desktop GLFW UI.
 - Internet-discovered peers are explicitly shown as **Pending approval**;
   directory discovery does not authenticate or approve an identity.
 - Dark high-contrast interface carried forward from the earlier mobile UI.
-- Android launcher artwork, private app data storage and foreground multicast
+- Rounded neon VoiceConnect camera/network launcher artwork shared with the desktop brand; iOS AppIcon asset catalog is generated at build time from the same scalable SVG source.
+- Private app data storage and foreground multicast
   lock management while the app is active.
 
 The directory clients require an HTTPS endpoint and a bearer token entered at
@@ -42,6 +43,28 @@ and `ANDROID_KEY_PASSWORD`.
 
 The APK workflow verifies the launcher package and the native libraries for
 `arm64-v8a`, `armeabi-v7a`, and `x86_64`.
+
+## Signed release workflow
+
+The repository includes
+[`.github/workflows/mobile-release.yml`](../.github/workflows/mobile-release.yml).
+It runs on a version tag or manual dispatch. It checks whether signing secrets
+are present without printing their values. Signed jobs remain skipped when
+credentials are missing; the regular mobile workflow continues to produce a
+debug APK and unsigned iOS IPA candidate.
+
+Configure these repository Actions secrets to enable signed release jobs:
+
+- Android: `ANDROID_KEYSTORE_BASE64`, `ANDROID_STORE_PASSWORD`,
+  `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
+- iOS: `IOS_DISTRIBUTION_CERTIFICATE_BASE64`,
+  `IOS_DISTRIBUTION_CERTIFICATE_PASSWORD`, `IOS_APP_STORE_PROFILE_BASE64`,
+  `IOS_TEAM_ID`, and `IOS_CI_KEYCHAIN_PASSWORD`.
+
+The signing identities must belong to the release owner and match the app's
+bundle/application identifiers and distribution profile. Do not commit these
+files or values to the repository. The workflow cannot create or recover
+private signing credentials.
 
 ## iOS device build / unsigned IPA candidate
 
@@ -103,3 +126,10 @@ The TURN REST credential endpoint and coturn deployment template are present
 under `services/rendezvous` and `services/turn`; no relay host is deployed by
 the build workflow. Production TURN tests require an operator-owned server,
 TLS certificate, DNS, firewall rules and protected shared secret.
+
+
+## Media feature parity status (important)
+
+The native Android/iOS applications currently provide the native peer list, discovery, messaging, and the existing native audio-call control path. They do **not** yet expose camera capture, remote video tracks, desktop/window broadcasting, or the Electron client's video/audio filter presets. The Electron/WebRTC client is the current implementation of camera/video, desktop sharing, and media effects. Do not describe the current APK or unsigned IPA as having full media-feature parity.
+
+The next native-mobile media milestone is tracked in [MOBILE_MEDIA_PARITY.md](../docs/MOBILE_MEDIA_PARITY.md). It requires platform capture/encoding, WebRTC media-track transport, OS-specific screen broadcasting, audio/video effect pipelines, lifecycle handling, and physical-device acceptance before those controls should be exposed in the native mobile GUI.

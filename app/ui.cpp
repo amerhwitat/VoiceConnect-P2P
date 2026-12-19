@@ -309,6 +309,12 @@ void drawTopBar(ImDrawList* dl, Layout& L, Engine& engine, AppUi& ui) {
     dl->AddRectFilled(V(x, 14), V(x + 28, 42), minHover ? alpha(kWhite, 14) : alpha(kWhite, 5), 8.0f);
     text(dl, gFontBold, 15.0f, V(x + 10, 22), kTextDim, "–");
 
+    x -= 36.0f;
+    const bool maximizeHover = hovered("##maximizeRestore", V(x, 14), V(x + 28, 42));
+    dl->AddRectFilled(V(x, 14), V(x + 28, 42),
+                      maximizeHover ? alpha(kWhite, 14) : alpha(kWhite, 5), 8.0f);
+    text(dl, gFontBold, 13.0f, V(x + 8, 20), kTextDim, ui.window_maximized ? "❐" : "□");
+
     x -= 110.0f;
     const std::string langLabel = ui.lang == Lang::English ? "العربية" : "English";
     if (uiButton("##lang", V(x, 14), 100, 28, uiText(langLabel, Lang::English),
@@ -330,6 +336,7 @@ void drawTopBar(ImDrawList* dl, Layout& L, Engine& engine, AppUi& ui) {
 
     if (closeHover && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) ui.request_close = true;
     if (minHover && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) ui.request_minimize = true;
+    if (maximizeHover && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) ui.request_toggle_maximize = true;
 }
 
 void drawSidebar(ImDrawList* dl, Layout& L, Engine& engine, AppUi& ui, ImVec2 a, ImVec2 b) {
@@ -619,12 +626,12 @@ void drawChat(ImDrawList* dl, Layout& L, Engine& engine, AppUi& ui, ImVec2 a, Im
     }
     bx -= 40.0f;
     if (iconButton("##video", V(bx, a.y + 17.0f), 34, 30, "▶", false)) {
-        ui.toast = "Video capture is not part of this build (voice only)";
+        ui.toast = "Native video is pending; use the Electron/WebRTC client for camera calls.";
         ui.toast_until = ImGui::GetTime() + 3.5;
     }
     bx -= 40.0f;
     if (iconButton("##screen", V(bx, a.y + 17.0f), 34, 30, "▣", false)) {
-        ui.toast = "Screen sharing is not part of this build (voice only)";
+        ui.toast = "Native screen sharing is pending; use the Electron/WebRTC client.";
         ui.toast_until = ImGui::GetTime() + 3.5;
     }
 
@@ -894,6 +901,7 @@ void drawSettings(ImDrawList* dl, Layout& L, Engine& engine, AppUi& ui, ImVec2 a
         cy += 24.0f;
         hintAt(std::string(tr(Str::Microphone, ui.lang)) + " " + (engine.muted() ? tr(Str::Muted, ui.lang) : tr(Str::Unmuted, ui.lang)), cy, w, kTextFaint);
     } else {
+        Settings s = engine.settings();
         labelAt(Str::Accent, cy);
         cy += rowLabel + 8.0f;
         for (int i = 0; i < 4; ++i) {
@@ -937,6 +945,41 @@ void drawSettings(ImDrawList* dl, Layout& L, Engine& engine, AppUi& ui, ImVec2 a
         hintAt(uiText(Str::BuiltWith, ui.lang), cy, w, kTextFaint);
         cy += 22.0f;
         hintAt(tr(Str::AppLanguage, ui.lang), cy, w, kTextFaint);
+        cy += 26.0f;
+        anchor(cy);
+        bool rememberPeers = s.remember_peers;
+        if (ImGui::Checkbox("Remember last-known peers on this device", &rememberPeers)) {
+            s.remember_peers = rememberPeers;
+            engine.applySettings(s);
+        }
+        cy += 25.0f;
+        hintAt("Opt-in: stores at most 512 peer IDs and last-known LAN endpoints locally. It never approves a peer.", cy, w, kTextFaint);
+        cy += 38.0f;
+        anchor(cy);
+        bool smartLearning = s.smart_learning_enabled;
+        if (ImGui::Checkbox("Enable local smart usage profile", &smartLearning)) {
+            s.smart_learning_enabled = smartLearning;
+            engine.applySettings(s);
+        }
+        cy += 25.0f;
+        hintAt("Opt-in aggregate event counts only. Message content, contact names and peer identities are not learned.", cy, w, kTextFaint);
+        cy += 38.0f;
+        const SmartProfile profile = engine.store().smartProfileSnapshot();
+        hintAt("Local counts: " + std::to_string(profile.chat_sent) + " chats · " +
+               std::to_string(profile.calls_started) + " calls · " +
+               std::to_string(profile.rooms_hosted) + " rooms", cy, w, kTextFaint);
+        cy += 26.0f;
+        const int predictedEvent = engine.store().predictNextSmartEvent();
+        const std::string predictedLabel = predictedEvent == 0 ? "chat" :
+            (predictedEvent == 1 ? "call" : (predictedEvent == 2 ? "host a room" : "not enough opt-in events yet"));
+        hintAt("Local next-action hint: " + predictedLabel, cy, w, kTextFaint);
+        cy += 28.0f;
+        anchor(cy);
+        if (ImGui::Button("Reset local smart profile", V(w, 26.0f))) {
+            engine.store().resetSmartModel();
+            ui.toast = "Local smart profile reset";
+            ui.toast_until = ImGui::GetTime() + 3.0;
+        }
     }
 
     dl->PopClipRect();
