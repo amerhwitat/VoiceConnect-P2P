@@ -181,6 +181,8 @@ bool Store::resetSmartModel() {
     const bool rnnRemoved = std::remove(smartRnnPath().c_str()) == 0 || !fileExists(smartRnnPath());
     smart_rnn = SmartRnn{};
     return jsonRemoved && rnnRemoved;
+}
+
 bool Store::mergePeerDirectory(const std::string& responseJson, std::string* error) {
     std::vector<DiscoveredPeer> incoming;
     if (!RoomDirectoryClient::parsePeerDirectory(responseJson, incoming, error)) return false;
