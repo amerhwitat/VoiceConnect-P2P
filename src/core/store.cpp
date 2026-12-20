@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cctype>
 
 #include "util.h"
 
@@ -68,6 +69,14 @@ bool Store::load(std::string* error) {
             if (!p.guid.empty() && !p.ip.empty() && peer_cache.size() < 512) peer_cache.push_back(p);
         }
     }
+    Json discovery = readJson(discoveryCachePath());
+    discovery_cache_ = DiscoveryCache::fromJson(discovery, error);
+    if (error && !error->empty()) {
+        // An invalid or old cache is discarded; contacts and account data remain intact.
+        discovery_cache_ = DiscoveryCache{};
+        error->clear();
+    }
+    discovery_cache_.pruneExpired(nowSec() * 1000);
 
     std::string rnnState;
     if (readFile(smartRnnPath(), rnnState) && !rnnState.empty()) smart_rnn.deserialize(rnnState);
@@ -172,6 +181,116 @@ bool Store::resetSmartModel() {
     const bool rnnRemoved = std::remove(smartRnnPath().c_str()) == 0 || !fileExists(smartRnnPath());
     smart_rnn = SmartRnn{};
     return jsonRemoved && rnnRemoved;
+bool Store::mergePeerDirectory(const std::string& responseJson, std::string* error) {
+    std::vector<DiscoveredPeer> incoming;
+    if (!RoomDirectoryClient::parsePeerDirectory(responseJson, incoming, error)) return false;
+    std::lock_guard<std::mutex> lock(discovery_mutex_);
+    for (const auto& peer : incoming) {
+        auto it = std::find_if(discovery_cache_.peers.begin(), discovery_cache_.peers.end(),
+            [&](const DiscoveredPeer& existing) { return existing.peer_id == peer.peer_id; });
+        if (it == discovery_cache_.peers.end()) {
+            discovery_cache_.peers.push_back(peer);
+        } else {
+            it->display_name = peer.display_name;
+            if (!peer.endpoint.empty()) it->endpoint = peer.endpoint;
+            it->has_location = peer.has_location;
+            if (peer.has_location) { it->latitude = peer.latitude; it->longitude = peer.longitude; }
+            else { it->latitude = 0.0; it->longitude = 0.0; }
+            it->source = "authenticated-rendezvous";
+            it->last_seen_at = std::max(it->last_seen_at, peer.last_seen_at);
+            it->expires_at = std::max(it->expires_at, peer.expires_at);
+            // Discovery must never upgrade a peer's trust state.
+        }
+    }
+    if (discovery_cache_.peers.size() > 8192) {
+        std::sort(discovery_cache_.peers.begin(), discovery_cache_.peers.end(),
+            [](const DiscoveredPeer& a, const DiscoveredPeer& b) { return a.last_seen_at > b.last_seen_at; });
+        discovery_cache_.peers.resize(8192);
+    }
+    discovery_cache_.pruneExpired(nowSec() * 1000);
+    const bool saved = writeDiscoveryCacheLocked();
+    if (!saved && error) *error = "failed to persist discovery cache";
+    else if (error) error->clear();
+    return saved;
+}
+
+bool Store::mergeRoomDirectory(const std::string& responseJson, std::string* error) {
+    std::vector<DiscoveredRoom> incoming;
+    if (!RoomDirectoryClient::parseDirectory(responseJson, incoming, error)) return false;
+    std::lock_guard<std::mutex> lock(discovery_mutex_);
+    for (const auto& room : incoming) {
+        auto it = std::find_if(discovery_cache_.rooms.begin(), discovery_cache_.rooms.end(),
+            [&](const DiscoveredRoom& existing) { return existing.room_id == room.room_id; });
+        if (it == discovery_cache_.rooms.end()) {
+            discovery_cache_.rooms.push_back(room);
+        } else {
+            it->peer_count = room.peer_count;
+            it->updated_at = std::max(it->updated_at, room.updated_at);
+            it->last_seen_at = std::max(it->last_seen_at, room.last_seen_at);
+            it->expires_at = std::max(it->expires_at, room.expires_at);
+        }
+    }
+    if (discovery_cache_.rooms.size() > 4096) {
+        std::sort(discovery_cache_.rooms.begin(), discovery_cache_.rooms.end(),
+            [](const DiscoveredRoom& a, const DiscoveredRoom& b) { return a.last_seen_at > b.last_seen_at; });
+        discovery_cache_.rooms.resize(4096);
+    }
+    discovery_cache_.pruneExpired(nowSec() * 1000);
+    const bool saved = writeDiscoveryCacheLocked();
+    if (!saved && error) *error = "failed to persist discovery cache";
+    else if (error) error->clear();
+    return saved;
+}
+
+bool Store::saveDiscoveryCache() {
+    std::lock_guard<std::mutex> lock(discovery_mutex_);
+    return writeDiscoveryCacheLocked();
+}
+
+bool Store::writeDiscoveryCacheLocked() {
+    discovery_cache_.updated_at = nowSec() * 1000;
+    return writeJson(discoveryCachePath(), discovery_cache_.toJson());
+}
+
+DiscoveryCache Store::discoveryCacheSnapshot() const {
+    std::lock_guard<std::mutex> lock(discovery_mutex_);
+    return discovery_cache_;
+}
+
+bool Store::rememberDiscoveredPeer(const DiscoveredPeer& peer) {
+    if (peer.peer_id.empty() || peer.peer_id.size() > 64 || peer.expires_at <= peer.last_seen_at ||
+        (peer.source != "lan" && peer.source != "configured-peer" &&
+         peer.source != "authenticated-rendezvous" && peer.source != "user-import")) return false;
+    for (unsigned char ch : peer.peer_id) {
+        if (!(std::isalnum(ch) || ch == '-' || ch == '_' || ch == '.')) return false;
+    }
+    std::lock_guard<std::mutex> lock(discovery_mutex_);
+    auto it = std::find_if(discovery_cache_.peers.begin(), discovery_cache_.peers.end(),
+        [&](const DiscoveredPeer& existing) { return existing.peer_id == peer.peer_id; });
+    bool changed = false;
+    if (it == discovery_cache_.peers.end()) {
+        if (discovery_cache_.peers.size() >= 8192) {
+            auto oldest = std::min_element(discovery_cache_.peers.begin(), discovery_cache_.peers.end(),
+                [](const DiscoveredPeer& a, const DiscoveredPeer& b) { return a.last_seen_at < b.last_seen_at; });
+            if (oldest != discovery_cache_.peers.end()) discovery_cache_.peers.erase(oldest);
+        }
+        DiscoveredPeer pending = peer;
+        pending.trust = DiscoveryTrust::Pending;
+        discovery_cache_.peers.push_back(std::move(pending));
+        changed = true;
+    } else if (peer.last_seen_at - it->last_seen_at >= 60000 || it->endpoint != peer.endpoint || it->display_name != peer.display_name ||
+               (peer.has_location != it->has_location || (peer.has_location && (it->latitude != peer.latitude || it->longitude != peer.longitude)))) {
+        it->display_name = peer.display_name.empty() ? it->display_name : peer.display_name;
+        it->endpoint = peer.endpoint;
+        it->has_location = peer.has_location;
+        if (peer.has_location) { it->latitude = peer.latitude; it->longitude = peer.longitude; }
+        else { it->latitude = 0.0; it->longitude = 0.0; }
+        it->source = peer.source;
+        it->last_seen_at = peer.last_seen_at;
+        it->expires_at = peer.expires_at;
+        changed = true;
+    }
+    return !changed || writeDiscoveryCacheLocked();
 }
 
 bool Store::saveHistory() {
@@ -315,5 +434,6 @@ std::string Store::historyPath() const { return joinPath(dir(), "history.json");
 std::string Store::peerCachePath() const { return joinPath(dir(), "peers.json"); }
 std::string Store::smartModelPath() const { return joinPath(dir(), "model.json"); }
 std::string Store::smartRnnPath() const { return joinPath(dir(), "model.rnn"); }
+std::string Store::discoveryCachePath() const { return joinPath(dir(), "discovery-cache.json"); }
 
 }  // namespace vc

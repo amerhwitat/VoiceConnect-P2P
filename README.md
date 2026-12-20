@@ -19,6 +19,7 @@ localisation.
   retry with backoff, NAT classification and diagnostics. The old blocking
   "ICE gathering timed out. Check network access and retry." dead end is gone;
   see [docs/ICE_NAT_TRAVERSAL.md](docs/ICE_NAT_TRAVERSAL.md).
+- **Native ICE/TURN adapter**: libjuice v1.7.6 (MPL-2.0) is pinned as a static CMake dependency and exposed through a C++ RAII adapter for SDP, candidate gathering/trickling, authenticated UDP TURN server configuration and data callbacks. The adapter is a transport foundation, not yet the application's call transport.
 - **IPv4-first addressing** for interface enumeration, DNS resolution,
   discovery and public-IP detection, with IPv6 fallback when no IPv4 route
   exists (`Settings::ip_family`).
@@ -50,6 +51,24 @@ cmake -S . -B build-core -DVOICECONNECT_BUILD_APP=OFF
 cmake --build build-core && ctest --test-dir build-core
 ```
 
+## Open-source ICE / STUN / TURN integration
+
+See [docs/ICE_STUN_TURN_OPEN_SOURCE_INTEGRATION.md](docs/ICE_STUN_TURN_OPEN_SOURCE_INTEGRATION.md)
+for the implementation inventory, license review, selected libjuice adapter,
+coturn deployment template, authenticated rendezvous TURN REST credentials,
+account/peer privacy boundaries, platform matrix and remaining acceptance gates.
+
+The selected native ICE dependency is pinned to libjuice v1.7.6 (MPL-2.0);
+libnice, PJNATH, Pion ICE, ice4j and STUNTMAN are documented as alternatives or
+interoperability references rather than duplicated in the binary. The current
+native adapter supports UDP TURN only. Browser WebRTC can use its configured
+STUN/TURN URL forms and obtains short-lived TURN credentials through the
+authenticated rendezvous endpoint.
+
+No public TURN account, shared secret, user token or private peer directory is
+bundled. Operators provision their own coturn deployment and credentials. TURN
+credentials are ephemeral and must not be persisted or logged.
+
 ## Verification
 
 - `ctest` runs core protocol/store/network tests plus STUN, NAT classification,
@@ -63,8 +82,7 @@ xvfb-run -a -s "-screen 0 1440x900x24" ./build/voiceconnect \
 
 ## Not implemented yet
 
-- TURN relay allocation and ICE connectivity checks/nomination; media still
-  uses the VCHM UDP transport.
+- Application call-path integration of the new libjuice adapter, authenticated SDP/candidate signaling, TURN allocation/permission/channel lifecycle, ICE nomination and secure media; the existing audio call path still uses VCHM UDP.
 - Code-signed Windows/macOS installers (CI produces unsigned artifacts).
 - Video capture/encoding and screen sharing (buttons are wired to the engine
   call path, media is voice-only).

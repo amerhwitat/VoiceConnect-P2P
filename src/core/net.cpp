@@ -484,6 +484,10 @@ std::vector<std::string> resolveHost(const std::string& host, uint16_t port, boo
         v6.push_back(host);
         return v6;
     }
+    // getaddrinfo() on Windows requires Winsock initialization even when
+    // the caller has not created a socket yet (for example, resolving
+    // "localhost" during startup or candidate gathering).
+    netInit();
     (void)port;
     addrinfo hints{};
     hints.ai_family = AF_UNSPEC;

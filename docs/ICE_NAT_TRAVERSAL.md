@@ -99,3 +99,22 @@ $ tesseract out.png - | grep -i ice                              # status strip
   nomination; today the agent publishes candidates and the mapped endpoint,
   while media continues over the VCHM UDP transport.
 - Trickle ICE exchange inside the presence packet (protocol v2).
+
+
+## Candidate checklist foundation (2026-12-13)
+
+`src/core/ice_checklist.{h,cpp}` now provides a tested candidate-pair scheduler:
+- RFC-style candidate-pair priority calculation using controlling/controlled priorities;
+- pair deduplication and address-family compatibility;
+- Frozen, Waiting, InProgress, Succeeded and Failed states;
+- per-foundation thawing and bounded check timeout transitions;
+- controlling-side nomination and controlled-side peer nomination;
+- selected-pair query and consent freshness expiry.
+
+This module does **not** send authenticated STUN connectivity checks, process peer responses, exchange trickle candidates, or select the VCHM media socket. It is a deterministic checklist state component awaiting a real RFC 8445 STUN transaction adapter and signaling integration. A unit test that advances this state model is not a network ICE acceptance test.
+
+## TURN credential service template
+
+The rendezvous service now has a protected `POST /v1/turn-credentials` endpoint that issues short-lived coturn REST credentials from a server-side shared secret. `services/turn/compose.yaml` provisions coturn with long-term shared-secret auth, TLS listener, a bounded UDP relay port range and restrictions against loopback/multicast peers.
+
+The template is not deployed. The native C++ agent still does not implement TURN Allocate, Refresh, CreatePermission, ChannelBind or relayed packet I/O. Relay-only connectivity remains unaccepted.

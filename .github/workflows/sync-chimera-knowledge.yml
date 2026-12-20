@@ -1,0 +1,38 @@
+name: Sync shared Chimera knowledge bundle
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "47 3 * * 1"
+permissions:
+  contents: write
+concurrency:
+  group: shared-chimera-knowledge-sync
+  cancel-in-progress: false
+jobs:
+  sync:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: amerhwitat/ChimeraIIOS
+          ref: main
+          path: chimera-source
+          persist-credentials: false
+      - name: Sync shared database and model checkpoint
+        run: |
+          mkdir -p data/neural
+          cp chimera-source/data/neural/knowledge_database.json data/neural/
+          cp chimera-source/data/neural/trained-knowledge-rnn.json data/neural/
+          python -m json.tool data/neural/knowledge_database.json >/dev/null
+          python -m json.tool data/neural/trained-knowledge-rnn.json >/dev/null
+      - name: Commit synchronized bundle
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/neural/knowledge_database.json data/neural/trained-knowledge-rnn.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(ai): sync shared Chimera knowledge bundle"
+            git push origin HEAD:main
+          fi

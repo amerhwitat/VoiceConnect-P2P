@@ -19,10 +19,17 @@
 
 #include "audio.h"
 #include "engine.h"
+#include "discovery.h"
+#include "crypto.h"
 #include "ice.h"
+#include "ice_checklist.h"
+#if defined(VOICECONNECT_HAS_LIBJUICE)
+#include "ice_transport.h"
+#endif
 #include "json.h"
 #include "net.h"
 #include "protocol.h"
+#include "room_policy.h"
 #include "store.h"
 #include "util.h"
 
@@ -47,6 +54,160 @@ void closeSocket(int fd) {
             ++g_failures;                                                    \
         }                                                                    \
     } while (0)
+
+
+#if defined(VOICECONNECT_HAS_LIBJUICE)
+static void testIceTransportAdapter() {
+    IceTransportConfig config;
+    config.stun_host.clear(); // host-only construction must not require a network
+    IceTransport transport(config);
+    CHECK(transport.valid());
+    CHECK(transport.state() == IceTransportState::Disconnected);
+    std::string local;
+    std::string remote;
+    CHECK(!transport.selectedCandidates(local, remote));
+
+    IceTransportConfig relayConfig;
+    relayConfig.stun_host = "stun.example.test";
+    relayConfig.turn_servers.push_back(
+        {"turn.example.test", 3478, "short-lived-user", "short-lived-password"});
+    IceTransport relayTransport(relayConfig);
+    CHECK(relayTransport.valid());
+    CHECK(relayTransport.state() == IceTransportState::Disconnected);
+    CHECK(!relayTransport.relayReady());
+    const uint8_t probe = 0x42;
+    CHECK(!relayTransport.send(&probe, sizeof(probe)));
+
+    relayConfig.relay_only = true;
+    IceTransport relayOnlyTransport(relayConfig);
+    CHECK(relayOnlyTransport.valid());
+    CHECK(!relayOnlyTransport.relayReady());
+    CHECK(!relayOnlyTransport.send(&probe, sizeof(probe)));
+    CHECK(!relayOnlyTransport.addRemoteCandidate(
+        "candidate:1 1 udp 1 192.0.2.10 5000 typ host"));
+}
+
+#endif
+
+
+static void testAuthenticatedCrypto() {
+    crypto::IdentityKeyPair alice;
+    crypto::IdentityKeyPair bob;
+    std::string error;
+    CHECK(crypto::generateIdentity(alice, &error));
+    CHECK(error.empty());
+    CHECK(crypto::generateIdentity(bob, &error));
+    CHECK(alice.public_key != bob.public_key);
+
+    crypto::EphemeralKeyPair aliceEphemeral;
+    crypto::EphemeralKeyPair bobEphemeral;
+    crypto::HandshakeMessage aliceHello;
+    crypto::HandshakeMessage bobHello;
+    CHECK(crypto::createHandshake(alice, bob.public_key, aliceEphemeral, aliceHello, &error));
+    CHECK(crypto::createHandshake(bob, alice.public_key, bobEphemeral, bobHello, &error));
+
+    auto aliceWire = crypto::encodeHandshake(aliceHello);
+    auto bobWire = crypto::encodeHandshake(bobHello);
+    crypto::HandshakeMessage parsedAlice;
+    crypto::HandshakeMessage parsedBob;
+    CHECK(crypto::decodeHandshake(aliceWire.data(), aliceWire.size(), parsedAlice, &error));
+    CHECK(crypto::decodeHandshake(bobWire.data(), bobWire.size(), parsedBob, &error));
+    auto corrupted = bobWire;
+    corrupted.back() ^= 0x80;
+    crypto::HandshakeMessage rejected;
+    CHECK(!crypto::decodeHandshake(corrupted.data(), corrupted.size(), rejected, &error));
+
+    crypto::SessionKeys aliceKeys;
+    crypto::SessionKeys bobKeys;
+    CHECK(crypto::deriveSessionKeys(alice.public_key, aliceEphemeral, aliceHello,
+                                    parsedBob, true, aliceKeys, &error));
+    CHECK(crypto::deriveSessionKeys(bob.public_key, bobEphemeral, bobHello,
+                                    parsedAlice, false, bobKeys, &error));
+    CHECK(aliceKeys.ready && bobKeys.ready);
+    CHECK(aliceKeys.tx == bobKeys.rx);
+    CHECK(aliceKeys.rx == bobKeys.tx);
+
+    const std::string message = "encrypted hello مرحبا 🔐";
+    const std::string aadText = "room=team;sender=alice;sequence=1";
+    std::vector<uint8_t> plaintext(message.begin(), message.end());
+    std::vector<uint8_t> aad(aadText.begin(), aadText.end());
+    auto packet = crypto::encrypt(aliceKeys.tx, plaintext, aad, &error);
+    CHECK(!packet.empty());
+    std::vector<uint8_t> decoded;
+    CHECK(crypto::decrypt(bobKeys.rx, packet, aad, decoded, &error));
+    CHECK(std::string(decoded.begin(), decoded.end()) == message);
+    auto tampered = packet;
+    tampered.back() ^= 1;
+    CHECK(!crypto::decrypt(bobKeys.rx, tampered, aad, decoded, &error));
+    CHECK(decoded.empty());
+
+    auto wrongRecipient = parsedBob;
+    wrongRecipient.recipient_public_key[0] ^= 1;
+    crypto::SessionKeys rejectedKeys;
+    CHECK(!crypto::deriveSessionKeys(alice.public_key, aliceEphemeral, aliceHello,
+                                     wrongRecipient, true, rejectedKeys, &error));
+}
+
+static void testIceChecklist() {
+    IceCandidate localA;
+    localA.type = IceCandidateType::Host;
+    localA.foundation = "local-a";
+    localA.address = "10.0.0.2";
+    localA.port = 43000;
+    localA.priority = 2130706431u;
+    IceCandidate remoteA = localA;
+    remoteA.foundation = "remote-a";
+    remoteA.address = "10.0.0.3";
+    remoteA.port = 43001;
+    remoteA.priority = 2130706430u;
+    IceCandidate remoteB = remoteA;
+    remoteB.foundation = "remote-b";
+    remoteB.address = "198.51.100.8";
+    remoteB.port = 53000;
+    remoteB.type = IceCandidateType::ServerReflexive;
+    remoteB.priority = 1694498815u;
+    IceChecklist checklist(IceRole::Controlling);
+    CHECK(checklist.addCandidates({localA}, {remoteA, remoteB}));
+    CHECK(!checklist.addCandidates({localA}, {remoteA, remoteB}));
+    CHECK(checklist.pairs().size() == 2);
+    CHECK(checklist.pairs()[0].priority >= checklist.pairs()[1].priority);
+    checklist.start(100);
+    auto first = checklist.takeNextCheck(110);
+    CHECK(first.has_value());
+    CHECK(first->state == IcePairState::InProgress);
+    CHECK(!checklist.connected());
+    CHECK(checklist.onCheckSucceeded(first->id, 120));
+    CHECK(!checklist.connected());
+    CHECK(!checklist.nominate("not-a-pair", 121));
+    CHECK(checklist.nominate(first->id, 122));
+    CHECK(checklist.connected());
+    auto selected = checklist.selectedPair();
+    CHECK(selected.has_value());
+    CHECK(selected->id == first->id);
+    CHECK(checklist.refreshConsent(first->id, 130));
+    CHECK(checklist.expireConsent(600, 500) == 0);
+    CHECK(checklist.expireConsent(700, 500) == 1);
+    CHECK(!checklist.connected());
+
+    IceChecklist controlled(IceRole::Controlled);
+    CHECK(controlled.addCandidates({localA}, {remoteA}));
+    controlled.start(10);
+    auto pending = controlled.takeNextCheck(20);
+    CHECK(pending.has_value());
+    CHECK(controlled.onCheckSucceeded(pending->id, 30, true));
+    CHECK(controlled.connected());
+    CHECK(!controlled.nominate(pending->id, 31));
+
+    IceChecklist timeout(IceRole::Controlling);
+    CHECK(timeout.addCandidates({localA}, {remoteA, remoteB}));
+    timeout.start(0);
+    auto timed = timeout.takeNextCheck(10);
+    CHECK(timed.has_value());
+    CHECK(timeout.expireChecks(1011, 1000) == 1);
+    CHECK(timeout.pairs()[0].state == IcePairState::Failed);
+    CHECK(timeout.takeNextCheck(1012).has_value());
+    CHECK(IceChecklist::pairPriority(100, 200) != IceChecklist::pairPriority(200, 100));
+}
 
 static void testIceStun() {
     uint8_t txn[12];
@@ -85,6 +246,18 @@ static void testIceStun() {
     // Truncated datagram must not crash.
     CHECK(!IceAgent::parseBindingResponse(resp, 10, txn, outIp, outPort));
 
+    // A response must describe exactly the received datagram and use the
+    // protocol-required four-byte body alignment.
+    uint8_t malformed[33] = {0};
+    std::memcpy(malformed, resp, sizeof(resp));
+    CHECK(!IceAgent::parseBindingResponse(malformed, sizeof(malformed), txn, outIp, outPort));
+    malformed[2] = 0x00;
+    malformed[3] = 0x0B;  // non-four-byte-aligned body
+    CHECK(!IceAgent::parseBindingResponse(malformed, 31, txn, outIp, outPort));
+    malformed[2] = 0x00;
+    malformed[3] = 0x20;  // claims bytes that were not received
+    CHECK(!IceAgent::parseBindingResponse(malformed, 31, txn, outIp, outPort));
+
     std::string host;
     uint16_t port = 0;
     CHECK(IceAgent::splitServerSpec("stun:stun.l.google.com:19302", host, port));
@@ -94,6 +267,14 @@ static void testIceStun() {
     CHECK(IceAgent::splitServerSpec("[2001:db8::1]:3478", host, port));
     CHECK(host == "2001:db8::1" && port == 3478);
     CHECK(IceAgent::splitServerSpec("stun.example.net", host, port) && port == 3478);
+    CHECK(IceAgent::splitServerSpec("stun:/stun.example.net:3478", host, port));
+    CHECK(host == "stun.example.net" && port == 3478);
+    CHECK(IceAgent::splitServerSpec("turn://relay.example.net:5349", host, port));
+    CHECK(host == "relay.example.net" && port == 5349);
+    CHECK(!IceAgent::splitServerSpec("turn:relay.example.net:0", host, port));
+    CHECK(!IceAgent::splitServerSpec("turn:relay.example.net:65536", host, port));
+    CHECK(!IceAgent::splitServerSpec("turn:relay.example.net:3478junk", host, port));
+    CHECK(!IceAgent::splitServerSpec("turn:[2001:db8::1]garbage", host, port));
 
     CHECK(IceAgent::candidatePriority(IceCandidateType::Host, 65535) >
           IceAgent::candidatePriority(IceCandidateType::ServerReflexive, 65535));
@@ -139,6 +320,206 @@ static void testIpv4Policy() {
     Settings learned = def;
     learned.smart_learning_enabled = true;
     CHECK(Settings::fromJson(learned.toJson()).smart_learning_enabled);
+}
+
+static void testRoomDirectoryAndDiscoveryCache() {
+    const std::string body =
+        R"({"version":1,"rooms":[{"room":"team-room_1","peerCount":3,"updatedAt":1800000000000}]})";
+    std::vector<DiscoveredRoom> rooms;
+    std::string error;
+    CHECK(RoomDirectoryClient::parseDirectory(body, rooms, &error));
+    CHECK(rooms.size() == 1);
+    CHECK(rooms[0].room_id == "team-room_1");
+    CHECK(rooms[0].peer_count == 3);
+    CHECK(rooms[0].expires_at > rooms[0].updated_at);
+    CHECK(!RoomDirectoryClient::parseDirectory(
+        R"({"version":1,"rooms":[{"room":"bad room","peerCount":1,"updatedAt":1800000000000}]})",
+        rooms, &error));
+
+    std::vector<DiscoveredPeer> internetPeers;
+    const std::string peerBody =
+        R"({"version":1,"peers":[{"peerId":"internet-peer-1","displayName":"Remote Peer","endpoint":"203.0.113.44","latitude":50.85,"longitude":4.35,"lastSeenAt":1800000000000,"expiresAt":1800000120000}]})";
+    CHECK(RoomDirectoryClient::parsePeerDirectory(peerBody, internetPeers, &error));
+    CHECK(internetPeers.size() == 1);
+    CHECK(internetPeers[0].trust == DiscoveryTrust::Pending);
+    CHECK(internetPeers[0].endpoint == "203.0.113.44");
+    CHECK(internetPeers[0].has_location);
+    CHECK(internetPeers[0].latitude == 50.85);
+    CHECK(internetPeers[0].longitude == 4.35);
+
+    // Trust is opt-in, bound to the presented key fingerprint, and revocation
+    // survives cache serialization and later rediscovery.
+    DiscoveryCache trustCache;
+    DiscoveredPeer observed = internetPeers[0];
+    observed.public_key_fingerprint = std::string(64, 'a');
+    CHECK(trustCache.observePeer(observed));
+    CHECK(!trustCache.approvePeer(observed.peer_id, std::string(64, 'b')));
+    CHECK(trustCache.approvePeer(observed.peer_id, std::string(64, 'a')));
+    CHECK(trustCache.peers[0].trust == DiscoveryTrust::Approved);
+    DiscoveredPeer sameKey = observed;
+    sameKey.last_seen_at += 1000;
+    sameKey.expires_at += 1000;
+    CHECK(trustCache.observePeer(sameKey));
+    CHECK(trustCache.peers[0].trust == DiscoveryTrust::Approved);
+    DiscoveredPeer changedKey = sameKey;
+    changedKey.public_key_fingerprint = std::string(64, 'c');
+    changedKey.last_seen_at += 1000;
+    changedKey.expires_at += 1000;
+    CHECK(trustCache.observePeer(changedKey));
+    CHECK(trustCache.peers[0].trust == DiscoveryTrust::Pending);
+    CHECK(trustCache.revokePeer(observed.peer_id));
+    CHECK(trustCache.peers[0].trust == DiscoveryTrust::Blocked);
+    Json trustJson = trustCache.toJson();
+    DiscoveryCache restoredTrust = DiscoveryCache::fromJson(Json::parse(trustJson.dump(), &error), &error);
+    CHECK(error.empty());
+    CHECK(restoredTrust.revoked_peer_ids.size() == 1);
+    CHECK(restoredTrust.peers[0].trust == DiscoveryTrust::Blocked);
+    changedKey.last_seen_at += 1000;
+    changedKey.expires_at += 1000;
+    CHECK(restoredTrust.observePeer(changedKey));
+    CHECK(restoredTrust.peers[0].trust == DiscoveryTrust::Blocked);
+    CHECK(!restoredTrust.approvePeer(changedKey.peer_id, changedKey.public_key_fingerprint));
+    CHECK(!restoredTrust.revokePeer("bad peer"));
+    CHECK(!RoomDirectoryClient::parsePeerDirectory(
+        R"({"version":1,"peers":[{"peerId":"bad peer","displayName":"Bad","lastSeenAt":1800000000000,"expiresAt":1800000120000}]})",
+        internetPeers, &error));
+    CHECK(!RoomDirectoryClient::parsePeerDirectory(
+        R"({"version":1,"peers":[{"peerId":"peer-bad-ip","endpoint":"not-an-ip","lastSeenAt":1800000000000,"expiresAt":1800000120000}]})",
+        internetPeers, &error));
+    CHECK(!RoomDirectoryClient::parsePeerDirectory(
+        R"({"version":1,"peers":[{"peerId":"peer-bad-geo","latitude":91,"longitude":0,"lastSeenAt":1800000000000,"expiresAt":1800000120000}]})",
+        internetPeers, &error));
+
+    bool transport_called = false;
+    RoomDirectoryClient client([&](const std::string& method, const std::string& url,
+                                   const std::string& token, const std::string& requestBody,
+                                   std::string& response, std::string* transport_error) {
+        transport_called = true;
+        CHECK(url == "https://directory.example.test/v1/discovery/rooms");
+        CHECK(token == std::string(40, 't'));
+        if (method == "GET") {
+            CHECK(requestBody.empty());
+            response = body;
+        } else {
+            CHECK(method == "POST");
+            Json request = Json::parse(requestBody, transport_error);
+            CHECK(request.getString("room") == "team-room_1");
+            CHECK(request.getString("clientId") == "native-client");
+            response = R"({"ok":true,"room":"team-room_1","expiresAt":1800000120000})";
+        }
+        if (transport_error) transport_error->clear();
+        return true;
+    });
+    CHECK(client.fetch("https://directory.example.test/v1/discovery/rooms",
+                       std::string(40, 't'), rooms, &error));
+    CHECK(transport_called);
+    int64_t publishExpiry = 0;
+    CHECK(client.publishRoom("https://directory.example.test/v1/discovery/rooms",
+        std::string(40, 't'), "team-room_1", "native-client", true, &publishExpiry, &error));
+    CHECK(publishExpiry == 1800000120000LL);
+    CHECK(!client.fetch("http://directory.example.test/v1/discovery/rooms",
+                        std::string(40, 't'), rooms, &error));
+    CHECK(!client.fetch("https://user:pass@directory.example.test/rooms",
+                        std::string(40, 't'), rooms, &error));
+
+    DiscoveryCache cache;
+    cache.updated_at = 1800000000000LL;
+    cache.rooms = rooms;
+    DiscoveredPeer peer;
+    peer.peer_id = "peer_123";
+    peer.display_name = "Test peer";
+    peer.source = "authenticated-rendezvous";
+    peer.trust = DiscoveryTrust::Pending;
+    peer.last_seen_at = 1800000000000LL;
+    peer.expires_at = 1800000300000LL;
+    cache.peers.push_back(peer);
+    NetworkObservation observation;
+    observation.method = "stun";
+    observation.address = "203.0.113.10";
+    observation.address_family = "ipv4";
+    observation.observed_at = 1800000000000LL;
+    observation.expires_at = 1800000300000LL;
+    observation.user_opt_in = true;
+    cache.network_observations.push_back(observation);
+    cache.model_features.sample_count = 5;
+    cache.model_features.direct_success = 4;
+    cache.model_features.relay_success = 1;
+    cache.model_features.discovery_latency_bucket = "100-500ms";
+
+    Json encoded = cache.toJson();
+    DiscoveryCache decoded = DiscoveryCache::fromJson(
+        Json::parse(encoded.dump(), &error), &error);
+    CHECK(error.empty());
+    CHECK(decoded.peers.size() == 1);
+    CHECK(decoded.peers[0].trust == DiscoveryTrust::Pending);
+    CHECK(decoded.rooms.size() == 1);
+    CHECK(decoded.network_observations.size() == 1);
+    CHECK(decoded.model_features.sample_count == 5);
+    decoded.pruneExpired(1800000400000LL);
+    CHECK(decoded.peers.empty() && decoded.rooms.empty());
+    CHECK(decoded.network_observations.empty());
+
+    const std::string dir = "/tmp/vc-test-discovery-store";
+    setDataDir(dir);
+    std::system(("rm -rf " + dir).c_str());
+    Store store;
+    CHECK(store.load(&error));
+    CHECK(store.mergeRoomDirectory(body, &error));
+    CHECK(store.mergePeerDirectory(peerBody, &error));
+    CHECK(store.saveDiscoveryCache());
+    Store restored;
+    CHECK(restored.load(&error));
+    const auto restoredCache = restored.discoveryCacheSnapshot();
+    CHECK(restoredCache.rooms.size() == 1);
+    CHECK(restoredCache.rooms[0].room_id == "team-room_1");
+    CHECK(restoredCache.peers.size() == 1);
+    CHECK(restoredCache.peers[0].trust == DiscoveryTrust::Pending);
+    CHECK(restoredCache.peers[0].endpoint == "203.0.113.44");
+    CHECK(restoredCache.peers[0].has_location);
+    CHECK(restoredCache.peers[0].latitude == 50.85);
+    CHECK(restored.mergePeerDirectory(
+        R"({"version":1,"peers":[{"peerId":"internet-peer-1","displayName":"Remote Peer","endpoint":"203.0.113.44","lastSeenAt":1800000000000,"expiresAt":1800000120000}]})", &error));
+    CHECK(!restored.discoveryCacheSnapshot().peers[0].has_location);
+}
+
+
+static void testGroupRoomPolicy() {
+    RoomPolicy room;
+    CHECK(room.create("team-room", "owner-1", 8));
+    CHECK(!room.create("other-room", "owner-2", 8));
+    CHECK(room.requestJoin("alice", 100));
+    CHECK(!room.canPost("alice", 100));
+    CHECK(!room.approve("alice", "alice", 101));
+    CHECK(room.approve("owner-1", "alice", 102));
+    CHECK(room.canPost("alice", 102));
+    CHECK(room.promoteModerator("owner-1", "alice"));
+    CHECK(!room.promoteModerator("alice", "bob"));
+    CHECK(room.invite("alice", "bob"));
+    CHECK(room.approve("alice", "bob", 103));
+    CHECK(!room.ban("alice", "owner-1"));
+    CHECK(room.mute("alice", "bob", 200));
+    CHECK(!room.canPost("bob", 150));
+    CHECK(room.canPost("bob", 200));
+    CHECK(room.unmute("alice", "bob"));
+    CHECK(room.kick("alice", "bob"));
+    CHECK(room.find("bob") == nullptr);
+    CHECK(room.requestJoin("bob", 201));
+    CHECK(room.approve("owner-1", "bob", 202));
+    CHECK(room.ban("owner-1", "bob"));
+    CHECK(!room.requestJoin("bob", 203));
+    CHECK(room.unban("owner-1", "bob"));
+    CHECK(room.requestJoin("bob", 204));
+    CHECK(room.approve("owner-1", "bob", 205));
+    Json encoded = room.toJson();
+    std::string error;
+    RoomPolicy restored = RoomPolicy::fromJson(Json::parse(encoded.dump(), &error), &error);
+    CHECK(error.empty());
+    CHECK(restored.roomId() == "team-room");
+    CHECK(restored.ownerId() == "owner-1");
+    CHECK(restored.find("alice") != nullptr);
+    CHECK(restored.find("bob") != nullptr);
+    CHECK(restored.canPost("bob", 206));
+    CHECK(!RoomPolicy::fromJson(Json::parse(R"({"version":1})"), &error).find("owner-1"));
 }
 
 static void testJson() {
@@ -207,11 +588,14 @@ static void testStore() {
     std::system(("rm -rf " + dir).c_str());
     Store st;
     std::string err;
+    CHECK(!st.settings.allow_legacy_plaintext);
     CHECK(st.load(&err));
+    CHECK(!st.settings.allow_legacy_plaintext);
     CHECK(st.accounts.size() == 1);
     Account& a = st.createAccount("Tester");
     CHECK(a.tag.size() == 8);
     st.settings.voice_port = 45222;
+    st.settings.allow_legacy_plaintext = true;
     CHECK(st.saveSettings());
     Contact c;
     c.guid = makeGuid();
@@ -225,6 +609,7 @@ static void testStore() {
     setDataDir(dir + "2");
     std::system(("rm -rf " + dir + "2").c_str());
     CHECK(st2.load(&err));
+    CHECK(!st2.settings.allow_legacy_plaintext);
     CHECK(st2.importContacts(exported, &err) == 1);
     CHECK(st2.contacts.size() == 1);
     CHECK(st2.contacts[0].ip == "10.0.0.5");
@@ -354,6 +739,7 @@ static void testTwoNodes() {
     std::string err;
     CHECK(a.init(&err));
     Settings sa = a.settings();
+    CHECK(!sa.allow_legacy_plaintext);
     sa.voice_port = 47001;
     sa.discovery_port = 47011;
     sa.lobby_port = 47021;
@@ -363,10 +749,15 @@ static void testTwoNodes() {
     a.applySettings(sa);
     a.startServices();
 
+    // Configured loopback peers must be resolved on the first resolver pass,
+    // not after the 60-second refresh interval.
+    std::this_thread::sleep_for(std::chrono::milliseconds(700));
+
     Engine b;
     setDataDir("/tmp/vc-node-b");
     CHECK(b.init(&err));
     Settings sb = b.settings();
+    CHECK(!sb.allow_legacy_plaintext);
     sb.voice_port = 47002;
     sb.discovery_port = 47012;
     sb.lobby_port = 47022;
@@ -390,7 +781,27 @@ static void testTwoNodes() {
         CHECK(peersA[0].voice_port == 47002);
     }
 
-    // Chat broadcast.
+    // Secure-required defaults must not emit or accept legacy plaintext chat.
+    b.sendText("must not leak in default secure mode", "");
+    UdpSocket legacyProbe;
+    std::string probeError;
+    CHECK(legacyProbe.open(0, &probeError));
+    const auto legacyPacket = buildText(*b.store().activeAccount(), "legacy inbound probe", 999);
+    CHECK(legacyProbe.sendTo("127.0.0.1", 47011, legacyPacket.data(), legacyPacket.size()));
+    std::this_thread::sleep_for(std::chrono::milliseconds(250));
+    CHECK(a.threadMessages("global").empty());
+    CHECK(b.threadMessages("global").empty());
+    legacyProbe.close();
+
+    // Explicit compatibility-only opt-in is used solely to retain the legacy
+    // two-node interoperability test; it is not secure transport acceptance.
+    sa.allow_legacy_plaintext = true;
+    a.applySettings(sa);
+    sb.allow_legacy_plaintext = true;
+    b.applySettings(sb);
+    std::this_thread::sleep_for(std::chrono::milliseconds(300));
+
+    // Chat broadcast in explicitly enabled legacy compatibility test mode.
     const size_t before = a.threadMessages("global").size();
     b.sendText("ping from B", "");
     std::this_thread::sleep_for(std::chrono::milliseconds(300));
@@ -419,6 +830,15 @@ static void testTwoNodes() {
 }
 
 int main() {
+    testRoomDirectoryAndDiscoveryCache();
+    testGroupRoomPolicy();
+    testIceStun();
+    testIceChecklist();
+    testAuthenticatedCrypto();
+#if defined(VOICECONNECT_HAS_LIBJUICE)
+    testIceTransportAdapter();
+#endif
+    testIpv4Policy();
     testJson();
     testBase64();
     testGuid();
