@@ -103,3 +103,14 @@ The TURN REST credential endpoint and coturn deployment template are present
 under `services/rendezvous` and `services/turn`; no relay host is deployed by
 the build workflow. Production TURN tests require an operator-owned server,
 TLS certificate, DNS, firewall rules and protected shared secret.
+
+
+## iOS app icon generation
+
+On macOS with Swift and AppKit available, generate the complete Xcode AppIcon asset catalog before configuring the iOS app:
+
+```sh
+swift mobile/ios/generate_app_icons.swift
+```
+
+The generator writes `mobile/ios/Assets.xcassets/AppIcon.appiconset` with iPhone, iPad and 1024px App Store PNG variants plus the Xcode `Contents.json` manifest. This is an asset-generation utility; it does not sign the app or establish device acceptance.
