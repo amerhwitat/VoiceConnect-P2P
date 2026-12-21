@@ -635,15 +635,19 @@ static void testStore() {
     CHECK(st3.observeSmartEvent("call_started"));
     CHECK(st3.smart_profile.chat_sent == 1);
     CHECK(st3.smart_profile.calls_started == 1);
+    CHECK(st3.smart_rnn.observations() == 2);
     Store st4;
     CHECK(st4.load(&err));
     CHECK(st4.smart_profile.chat_sent == 1);
     CHECK(st4.smart_profile.calls_started == 1);
+    CHECK(st4.smart_rnn.observations() == 2);
+    CHECK(st4.smart_rnn.predictNext() >= 0 && st4.smart_rnn.predictNext() < 3);
     CHECK(st4.resetSmartModel());
     CHECK(st4.smart_profile.chat_sent == 0);
     Store st5;
     CHECK(st5.load(&err));
     CHECK(st5.smart_profile.chat_sent == 0);
+    CHECK(st5.smart_rnn.observations() == 0);
     if (!st3.peer_cache.empty()) {
         CHECK(st3.peer_cache[0].guid == cached.guid);
         CHECK(st3.peer_cache[0].ip == "192.0.2.44");
@@ -697,6 +701,35 @@ static void testProxy() {
     server.join();
     closeSocket(listener);
     CHECK(ok.load());
+}
+
+
+static void testHttpMethods() {
+    netInit(); int listener=static_cast<int>(::socket(AF_INET,SOCK_STREAM,0));
+    sockaddr_in addr{};addr.sin_family=AF_INET;addr.sin_addr.s_addr=htonl(INADDR_LOOPBACK);addr.sin_port=0;
+    CHECK(::bind(listener,reinterpret_cast<sockaddr*>(&addr),sizeof(addr))==0);
+    socklen_t len=sizeof(addr);getsockname(listener,reinterpret_cast<sockaddr*>(&addr),&len);
+    const uint16_t port=ntohs(addr.sin_port);::listen(listener,4);std::atomic<int> seen{0};
+    std::thread server([&](){for(int i=0;i<3;++i){int c=static_cast<int>(::accept(listener,nullptr,nullptr));if(c<0)return;
+      std::string req;char ch=0;while(req.size()<8192){int n=static_cast<int>(::recv(c,&ch,1,0));if(n<=0)break;req.push_back(ch);if(req.size()>=4&&req.compare(req.size()-4,4,"\r\n\r\n")==0)break;}
+      if(req.rfind("POST ",0)==0) {
+        const auto pos=req.find("Content-Length: ");
+        if(pos!=std::string::npos) {
+          const auto end=req.find("\\r\\n",pos);
+          const size_t bodySize=static_cast<size_t>(std::stoul(req.substr(pos+16,end-(pos+16))));
+          size_t received=0;char bodyBuf[256];
+          while(received<bodySize) { const int n=static_cast<int>(::recv(c,bodyBuf,static_cast<int>((std::min)(sizeof(bodyBuf),bodySize-received)),0)); if(n<=0)break; received+=static_cast<size_t>(n); }
+        }
+      }
+      if(req.rfind("GET ",0)==0||req.rfind("POST ",0)==0||req.rfind("HEAD ",0)==0)++seen;
+      const bool head=req.rfind("HEAD ",0)==0;const std::string res=head?"HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n":"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok";
+      ::send(c,res.data(),static_cast<int>(res.size()),0);closeSocket(c);}});
+    Settings s;std::string body,error;int code=0;const std::string url="http://127.0.0.1:"+std::to_string(port)+"/relay";
+    CHECK(httpRequest("GET",url,"",s,body,&code,&error));CHECK(code==200);CHECK(body=="ok");
+    CHECK(httpRequest("POST",url,R"({"peer":1})",s,body,&code,&error));CHECK(code==200);
+    CHECK(httpRequest("HEAD",url,"",s,body,&code,&error));CHECK(code==200);
+    server.join();closeSocket(listener);CHECK(seen.load()==3);
+    CHECK(!httpRequest("DELETE",url,"",s,body,&code,&error));
 }
 
 static void testTwoNodes() {
@@ -812,6 +845,7 @@ int main() {
     testFraming();
     testStore();
     testProxy();
+    testHttpMethods();
     testTwoNodes();
     if (g_failures == 0) {
         std::printf("ALL CORE TESTS PASSED\n");

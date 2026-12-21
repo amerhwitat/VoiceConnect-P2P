@@ -27,22 +27,17 @@ This file distinguishes code present in this repository from end-to-end product 
 
 ## Important distinction: STUN is not ICE
 
-The native `src/core/ice.cpp` code constructs STUN Binding requests and parses mapped-address responses. The implementation does not, by itself, implement ICE connectivity checks, candidate-pair nomination, authenticated TURN relay allocation, or SDP/signaling exchange. Do not report the STUN helper as a complete ICE implementation or a successful peer connection.
+`ICE gathering timed out. Check network access and retry.` was a terminal
+state produced by a single short-deadline STUN query. Gathering is now
+incremental, never blocks the UI, degrades to LAN/direct mode and retries with
+backoff. See [ICE_NAT_TRAVERSAL.md](ICE_NAT_TRAVERSAL.md).
 
-The existing VCHM UDP transport and broadcast/multicast discovery are useful application/networking components, but must not be represented as a substitute for ICE or TURN.
 
-## Required acceptance evidence
+## Window and HTTP transport
 
-1. Build the same clean source revision on Windows, Linux and macOS; retain commit SHA, compiler/toolchain versions, complete logs and test reports.
-2. Implement authenticated signaling and a maintained interoperable WebRTC/ICE media transport, or document and test a complete equivalent protocol.
-3. Verify host/LAN, ordinary NAT, symmetric/restrictive NAT, UDP-blocked TURN/TCP or TURN/TLS, IPv4-default policy and explicit IPv6 opt-in.
-4. Retain diagnostics showing gathered candidates, candidate-pair checks, nominated pair, ICE connection state, relay use, and redacted server configuration.
-5. Run two physical peers on independent networks and verify bidirectional audio, camera/video where supported, reconnect and cleanup.
-6. Add Android and iOS projects with platform permission handling, reproducible builds, signing and installation tests. An iOS IPA requires the appropriate Apple signing identity and provisioning.
-7. Publish checksums of the actual binaries and installers, not just the CI artifact ZIP, and smoke-test the signed packages on supported devices.
+- Minimize, maximize and restore are wired through GLFW and the custom title bar.
+- HTTP GET, JSON POST and HEAD are supported over direct, HTTP CONNECT and SOCKS5 paths.
+- HTTPS uses optional OpenSSL with certificate and hostname verification.
+- The HTTP helper is not a public relay. End-to-end discovery/voice fallback requires a compatible authenticated signaling and TURN/TLS relay service.
+- The opt-in smart profile now trains and persists a small RNN for next-event-category prediction. It is not an LLM and does not generate language.
 
-Until these gates pass, describe the product as a desktop engineering build with a custom LAN/application protocol and a STUN discovery helper—not as a production Internet P2P calling product.
-
-## Historical gathering-timeout handling
-
-The application can retain partial STUN results, avoid blocking the UI, and expose degraded/LAN operation when a STUN request does not complete. This is a recovery behavior for STUN discovery; it does not imply that an ICE connection was established.

@@ -305,6 +305,11 @@ void drawTopBar(ImDrawList* dl, Layout& L, Engine& engine, AppUi& ui) {
     text(dl, gFontBold, 15.0f, V(x + 9, 19), closeHover ? kRed : kTextDim, "×");
 
     x -= 36.0f;
+    const bool maxHover = hovered("##maximize", V(x, 14), V(x + 28, 42));
+    dl->AddRectFilled(V(x, 14), V(x + 28, 42), maxHover ? alpha(kWhite, 14) : alpha(kWhite, 5), 8.0f);
+    text(dl, gFontBold, 13.0f, V(x + 7, 20), kTextDim, ui.window_maximized ? "❐" : "□");
+
+    x -= 36.0f;
     const bool minHover = hovered("##min", V(x, 14), V(x + 28, 42));
     dl->AddRectFilled(V(x, 14), V(x + 28, 42), minHover ? alpha(kWhite, 14) : alpha(kWhite, 5), 8.0f);
     text(dl, gFontBold, 15.0f, V(x + 10, 22), kTextDim, "–");
@@ -330,6 +335,7 @@ void drawTopBar(ImDrawList* dl, Layout& L, Engine& engine, AppUi& ui) {
 
     if (closeHover && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) ui.request_close = true;
     if (minHover && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) ui.request_minimize = true;
+    if (maxHover && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) ui.request_toggle_maximize = true;
 }
 
 void drawSidebar(ImDrawList* dl, Layout& L, Engine& engine, AppUi& ui, ImVec2 a, ImVec2 b) {
@@ -978,7 +984,7 @@ void drawSettings(ImDrawList* dl, Layout& L, Engine& engine, AppUi& ui, ImVec2 a
         bool learn = ui.smart_learning_enabled;
         if (ImGui::Checkbox("Enable local smart profile", &learn)) ui.smart_learning_enabled = learn;
         cy += 26.0f;
-        hintAt("Learns usage counts only; message content and peer identities are not stored in model.json.", cy, w, kTextFaint);
+        hintAt("Trains a small local RNN on event categories only; no message content or peer identities are learned.", cy, w, kTextFaint);
         cy += 22.0f;
         const SmartProfile& profile = engine.store().smart_profile;
         hintAt("Local counts: " + std::to_string(profile.chat_sent) + " chats · " +

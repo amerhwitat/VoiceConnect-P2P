@@ -299,12 +299,16 @@ int main(int argc, char** argv) {
     double dragStartX = 0.0, dragStartY = 0.0;
     int winX = 0, winY = 0;
     bool dragging = false;
+    bool windowMaximized = false;
 
     while (running && !glfwWindowShouldClose(window)) {
         glfwPollEvents();
 
+        windowMaximized = glfwGetWindowAttrib(window, GLFW_MAXIMIZED) == GLFW_TRUE;
+        ui.window_maximized = windowMaximized;
+
         // Custom titlebar dragging (the window is undecorated).
-        if (!opt.hidden && glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS) {
+        if (!opt.hidden && !windowMaximized && glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS) {
             double mx = 0, my = 0;
             glfwGetCursorPos(window, &mx, &my);
             if (!dragging && my < 56.0 && mx < io.DisplaySize.x - 220.0f) {
@@ -341,6 +345,11 @@ int main(int argc, char** argv) {
         if (ui.request_minimize) {
             ui.request_minimize = false;
             glfwIconifyWindow(window);
+        }
+        if (ui.request_toggle_maximize) {
+            ui.request_toggle_maximize = false;
+            if (glfwGetWindowAttrib(window, GLFW_MAXIMIZED) == GLFW_TRUE) glfwRestoreWindow(window);
+            else glfwMaximizeWindow(window);
         }
         if (ui.request_close) {
             ui.request_close = false;

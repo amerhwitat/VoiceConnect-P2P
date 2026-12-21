@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "model.h"
+#include "smart_rnn.h"
 #include "discovery.h"
 
 namespace vc {
@@ -51,6 +52,7 @@ public:
 
     // Privacy-preserving local usage profile; no message text or peer IDs.
     SmartProfile smart_profile;
+    SmartRnn smart_rnn;
 
     // settings
     Settings settings;
@@ -66,6 +68,7 @@ public:
     std::string historyPath() const;
     std::string peerCachePath() const;
     std::string smartModelPath() const;
+    std::string smartRnnPath() const;
     std::string discoveryCachePath() const;
 
 private:
