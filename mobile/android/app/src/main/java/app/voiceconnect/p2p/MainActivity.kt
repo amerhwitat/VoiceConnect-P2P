@@ -31,6 +31,7 @@ class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var peerList: LinearLayout
     private lateinit var message: EditText
+    private lateinit var chatHistory: TextView
     private val handler = Handler(Looper.getMainLooper())
     private val refreshTask = object : Runnable {
         override fun run() {
@@ -73,10 +74,16 @@ class MainActivity : Activity() {
         primaryActions.addView(button("Discover") { if (engine != 0L) NativeBridge.discover(engine) })
         primaryActions.addView(button("Refresh") { refresh() })
         primaryActions.addView(button("End call") { if (engine != 0L) NativeBridge.endCall(engine) })
+        val groupActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        groupActions.addView(button("Group chat") { selectedGuid = ""; refresh() })
+        groupActions.addView(button("Group call") {
+            if (engine != 0L) status.text = if (NativeBridge.callGroup(engine)) "Group call started" else "No reachable peers for group call"
+        })
         val directoryActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         directoryActions.addView(button("Room directory") { promptRoomDirectory() })
         directoryActions.addView(button("Internet peers") { promptPeerDirectory() })
         actions.addView(primaryActions)
+        actions.addView(groupActions)
         actions.addView(directoryActions)
         root.addView(actions)
         val heading = TextView(this).apply {
@@ -107,6 +114,30 @@ class MainActivity : Activity() {
             }
         }
         root.addView(send)
+        root.addView(button("Send to group / room") {
+            val text = message.text.toString().trim()
+            if (engine != 0L && text.isNotEmpty()) {
+                NativeBridge.sendText(engine, "", text)
+                message.text.clear()
+                selectedGuid = ""
+                refresh()
+            } else status.text = "Enter a message first."
+        })
+        val chatHeading = TextView(this).apply {
+            text = "CHAT · group or selected peer"
+            textSize = 12f
+            setTextColor(0xFF70C6FF.toInt())
+            setPadding(0, 14, 0, 6)
+        }
+        root.addView(chatHeading)
+        chatHistory = TextView(this).apply {
+            text = "No group messages yet."
+            textSize = 13f
+            setTextColor(0xFFE5EDFA.toInt())
+            setBackgroundColor(0xFF111F35.toInt())
+            setPadding(12, 10, 12, 10)
+        }
+        root.addView(chatHistory, LinearLayout.LayoutParams(-1, 180))
         setContentView(root)
     }
 
@@ -293,6 +324,7 @@ class MainActivity : Activity() {
             val internetPeerCount = data.optJSONArray("discoveredPeers")?.length() ?: 0
             status.text = data.optString("state", "Unknown") + " · $online online / $known known · $roomCount rooms · $internetPeerCount internet peers · " + data.optString("ip", "")
             peerList.removeAllViews()
+            renderChatHistory()
             val peers = data.optJSONArray("peers") ?: return
             for (i in 0 until peers.length()) {
                 val peer = peers.getJSONObject(i)
@@ -356,6 +388,24 @@ class MainActivity : Activity() {
             }
         } catch (e: Exception) {
             status.text = "Status refresh failed: " + e.message
+        }
+    }
+
+    private fun renderChatHistory() {
+        if (engine == 0L) return
+        try {
+            val messages = org.json.JSONArray(NativeBridge.threadMessages(engine, selectedGuid))
+            val lines = StringBuilder()
+            for (m in 0 until messages.length()) {
+                val item = messages.getJSONObject(m)
+                lines.append(if (item.optBoolean("outgoing")) "You: " else "Peer: ")
+                    .append(item.optString("text")).append("\n")
+            }
+            chatHistory.text = if (lines.isEmpty()) {
+                if (selectedGuid.isEmpty()) "No group messages yet." else "No messages in this conversation yet."
+            } else lines.toString()
+        } catch (e: Exception) {
+            chatHistory.text = "Chat history unavailable: ${e.message}"
         }
     }
 

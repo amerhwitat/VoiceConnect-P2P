@@ -10,6 +10,8 @@ object NativeBridge {
     @JvmStatic external fun discover(handle: Long)
     @JvmStatic external fun sendText(handle: Long, guid: String, text: String)
     @JvmStatic external fun callPeer(handle: Long, guid: String): Boolean
+    @JvmStatic external fun callGroup(handle: Long): Boolean
     @JvmStatic external fun endCall(handle: Long)
+    @JvmStatic external fun threadMessages(handle: Long, guid: String): String
     @JvmStatic external fun lastError(): String
 }
