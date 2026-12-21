@@ -1244,14 +1244,13 @@ bool Engine::callGroup() {
     }
     size_t startedCount = 0;
     for (const auto& guid : targets) if (callPeer(guid)) ++startedCount;
-    const bool started = startedCount != 0;
-    if (!started) {
+    if (startedCount == 0) {
         std::lock_guard<std::mutex> lock(mutex_);
         last_error_ = "no reachable peers available for group call";
-    } else {
-        addLog("call", "Group call started with " + std::to_string(startedCount) + " peer(s)");
+        return false;
     }
-    return started;
+    addLog("call", "Group call started with " + std::to_string(startedCount) + " peer(s)");
+    return true;
 }
 
 void Engine::endCall() {
