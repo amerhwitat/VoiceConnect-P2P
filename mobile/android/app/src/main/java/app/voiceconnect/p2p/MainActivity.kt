@@ -71,6 +71,14 @@ class MainActivity : Activity() {
         val actions = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val primaryActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         primaryActions.addView(button("Discover") { if (engine != 0L) NativeBridge.discover(engine) })
+        primaryActions.addView(button("Group chat") {
+            selectedGuid = ""
+            status.text = "Group chat selected: messages go to the current lobby or global room."
+        })
+        primaryActions.addView(button("Group call") {
+            if (engine != 0L) status.text = if (NativeBridge.callGroup(engine))
+                "Group call started with reachable peers" else "No reachable peers for group call"
+        })
         primaryActions.addView(button("Refresh") { refresh() })
         primaryActions.addView(button("End call") { if (engine != 0L) NativeBridge.endCall(engine) })
         val directoryActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -107,6 +115,17 @@ class MainActivity : Activity() {
             }
         }
         root.addView(send)
+        root.addView(button("Send to group / room") {
+            val text = message.text.toString().trim()
+            if (engine != 0L && text.isNotEmpty()) {
+                NativeBridge.sendText(engine, "", text)
+                message.text.clear()
+                status.text = "Group message sent to the current lobby/global room."
+                refresh()
+            } else {
+                status.text = "Enter a message first."
+            }
+        })
         setContentView(root)
     }
 
