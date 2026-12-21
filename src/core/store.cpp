@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cctype>
+#include <set>
 
 #include "util.h"
 
@@ -151,6 +152,149 @@ bool Store::savePeerCache() {
     }
     root.set("peers", peers);
     return writeJson(peerCachePath(), root);
+}
+
+bool Store::exportBackup(const std::string& path, std::string* error) const {
+    if (path.empty()) {
+        if (error) *error = "backup path is empty";
+        return false;
+    }
+    Json root = Json::object();
+    root.set("format", "voiceconnect-p2p-backup");
+    root.set("version", 1);
+    root.set("exported_at", nowSec());
+
+    Json accts = Json::array();
+    for (const auto& account : accounts) accts.push(account.toJson());
+    root.set("accounts", accts);
+    root.set("active", active_guid);
+
+    Json settingsCopy = settings.toJson();
+    // A portable backup never silently exports proxy credentials. A user can
+    // re-enter them on the target device after restore.
+    settingsCopy.set("proxy_user", "");
+    settingsCopy.set("proxy_pass", "");
+    root.set("settings", settingsCopy);
+
+    Json ct = Json::array();
+    for (const auto& contact : contacts) ct.push(contact.toJson());
+    root.set("contacts", ct);
+
+    Json threads = Json::object();
+    for (const auto& thread : history) {
+        Json messages = Json::array();
+        for (const auto& message : thread.second) messages.push(message.toJson());
+        threads.set(thread.first, messages);
+    }
+    root.set("threads", threads);
+
+    if (!writeFileAtomic(path, root.dump(2) + "\n")) {
+        if (error) *error = "could not write backup file";
+        return false;
+    }
+    if (error) error->clear();
+    return true;
+}
+
+bool Store::restoreBackup(const std::string& path, bool restoreSecrets, std::string* error) {
+    auto fail = [&](const std::string& why) {
+        if (error) *error = why;
+        return false;
+    };
+    std::string raw;
+    if (!readFile(path, raw) || raw.empty()) return fail("backup file is missing or empty");
+    std::string parseError;
+    Json root = Json::parse(raw, &parseError);
+    if (!parseError.empty() || !root.isObject()) return fail("backup JSON is invalid: " + parseError);
+    if (root.getString("format") != "voiceconnect-p2p-backup" || root.getInt("version") != 1)
+        return fail("unsupported backup format or version");
+    if (!root["accounts"].isArray() || !root["contacts"].isArray() ||
+        !root["settings"].isObject() || !root["threads"].isObject())
+        return fail("backup is missing required account, contact, settings, or history data");
+
+    std::vector<Account> restoredAccounts;
+    std::set<std::string> accountIds;
+    for (const auto& item : root["accounts"].elements()) {
+        Account account = Account::fromJson(item);
+        if (account.guid.empty() || !accountIds.insert(account.guid).second)
+            return fail("backup contains an empty or duplicate account identifier");
+        restoredAccounts.push_back(std::move(account));
+    }
+    const std::string restoredActive = root.getString("active");
+    if (restoredAccounts.empty() || accountIds.count(restoredActive) == 0)
+        return fail("backup active account does not match its account list");
+
+    std::vector<Contact> restoredContacts;
+    std::set<std::string> contactIds;
+    for (const auto& item : root["contacts"].elements()) {
+        Contact contact = Contact::fromJson(item);
+        if (contact.guid.empty() || !contactIds.insert(contact.guid).second)
+            return fail("backup contains an empty or duplicate contact identifier");
+        restoredContacts.push_back(std::move(contact));
+    }
+
+    std::map<std::string, std::vector<ChatMessage>> restoredHistory;
+    for (const auto& thread : root["threads"].items()) {
+        if (!thread.second.isArray()) return fail("backup contains a malformed history thread");
+        std::vector<ChatMessage> messages;
+        for (const auto& item : thread.second.elements()) messages.push_back(ChatMessage::fromJson(item));
+        restoredHistory.emplace(thread.first, std::move(messages));
+    }
+
+    Settings restoredSettings = Settings::fromJson(root["settings"]);
+    if (!restoreSecrets) {
+        restoredSettings.proxy_user = settings.proxy_user;
+        restoredSettings.proxy_pass = settings.proxy_pass;
+    }
+
+    struct PreviousFile { std::string path; Json value; };
+    std::vector<PreviousFile> previous{
+        {accountsPath(), readJson(accountsPath())},
+        {settingsPath(), readJson(settingsPath())},
+        {contactsPath(), readJson(contactsPath())},
+        {historyPath(), readJson(historyPath())}
+    };
+
+    Json accountRoot = Json::object();
+    Json accountArray = Json::array();
+    for (const auto& account : restoredAccounts) accountArray.push(account.toJson());
+    accountRoot.set("accounts", accountArray);
+    accountRoot.set("active", restoredActive);
+
+    Json contactRoot = Json::object();
+    Json contactArray = Json::array();
+    for (const auto& contact : restoredContacts) contactArray.push(contact.toJson());
+    contactRoot.set("version", 1);
+    contactRoot.set("contacts", contactArray);
+
+    Json historyRoot = Json::object();
+    Json threadRoot = Json::object();
+    for (const auto& thread : restoredHistory) {
+        Json messages = Json::array();
+        for (const auto& message : thread.second) messages.push(message.toJson());
+        threadRoot.set(thread.first, messages);
+    }
+    historyRoot.set("threads", threadRoot);
+
+    const Json replacements[] = {accountRoot, restoredSettings.toJson(), contactRoot, historyRoot};
+    size_t written = 0;
+    for (; written < previous.size(); ++written) {
+        if (!writeJson(previous[written].path, replacements[written])) {
+            while (written > 0) {
+                --written;
+                writeJson(previous[written].path, previous[written].value);
+            }
+            return fail("restore failed while writing application data; previous files were rolled back");
+        }
+    }
+
+    accounts = std::move(restoredAccounts);
+    active_guid = restoredActive;
+    contacts = std::move(restoredContacts);
+    history = std::move(restoredHistory);
+    settings = std::move(restoredSettings);
+    if (error) error->clear();
+    return true;
 }
 
 bool Store::saveSmartModel() {

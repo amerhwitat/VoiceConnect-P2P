@@ -23,6 +23,8 @@ public:
     bool saveSmartModel();
     bool observeSmartEvent(const std::string& event);
     bool resetSmartModel();
+    bool exportBackup(const std::string& path, std::string* error = nullptr) const;
+    bool restoreBackup(const std::string& path, bool restoreSecrets = false, std::string* error = nullptr);
     bool saveDiscoveryCache();
     bool rememberDiscoveredPeer(const DiscoveredPeer& peer);
     DiscoveryCache discoveryCacheSnapshot() const;
