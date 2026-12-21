@@ -83,6 +83,8 @@ static std::unique_ptr<vc::Engine> gEngine;
     [actions addArrangedSubview:[self button:@"Room directory" action:@selector(roomDirectoryPrompt)]];
     [actions addArrangedSubview:[self button:@"Internet peers" action:@selector(peerDirectoryPrompt)]];
     [actions addArrangedSubview:[self button:@"Choose peer / Call" action:@selector(choosePeer)]];
+    [actions addArrangedSubview:[self button:@"Group chat" action:@selector(selectGroupChat)]];
+    [actions addArrangedSubview:[self button:@"Group call" action:@selector(startGroupCall)]];
     [actions addArrangedSubview:[self button:@"End call" action:@selector(endCall)]];
     [stack addArrangedSubview:actions];
 
@@ -108,6 +110,7 @@ static std::unique_ptr<vc::Engine> gEngine;
     self.messageField.delegate = self;
     [stack addArrangedSubview:self.messageField];
     [stack addArrangedSubview:[self button:@"Send message" action:@selector(sendMessage)]];
+    [stack addArrangedSubview:[self button:@"Send to group / room" action:@selector(sendGroupMessage)]];
 
     AVAudioSession *session = AVAudioSession.sharedInstance;
     [session requestRecordPermission:^(BOOL granted) {
@@ -323,7 +326,35 @@ static std::unique_ptr<vc::Engine> gEngine;
     [self presentViewController:alert animated:YES completion:nil];
 }
 
+- (void)selectGroupChat {
+    self.selectedGuid = @"";
+    self.messageField.placeholder = @"Message current lobby / global room";
+    self.statusLabel.text = @"Group chat selected. Messages will use the current lobby or global room.";
+}
+
+- (void)startGroupCall {
+    if (!gEngine) {
+        self.statusLabel.text = @"Native engine is not ready.";
+        return;
+    }
+    const bool started = gEngine->callGroup();
+    self.statusLabel.text = started ? @"Group call started with reachable peers." :
+        @"No reachable peers were available for a group call.";
+}
+
 - (void)endCall { if (gEngine) gEngine->endCall(); }
+
+- (void)sendGroupMessage {
+    if (!gEngine || self.messageField.text.length == 0) {
+        self.statusLabel.text = @"Enter a message first.";
+        return;
+    }
+    gEngine->sendText(self.messageField.text.UTF8String, "");
+    self.messageField.text = @"";
+    [self.messageField resignFirstResponder];
+    self.statusLabel.text = @"Group message sent to the current lobby / global room.";
+    [self refreshPeers];
+}
 
 - (void)sendMessage {
     if (!gEngine || self.selectedGuid.length == 0 || self.messageField.text.length == 0) {
