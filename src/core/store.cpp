@@ -578,10 +578,7 @@ std::string Store::settingsPath() const { return joinPath(dir(), "settings.json"
 std::string Store::historyPath() const { return joinPath(dir(), "history.json"); }
 std::string Store::peerCachePath() const { return joinPath(dir(), "peers.json"); }
 std::string Store::smartModelPath() const { return joinPath(dir(), "model.json"); }
-<<<<<<< HEAD
 std::string Store::smartRnnPath() const { return joinPath(dir(), "model.rnn"); }
-=======
->>>>>>> origin/main
 std::string Store::discoveryCachePath() const { return joinPath(dir(), "discovery-cache.json"); }
 
 }  // namespace vc
