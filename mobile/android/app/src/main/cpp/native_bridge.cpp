@@ -190,6 +190,12 @@ Java_app_voiceconnect_p2p_NativeBridge_callPeer(JNIEnv* env, jclass, jlong handl
     return JNI_FALSE;
 }
 
+extern "C" JNIEXPORT jboolean JNICALL
+Java_app_voiceconnect_p2p_NativeBridge_callGroup(JNIEnv*, jclass, jlong handle) {
+    if (auto* e = engine(handle)) return e->callGroup() ? JNI_TRUE : JNI_FALSE;
+    return JNI_FALSE;
+}
+
 extern "C" JNIEXPORT void JNICALL
 Java_app_voiceconnect_p2p_NativeBridge_endCall(JNIEnv*, jclass, jlong handle) {
     if (auto* e = engine(handle)) e->endCall();
