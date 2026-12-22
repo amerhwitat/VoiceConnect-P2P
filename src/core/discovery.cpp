@@ -511,7 +511,7 @@ bool RoomDirectoryClient::parsePeerDirectory(const std::string& body,
             }
             peer.latitude = lat; peer.longitude = lon; peer.has_location = true;
         }
-        if (!peer.endpoint.empty() && !isIpv4Literal(peer.endpoint) && !isIpv6Literal(peer.endpoint)) {
+        if (!peer.endpoint.empty() && !validPeerEndpoint(peer.endpoint)) {
             if (error) *error = "invalid peer endpoint address";
             return false;
         }
