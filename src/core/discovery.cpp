@@ -62,8 +62,9 @@ bool validPort(const std::string& value) {
     uint32_t port = 0;
     for (unsigned char ch : value) {
         if (ch < '0' || ch > '9') return false;
-        port = port * 10u + static_cast<uint32_t>(ch - '0');
-        if (port > 65535u) return false;
+        const uint32_t digit = static_cast<uint32_t>(ch - '0');
+        if (port > 6553u || (port == 6553u && digit > 5u)) return false;
+        port = port * 10u + digit;
     }
     return port != 0;
 }
@@ -492,7 +493,7 @@ bool RoomDirectoryClient::parsePeerDirectory(const std::string& body,
     std::string parseError;
     Json root = Json::parse(body, &parseError);
     if (!parseError.empty() || !root.isObject() || root.getInt("version", 0) != 1 ||
-        !root.has("peers") || !root["peers"].isArray() || root["peers"].size() > 10000) {
+        !root.has("peers") || !root["peers"].isArray() || root["peers"].size() > kMaxPeers) {
         if (error) *error = "invalid peer directory response";
         return false;
     }
