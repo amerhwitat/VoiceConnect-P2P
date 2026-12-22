@@ -112,6 +112,11 @@ private:
     DiscoveryHttpsRequest transport_;
 };
 
+// Strict UTF-8 and numeric IP endpoint validation shared by discovery ingress
+// and tests. Endpoints may be an IP literal or IP:port / [IPv6]:port.
+bool isValidDiscoveryUtf8(const std::string& value);
+bool isValidPeerEndpoint(const std::string& endpoint);
+
 const char* discoveryTrustName(DiscoveryTrust trust);
 DiscoveryTrust parseDiscoveryTrust(const std::string& value);
 
