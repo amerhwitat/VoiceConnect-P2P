@@ -326,10 +326,10 @@ static void testRoomDirectoryAndDiscoveryCache() {
 
     CHECK(isValidDiscoveryUtf8("مرحبا"));
     CHECK(isValidDiscoveryUtf8("peer 😀"));
-    CHECK(!isValidDiscoveryUtf8(std::string("\\xC0\\xAF", 2))); // overlong encoding
-    CHECK(!isValidDiscoveryUtf8(std::string("\\xED\\xA0\\x80", 3))); // UTF-16 surrogate
-    CHECK(!isValidDiscoveryUtf8(std::string("\\xF4\\x90\\x80\\x80", 4))); // > U+10FFFF
-    CHECK(!isValidDiscoveryUtf8(std::string("\\xE2\\x28\\xA1", 3))); // invalid continuation
+    CHECK(!isValidDiscoveryUtf8(std::string({static_cast<char>(0xC0), static_cast<char>(0xAF)}))); // overlong encoding
+    CHECK(!isValidDiscoveryUtf8(std::string({static_cast<char>(0xED), static_cast<char>(0xA0), static_cast<char>(0x80)}))); // UTF-16 surrogate
+    CHECK(!isValidDiscoveryUtf8(std::string({static_cast<char>(0xF4), static_cast<char>(0x90), static_cast<char>(0x80), static_cast<char>(0x80)}))); // > U+10FFFF
+    CHECK(!isValidDiscoveryUtf8(std::string({static_cast<char>(0xE2), static_cast<char>(0x28), static_cast<char>(0xA1)}))); // invalid continuation
 
     CHECK(isValidPeerEndpoint("192.0.2.10"));
     CHECK(isValidPeerEndpoint("192.0.2.10:65535"));
