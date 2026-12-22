@@ -323,6 +323,25 @@ static void testIpv4Policy() {
 }
 
 static void testRoomDirectoryAndDiscoveryCache() {
+
+    CHECK(isValidDiscoveryUtf8("مرحبا"));
+    CHECK(isValidDiscoveryUtf8("peer 😀"));
+    CHECK(!isValidDiscoveryUtf8(std::string("\\xC0\\xAF", 2))); // overlong encoding
+    CHECK(!isValidDiscoveryUtf8(std::string("\\xED\\xA0\\x80", 3))); // UTF-16 surrogate
+    CHECK(!isValidDiscoveryUtf8(std::string("\\xF4\\x90\\x80\\x80", 4))); // > U+10FFFF
+    CHECK(!isValidDiscoveryUtf8(std::string("\\xE2\\x28\\xA1", 3))); // invalid continuation
+
+    CHECK(isValidPeerEndpoint("192.0.2.10"));
+    CHECK(isValidPeerEndpoint("192.0.2.10:65535"));
+    CHECK(isValidPeerEndpoint("2001:db8::1"));
+    CHECK(isValidPeerEndpoint("[2001:db8::1]:3478"));
+    CHECK(!isValidPeerEndpoint("192.0.2.10:0"));
+    CHECK(!isValidPeerEndpoint("192.0.2.10:65536"));
+    CHECK(!isValidPeerEndpoint("192.0.2.10:+80"));
+    CHECK(!isValidPeerEndpoint("[2001:db8::1]3478"));
+    CHECK(!isValidPeerEndpoint("peer.example:3478")); // no unverified DNS endpoint
+    CHECK(!isValidPeerEndpoint("192.0.2.10:3478junk"));
+
     const std::string body =
         R"({"version":1,"rooms":[{"room":"team-room_1","peerCount":3,"updatedAt":1800000000000}]})";
     std::vector<DiscoveredRoom> rooms;
