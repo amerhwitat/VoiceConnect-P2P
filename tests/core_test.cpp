@@ -337,6 +337,7 @@ static void testRoomDirectoryAndDiscoveryCache() {
     CHECK(isValidPeerEndpoint("[2001:db8::1]:3478"));
     CHECK(!isValidPeerEndpoint("192.0.2.10:0"));
     CHECK(!isValidPeerEndpoint("192.0.2.10:65536"));
+    CHECK(!isValidPeerEndpoint("192.0.2.10:4294967297")); // parser overflow must not wrap to port 1
     CHECK(!isValidPeerEndpoint("192.0.2.10:+80"));
     CHECK(!isValidPeerEndpoint("[2001:db8::1]3478"));
     CHECK(!isValidPeerEndpoint("peer.example:3478")); // no unverified DNS endpoint
