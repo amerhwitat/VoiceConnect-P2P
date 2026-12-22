@@ -13,6 +13,7 @@ static std::unique_ptr<vc::Engine> gEngine;
 @property(nonatomic,strong) UILabel *statusLabel;
 @property(nonatomic,strong) UILabel *titleLabel;
 @property(nonatomic,strong) UITextView *peerTextView;
+@property(nonatomic,strong) UITextView *chatTextView;
 @property(nonatomic,strong) UITextField *messageField;
 @property(nonatomic,strong) NSString *selectedGuid;
 @property(nonatomic,strong) NSTimer *refreshTimer;
@@ -82,7 +83,9 @@ static std::unique_ptr<vc::Engine> gEngine;
     [actions addArrangedSubview:[self button:@"Discover LAN peers" action:@selector(discoverPeers)]];
     [actions addArrangedSubview:[self button:@"Room directory" action:@selector(roomDirectoryPrompt)]];
     [actions addArrangedSubview:[self button:@"Internet peers" action:@selector(peerDirectoryPrompt)]];
+    [actions addArrangedSubview:[self button:@"Group chat" action:@selector(showGroupChat)]];
     [actions addArrangedSubview:[self button:@"Choose peer / Call" action:@selector(choosePeer)]];
+    [actions addArrangedSubview:[self button:@"Group call" action:@selector(groupCall)]];
     [actions addArrangedSubview:[self button:@"End call" action:@selector(endCall)]];
     [stack addArrangedSubview:actions];
 
@@ -108,6 +111,23 @@ static std::unique_ptr<vc::Engine> gEngine;
     self.messageField.delegate = self;
     [stack addArrangedSubview:self.messageField];
     [stack addArrangedSubview:[self button:@"Send message" action:@selector(sendMessage)]];
+    [stack addArrangedSubview:[self button:@"Send to group / room" action:@selector(sendGroupMessage)]];
+
+    UILabel *chatHeading = [[UILabel alloc] init];
+    chatHeading.text = @"CHAT · group or selected peer";
+    chatHeading.textColor = [UIColor colorWithRed:0.40 green:0.76 blue:1 alpha:1];
+    chatHeading.font = [UIFont systemFontOfSize:12 weight:UIFontWeightBold];
+    [stack addArrangedSubview:chatHeading];
+
+    self.chatTextView = [[UITextView alloc] init];
+    self.chatTextView.editable = NO;
+    self.chatTextView.backgroundColor = [UIColor colorWithWhite:1 alpha:0.06];
+    self.chatTextView.textColor = UIColor.whiteColor;
+    self.chatTextView.font = [UIFont systemFontOfSize:13];
+    self.chatTextView.text = @"No group messages yet.";
+    self.chatTextView.layer.cornerRadius = 10;
+    [self.chatTextView.heightAnchor constraintGreaterThanOrEqualToConstant:120].active = YES;
+    [stack addArrangedSubview:self.chatTextView];
 
     AVAudioSession *session = AVAudioSession.sharedInstance;
     [session requestRecordPermission:^(BOOL granted) {
@@ -323,6 +343,27 @@ static std::unique_ptr<vc::Engine> gEngine;
     [self presentViewController:alert animated:YES completion:nil];
 }
 
+- (void)showGroupChat {
+    self.selectedGuid = @"";
+    [self refreshPeers];
+}
+
+- (void)groupCall {
+    if (!gEngine) return;
+    self.statusLabel.text = gEngine->callGroup() ? @"Group call started" : @"No reachable peers for group call";
+}
+
+- (void)sendGroupMessage {
+    if (!gEngine || self.messageField.text.length == 0) {
+        self.statusLabel.text = @"Enter a message first";
+        return;
+    }
+    gEngine->sendText(self.messageField.text.UTF8String, "");
+    self.messageField.text = @"";
+    [self.messageField resignFirstResponder];
+    [self refreshPeers];
+}
+
 - (void)endCall { if (gEngine) gEngine->endCall(); }
 
 - (void)sendMessage {
@@ -359,10 +400,22 @@ static std::unique_ptr<vc::Engine> gEngine;
         text << peer.display_name << " · " << peer.peer_id << " · Pending; identity not verified\n";
     }
     self.peerTextView.text = [NSString stringWithUTF8String:text.str().c_str()];
+
+    std::ostringstream conversation;
+    const std::string thread = self.selectedGuid.length > 0
+        ? "dm:" + std::string(self.selectedGuid.UTF8String)
+        : "global";
+    for (const auto& message : gEngine->threadMessages(thread)) {
+        conversation << (message.outgoing ? "You: " : "Peer: ") << message.text << "\n";
+    }
+    self.chatTextView.text = conversation.str().empty()
+        ? (self.selectedGuid.length > 0 ? @"No messages in this conversation yet." : @"No group messages yet.")
+        : [NSString stringWithUTF8String:conversation.str().c_str()];
 }
 
 - (BOOL)textFieldShouldReturn:(UITextField *)textField {
-    [self sendMessage];
+    if (self.selectedGuid.length > 0) [self sendMessage];
+    else [self sendGroupMessage];
     return YES;
 }
 

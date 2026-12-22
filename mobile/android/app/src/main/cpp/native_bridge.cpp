@@ -196,6 +196,18 @@ Java_app_voiceconnect_p2p_NativeBridge_callGroup(JNIEnv*, jclass, jlong handle) 
     return JNI_FALSE;
 }
 
+extern "C" JNIEXPORT jstring JNICALL
+Java_app_voiceconnect_p2p_NativeBridge_threadMessages(JNIEnv* env, jclass, jlong handle, jstring guid) {
+    auto* e = engine(handle);
+    vc::Json result = vc::Json::array();
+    if (e) {
+        const std::string target = fromJString(env, guid);
+        const std::string thread = target.empty() ? "global" : "dm:" + target;
+        for (const auto& message : e->threadMessages(thread)) result.push(message.toJson());
+    }
+    return toJString(env, result.dump());
+}
+
 extern "C" JNIEXPORT void JNICALL
 Java_app_voiceconnect_p2p_NativeBridge_endCall(JNIEnv*, jclass, jlong handle) {
     if (auto* e = engine(handle)) e->endCall();
