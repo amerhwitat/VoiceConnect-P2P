@@ -323,6 +323,26 @@ static void testIpv4Policy() {
 }
 
 static void testRoomDirectoryAndDiscoveryCache() {
+
+    CHECK(isValidDiscoveryUtf8("مرحبا"));
+    CHECK(isValidDiscoveryUtf8("peer 😀"));
+    CHECK(!isValidDiscoveryUtf8(std::string({static_cast<char>(0xC0), static_cast<char>(0xAF)}))); // overlong encoding
+    CHECK(!isValidDiscoveryUtf8(std::string({static_cast<char>(0xED), static_cast<char>(0xA0), static_cast<char>(0x80)}))); // UTF-16 surrogate
+    CHECK(!isValidDiscoveryUtf8(std::string({static_cast<char>(0xF4), static_cast<char>(0x90), static_cast<char>(0x80), static_cast<char>(0x80)}))); // > U+10FFFF
+    CHECK(!isValidDiscoveryUtf8(std::string({static_cast<char>(0xE2), static_cast<char>(0x28), static_cast<char>(0xA1)}))); // invalid continuation
+
+    CHECK(isValidPeerEndpoint("192.0.2.10"));
+    CHECK(isValidPeerEndpoint("192.0.2.10:65535"));
+    CHECK(isValidPeerEndpoint("2001:db8::1"));
+    CHECK(isValidPeerEndpoint("[2001:db8::1]:3478"));
+    CHECK(!isValidPeerEndpoint("192.0.2.10:0"));
+    CHECK(!isValidPeerEndpoint("192.0.2.10:65536"));
+    CHECK(!isValidPeerEndpoint("192.0.2.10:4294967297")); // parser overflow must not wrap to port 1
+    CHECK(!isValidPeerEndpoint("192.0.2.10:+80"));
+    CHECK(!isValidPeerEndpoint("[2001:db8::1]3478"));
+    CHECK(!isValidPeerEndpoint("peer.example:3478")); // no unverified DNS endpoint
+    CHECK(!isValidPeerEndpoint("192.0.2.10:3478junk"));
+
     const std::string body =
         R"({"version":1,"rooms":[{"room":"team-room_1","peerCount":3,"updatedAt":1800000000000}]})";
     std::vector<DiscoveredRoom> rooms;
